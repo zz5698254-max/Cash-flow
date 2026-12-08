@@ -1,0 +1,29 @@
+# Cash-flow：期貨高人 agent 專案
+
+目標：從一位期貨高人的公開文章學出他的底層邏輯，做成可以重複使用、可以驗證的 agent（`.claude/agents/futures-master.md`）。
+所有文件用**繁體中文**。
+
+## 目錄
+- `knowledge/corpus/` —— 文章逐字稿（一篇一檔，檔頭有 YAML metadata）
+- `knowledge/sources/` —— 原始截圖
+- `knowledge/methodology.md` —— 底層邏輯（H-xx 假設＋證據＋信心等級）
+- `knowledge/glossary.md` —— 術語表
+- `knowledge/market_context.md` —— 已查證的事件時間線（每條都要有來源）
+- `knowledge/levels_registry.csv` —— 他喊過的每一個價位（回測用）
+- `tools/` —— `range_grid.py`（格線）、`market_data.py`（Yahoo K 線）、`validate_grid.py`（驗證）
+- `validation/` —— 驗證報告
+- `data/raw/` —— 下載的 K 線 JSON
+
+## 新文章進來的流程（每次都照做）
+1. 截圖複製到 `knowledge/sources/`，檔名 `YYYY-MM-DD_<簡述>_pN.jpg`。
+2. **逐字**轉成 `knowledge/corpus/YYYY-MM-DD_<簡述>.md`：不改字、不補標點，辨識不確定的地方標 `[?]`；檔頭寫 id（A00N）、發文日、日期依據、標的、提到的價位。
+3. 每個價位寫進 `levels_registry.csv`（`ex_ante` 填：是／否／部分）。
+4. 對 `methodology.md` 的每個 H-xx 判斷：確認／推翻／修正，並更新信心等級；有新規則就新增 H-xx。不要默默改掉舊結論，要在條目裡註明「A00N 修正」。
+5. 文章提到的事件，查證之後才寫進 `market_context.md`（附來源連結）；查不到的寫在「查無來源的說法」。
+6. 能抓到行情的話，用 `tools/validate_grid.py` 對帳，結果寫在 `validation/`。
+
+## 規範
+- 不編造行情和新聞；他的說法和查證過的事實要分開寫。
+- 改了 `tools/` 就跑測試：`python3 -m unittest discover -s tools/tests`
+- 只用 Python 標準函式庫。
+- 網路：這個環境只開放 Yahoo Finance（query2.finance.yahoo.com），而且會限流；證交所、期交所、stooq 都被擋。
