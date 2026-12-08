@@ -15,6 +15,7 @@
     python3 tools/range_grid.py locate --anchor 25270 --step 300 --price 26100
     python3 tools/range_grid.py parse "3007 12 17 3022 27 32 3037"
     python3 tools/range_grid.py parse "上220 270轉290 340" --ref 26170
+    python3 tools/range_grid.py fine --center 26770
 """
 
 from __future__ import annotations
@@ -109,10 +110,13 @@ class Location:
     def describe(self) -> str:
         r = self.range
         side = "中心之上" if self.price > r.center else ("中心之下" if self.price < r.center else "正在中心")
+        if math.isclose(self.level_below, self.level_above):
+            around = f"正好在價位 {_clean(self.level_below)}（{self.nearest_role}）上"
+        else:
+            around = f"下方價位 {_clean(self.level_below)}、上方價位 {_clean(self.level_above)}"
         return (
             f"價格 {_clean(self.price)} 在區間 [{_clean(r.lower)}, {_clean(r.upper)}]（c={_clean(r.center)}），"
-            f"{side}；位置 {self.position:.2f}/6；"
-            f"下方價位 {_clean(self.level_below)}、上方價位 {_clean(self.level_above)}；"
+            f"{side}；位置 {self.position:.2f}/6；{around}；"
             f"最近的是 {_clean(self.nearest_level)}（{self.nearest_role}，差 {_clean(self.distance_to_nearest)}）"
         )
 
@@ -225,6 +229,41 @@ def parse_shorthand(text: str, ref: float | None = None) -> list[float | int]:
 
 
 # ---------------------------------------------------------------------------
+# 小區間的細部價位模板（methodology H-05）
+#   A001：26170中心 → 上220 270轉290 340／下120 090轉070 020
+#   A003：26770中心 → 上820 870轉890 940／下720 690轉670 620
+#   兩次的間距完全相同，所以是固定模板，不是看當天開高低收。
+# ---------------------------------------------------------------------------
+
+NQ_FINE_UP = (50, 100, 120, 170)    # 上：第一組 +50 +100，轉第二組 +120 +170
+NQ_FINE_DOWN = (50, 80, 100, 150)   # 下：第一組 −50 −80，轉第二組 −100 −150
+
+
+@dataclass(frozen=True)
+class FineLevels:
+    center: float
+    up: tuple[float, ...]
+    down: tuple[float, ...]
+
+    def render(self) -> list[str]:
+        """照他的寫法：['26770中心', '上820 870轉890 940', '下720 690轉670 620']。"""
+        def line(prefix: str, vals: tuple[float, ...]) -> str:
+            toks = compress(list(vals), ref=self.center).split()
+            return f"{prefix}{' '.join(toks[:2])}轉{' '.join(toks[2:])}"
+        return [f"{_clean(self.center)}中心", line("上", self.up), line("下", self.down)]
+
+
+def fine_levels(center: float, up: tuple[float, ...] = NQ_FINE_UP,
+                down: tuple[float, ...] = NQ_FINE_DOWN) -> FineLevels:
+    """以小區間中心產生細部價位：上方兩組、下方兩組，每組兩個價位。"""
+    return FineLevels(
+        center=center,
+        up=tuple(_clean(center + d) for d in up),
+        down=tuple(_clean(center - d) for d in down),
+    )
+
+
+# ---------------------------------------------------------------------------
 # 從他給的幾個價位反推格線
 # ---------------------------------------------------------------------------
 
@@ -269,6 +308,11 @@ def _infer(args: argparse.Namespace) -> None:
     print(infer_step_candidates(args.levels, min_step=args.min_step))
 
 
+def _fine(args: argparse.Namespace) -> None:
+    fl = fine_levels(args.center, tuple(args.up), tuple(args.down))
+    print("\n".join(fl.render()))
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="區間格線工具")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -298,6 +342,12 @@ def main(argv: list[str] | None = None) -> None:
     i.add_argument("levels", nargs="+", type=float)
     i.add_argument("--min-step", type=float, default=0)
     i.set_defaults(func=_infer)
+
+    fn = sub.add_parser("fine", help="小區間細部價位（預設用小那模板）")
+    fn.add_argument("--center", type=float, required=True)
+    fn.add_argument("--up", type=float, nargs=4, default=list(NQ_FINE_UP))
+    fn.add_argument("--down", type=float, nargs=4, default=list(NQ_FINE_DOWN))
+    fn.set_defaults(func=_fine)
 
     args = ap.parse_args(argv)
     args.func(args)

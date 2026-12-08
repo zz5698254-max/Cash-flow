@@ -3,7 +3,7 @@
 > 用途：讓 agent 讀文章時知道「黃先生」「解藥」「川普關稅」「聽證會」各指什麼。
 > 規則：**只收錄查得到來源的事實**，每條附來源；推論一律標【推定】。
 > 價格：小那 = NQ 那斯達克 100 期貨（Yahoo `NQ=F`，11 月時為 12 月合約），日線 = 美國交易日。
-> 本檔最後更新：2026-12-08。
+> 本檔最後更新：2026-12-09（A003 入庫）。
 
 ## 一、重大事件
 
@@ -13,22 +13,30 @@
 | 2026-10-05 | NQ 一年高點 31,616.5 | 之後 10–11 月一路回檔（見下方價格表） | Yahoo `NQ=F` 日線 |
 | 2026-11-08 | NVIDIA 董事會啟動獨立調查 | 「輝達事件」的起點 | [The AI Insider](https://theaiinsider.tech/2026/11/12/jensen-huang-resigns-as-nvidia-ceo-colette-kress-named-interim-chief/) |
 | 2026-11-12 | 黃仁勳辭去 NVIDIA 總裁／CEO／董事（8-K 寫董事會 11/11 接受），CFO Kress 暫代 CEO | A001「輝達事件」；A002「黃先生復職前」 | [The Next Web](https://thenextweb.com/news/jensen-huang-resigns-as-nvidia-ceo-after-33-years-effective-immediately)、[Finimize](https://finimize.com/content/nvidia-names-its-first-board-chair-after-jensen-huang-steps-down) |
+| 2026-11-12（股價） | NVDA 重挫；各家報導數字不一：開盤成交 151.00（跌逾 13%）～159.91，收 166.19（−4.34%）；**盤中低點未確認** | A002「我151區間都敢買」 | [Motley Fool](https://fool.com/investing/2026/11/12/why-nvidia-stock-crashed-today)、[Trustnet](https://www.trustnet.com/News/13488222/jensen-huang-resigns-as-nvidia-chief-shares-open-down-10/)、[TheWrap](https://www.thewrap.com/industry-news/business/nvidia-ceo-jensen-huang-resignation-stock-reaction/) |
 | 2026-11-18 | 董事長 Harvey Jones 表示不打算讓黃仁勳回任 | — | [SCMP](https://www.scmp.com/tech/article/3374812/nvidia-board-says-it-has-no-plans-reinstate-jensen-huang-ceo) |
 | 2026-11-20（五） | NQ 日低 24,976.5 | A001「週末正文卡24970我說強防」 | Yahoo `NQ=F` |
 | **2026-11-23（一）** | **NVIDIA 董事會讓黃仁勳回任 CEO／總裁／董事**；NVDA 開盤大漲約 33–35%；川普公開支持 | A001「解藥遐想25270過26170到27070」；「黃先生是強心劑不是解藥」；A002「黃先生復職」 | [SEC 8-K](https://www.sec.gov/Archives/edgar/data/0001045810/000104581026000090/nov23pressrelease.htm)、[Al Jazeera](https://www.aljazeera.com/economy/2026/11/23/nvidia-board-reinstates-jensen-huang-as-ceo)、[SCMP](https://www.scmp.com/tech/big-tech/article/3375515/nvidia-reinstates-jensen-huang-ceo-president-and-board-director) |
+| 2026-11-24 | 司法部長 Blanche 拒絕證實黃仁勳是否曾被調查 | 「黃先生司法風聲」的背景 | [Al Jazeera](https://aljazeera.com/news/2026/11/24/todd-blanche-declines-to-confirm-if-nvidias-jensen-huang-was-investigated) |
 | 2026-11-24 ~ 11-25 | 傳出川普將對中、歐等十多個經濟體加徵新關稅＋AI 股賣壓，那指期貨跌約 2.5–2.8% | A001「川普關稅26170到25270」 | [Morningstar/Dow Jones](https://www.morningstar.com/news/dow-jones/202611253793/nasdaq-futures-tumble-as-ai-selloff-returns-update)、[Star-Advertiser](https://www.staradvertiser.com/2026/11/25/breaking-news/dow-plunges-nearly-1000-points-amid-ai-selloff-tariff-proposals/)、[Finimize](https://finimize.com/content/stock-futures-slide-as-traders-brace-for-new-us-tariffs) |
 | 2026-11-25（台） | 台積電盤中一度跌 210 元至 2,020（史上第 2 大盤中跌點） | A001「台積期2180以下我都不看空」 | [中央社](https://cna.com.tw/news/afe/202611250053.aspx) |
 | **2026-11-26（四，台）** | **A001 發文日**。加權大漲 956.38 點收 39,151.81；台積電收 2,145（開 2,150／高 2,170／低 2,120） | 「本日週四…卡小那25270反彈 我認為要穩盤今天是很好的機會」 | [Win投資](https://winvest.tw/News/Detail/99216)、[三立](https://www.setn.com/ampnews/1945592) |
 | 2026-11-28（六） | 九合一地方選舉；選前一週台股大漲逾 3,200 點（+9.09%）；選前外資連續賣超現貨 | A001 選舉段落 | [旺得富 11/29](https://wantrich.chinatimes.com/news/20261129900071-420101)、[今周刊](https://www.businesstoday.com.tw/article/category/183013/post/202611290001/) |
 | 2026-12-03（四） | 黃仁勳出席參院銀行委員會聽證；承認晶片「可能」被走私到中國；Warren 指其對投資人說謊，並把他對川普的捐款連結到回任 | A002「黃先生聽證會Warren的發言」 | [Axios](https://axios.com/2026/12/03/jensen-huang-hearing)、[CBS Austin](https://cbsaustin.com/news/nation-world/sen-elizabeth-warren-questions-haung-says-he-lied-to-his-investors-and-the-public-china-massachusetts-ceo-nvidia-rrt)、[Tech Policy Press 逐字稿](https://www.techpolicy.press/transcript-of-nvidia-ceo-jensen-huangs-testimony-before-the-senate-banking-committee) |
 | 2026-12-03 | Tesla 董事長 Denholm：與 SpaceX 合併「尚未達成協議，也無法保證會達成」 | A002「合併破局」（**他的解讀**；截至 12/04 的報導並未說談判終止） | [TechCrunch](https://techcrunch.com/2026/12/03/tesla-and-spacex-arent-merging-yet-we-cannot-guarantee-that-we-will/) |
-| 2026-12-04（五） | NVDA 單日跌約 7.8%；報導稱 NVIDIA 延後季報申報 | A002「該出的週五晚上早就…出單 坐等它之後下殺」 | [Futurism](https://futurism.com/future-society/nvidia-stock-slaughtered-jensen-huang-disastrous-testimony)、[journalarta](https://journalarta.com/en/2026/12/04/nvidia-shares-slide-to-150-as-senators-press-jensen-huang-on-chip-exports/) |
-| 2026-12-08 ~ 12-09 | FOMC 會議【依 Fed 年度行事曆推定】 | A002「目前是FOMC事件的兩天短多研判」 | — |
+| 2026-12-04（五） | NVDA 單日跌約 7.8%（報導標題：跌到約 150）；報導稱 NVIDIA 延後季報申報 | A002「該出的週五晚上早就…出單 坐等它之後下殺」；「我151區間都敢買 這裡不敢就不符合我的操作邏輯了」 | [Futurism](https://futurism.com/future-society/nvidia-stock-slaughtered-jensen-huang-disastrous-testimony)、[journalarta](https://journalarta.com/en/2026/12/04/nvidia-shares-slide-to-150-as-senators-press-jensen-huang-on-chip-exports/) |
+| 2026-12 初（12/06 報導稱「上週」） | 司法部與商務部對晶片走私案核心公司 Megaspeed 進行**刑事調查**；司法部就「先進 AI 晶片非法出口」相關調查**對 NVIDIA 發出傳票**。據執法消息來源，Megaspeed 案中司法部**沒有**對黃仁勳或 NVIDIA 立案 | A003「黃先生司法風聲為主要威脅」的事實基礎（部分） | [Fox Business](https://www.foxbusiness.com/politics/doj-serves-nvidia-subpoenas-related-alleged-chinese-spys-data-center-company.amp)、[crypto.news](https://crypto.news/nvidia-doj-probes-megaspeed-supermicro/)、[Fortune](https://fortune.com/2026/12/06/attorney-general-todd-blanche-nvidia-jensen-huang-china-spy-scandal-charges-criminal-evidence/)、[Let's Data Science](https://letsdatascience.com/news/doj-did-not-formally-investigate-huang-before-nvidia-reinsta-4eb227c5) |
+| **2026-12-06（日）** | **司法部長 Blanche**：目前**沒有證據**顯示黃仁勳犯罪，但**多項調查仍在進行**，「不代表我們明天、下週或下個月不會發現什麼」；川普說黃「被洗清」，Blanche 沒有完全背書。**沒有任何起訴** | A003「並以黃先生司法風聲為主要威脅」 | [Fortune](https://fortune.com/2026/12/06/attorney-general-todd-blanche-nvidia-jensen-huang-china-spy-scandal-charges-criminal-evidence/) |
+| 2026-12-08 ~ 12-09 | FOMC 會議（Fed 官方行事曆列「December 8-9*」；決議在美東 12/09 下午、台北 12/10 凌晨） | A002「目前是FOMC事件的兩天短多研判」；A003「目前按前晚FOMC研判…走三日短多策略」 | [Federal Reserve FOMC 行事曆](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) |
+| **2026-12-09（三，台）** | **A003 發文日**（台股盤前） | 「卡小那26770區間走三日短多策略」「卡台指期38424 38787 39178之間 下看38234 上看39377 做盤整」 | 使用者提供截圖 |
 | 2026-12-17 | 參院銀行委員會另一場公開聽證（若商務部長不出席將發傳票） | 後續風險事件 | [Axios](https://axios.com/2026/12/03/jensen-huang-hearing) |
 
 **查無來源的說法（只是他的用詞，agent 不得當成事實）**
-- 「黃先生起訴風聲」：截至查詢時，沒有任何報導說黃仁勳被起訴。他自己也寫「風聲」「潛在威脅」，所以 agent 應當成**尾端風險情境**處理。
+- 「黃先生起訴風聲」（A002）／「黃先生司法風聲」（A003）：截至 12/06 的報導，**沒有任何起訴**，也沒有報導說要起訴黃仁勳本人。
+  - **有來源的部分**（A003 入庫時查到）：司法部與商務部在查 Megaspeed（刑事）、司法部對 NVIDIA 發傳票、司法部長 12/06 說「目前沒證據但調查仍在進行」（見上表）。
+  - **沒有來源的部分**：「起訴」。他自己也寫「風聲」「威脅」，所以 agent 應當成**尾端風險情境**處理，不能寫成已發生的事。
 - 「搞了個要嚴查ai伺服器」：沒找到對應的新聞，主詞是誰也不明確，待確認。
+- A003「昨晚罵得特別兇」：他自己在 12/08 晚上的發言，不是市場事件，原文沒有內容，無從查證。
 
 ## 二、小那（NQ）日線：對照 A001 的敘事
 
@@ -44,8 +52,12 @@
 | 12/01 二 | 27,081.5 | 27,613.25 | 27,036.75 | 27,563.25 | | |
 | 12/04 五 | 27,676.5 | 27,737.0 | 26,818.75 | 26,937.75 | 聽證會後的週五：「週五晚上…出單」 | |
 | 12/07 一 | 26,923.75 | 27,120.0 | 26,373.5 | 26,490.75 | 「今明兩天亂砍倉」 | |
+| 12/08 二 | 26,535.75 | 26,821.5 | 26,411.75 | 26,685.25 | 「昨日稍微買進一些熟悉的標的」（台股）；「那短26572」（12/08 11:00 台北那一小時低 26,570.0） | 高點 26,821.5（台北 12/08 22:50）≈ A003 的 26820 |
+| 12/09 三（盤前） | 26,684.0（台北 07:00） | | 26,607.5（07:30） | 26,613.5（07:33） | **A003 發文**：「26770中心 上820 870轉890 940 下720 690轉670 620」 | 發文時已在 26620 附近（中心下方 150 點） |
 
-觀察（細節見 `../validation/2026-11_nq_check.md`）：
+註：12/08 那一列和 12/09 盤前是用 Yahoo 5 分 K（`data/raw/NQ=F_5m_30d.json`）自己算的，時段 = 台北 07:00 到隔天 06:00（CME 交易時段）；日線檔抓的時候 12/08 還沒收盤。
+
+觀察（細節見 `../validation/2026-11_nq_check.md`、`../validation/2026-12_a003_check.md`）：
 1. 「強防」24970 在發文前就已經守住（11/20 低 24976.5），發文前一晚（11/25）又守了一次（低 25027.5）。兩次都在價位上方 0–60 點內止跌。
 2. 他講「到 X」是**區域**的意思，實際會多走 30–250 點。agent 要把每個價位當成一個帶狀區域，不是一條精準的線。
 3. 他講的 5 段走勢（L→C→U、U→C、C→L、守住強防→C）和日線的方向、順序完全一致，但這段是**事後描述**（他自己也提醒「事後諸葛」）。真正事前喊的只有「強防 24970／磁鐵 25270」（週末正文）和 26170 附近的細部價位。

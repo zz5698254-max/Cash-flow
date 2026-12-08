@@ -43,11 +43,13 @@ def fetch(symbol: str, range_: str = "6mo", interval: str = "1d", out_dir: str =
           tries: int = 5, base_wait: int = 30) -> str:
     """下載一個代號的 K 線，回傳存檔路徑。429 就用遞增等待重試。"""
     q = urllib.parse.urlencode({"range": range_, "interval": interval})
-    url = f"https://query2.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{q}"
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, f"{symbol}_{interval}_{range_}.json")
     last_err: Exception | None = None
     for attempt in range(1, tries + 1):
+        # query1 和 query2 的限流是分開算的，輪流用
+        host = "query1" if attempt % 2 else "query2"
+        url = f"https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{q}"
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=40) as r:

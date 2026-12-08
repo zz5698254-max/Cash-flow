@@ -10,6 +10,7 @@ from range_grid import (  # noqa: E402
     Range,
     build_ranges,
     compress,
+    fine_levels,
     infer_step_candidates,
     locate,
     parse_shorthand,
@@ -64,6 +65,19 @@ class TestFromHisPosts(unittest.TestCase):
         cands = infer_step_candidates([280, 304, 328, 352, 376, 400, 424])
         self.assertEqual(cands[0], 24)
         self.assertIn(8, cands)
+
+    def test_fine_template_reproduces_a001(self):
+        # A001（2026-11-26）：小那26170
+        self.assertEqual(fine_levels(26170).render()[1:], ["上220 270轉290 340", "下120 090轉070 020"])
+
+    def test_fine_template_reproduces_a003(self):
+        # A003（2026-12-09）：26770中心 —— 同一個模板，換中心就一字不差
+        self.assertEqual(fine_levels(26770).render(),
+                         ["26770中心", "上820 870轉890 940", "下720 690轉670 620"])
+
+    def test_nq_levels_all_on_300_grid(self):
+        # A001＋A003 所有小那大格線價位（含小區間中心 26770）都在「模 300 餘 70」上
+        self.assertEqual(infer_step_candidates([24970, 25270, 26170, 26770, 27070])[0], 300)
 
 
 class TestMechanics(unittest.TestCase):

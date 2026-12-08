@@ -4,15 +4,17 @@
 
 > 學習他 → 成為他 → 超越他
 
-## 目前進度（v0.1，2026-12-08）
+## 目前進度（v0.2，2026-12-09）
 
 | 項目 | 狀態 |
 |---|---|
-| 語料 | 2 份：A001（2026-11-26 正文，5 張截圖）、A002（2026-12 上旬留言，7 張截圖） |
-| 底層邏輯 | `knowledge/methodology.md`：17 條假設（H-01 ~ H-17），各附原文證據與信心等級 |
-| 核心發現 | **區間格線 = 7 價位／6 等格／中心 c、首尾相接**；金居、金融期、小那三個標的都對得上 |
-| 工具 | 格線產生／定位／簡寫解析（15 個單元測試通過）、Yahoo K 線下載、格線驗證 |
-| 驗證 | 小那 11 月的價位 vs 日線：敘事方向全對；格線本身預測轉折的能力**還沒有統計證據**（見 `validation/`） |
+| 語料 | 3 份：A001（2026-11-26 正文，5 張截圖）、A002（2026-12 上旬留言，7 張截圖）、A003（2026-12-09 盤前文＋完整持倉記帳，3 張截圖） |
+| 底層邏輯 | `knowledge/methodology.md` v0.2：19 條假設（H-01 ~ H-19），各附原文證據與信心等級；A003 的修正都有註明 |
+| 核心發現 | ① **區間格線 = 7 價位／6 等格／中心 c、首尾相接**（金居、金融期、小那都對得上）② **小那的細部價位是固定模板**：中心 +50 +100 轉 +120 +170／−50 −80 轉 −100 −150，A001、A003 兩次一字不差 ③ 他自己的單**貼著價位進場、停損極窄、分批出場** |
+| 持倉記帳 | `knowledge/positions_ledger.csv`：A003 的 46 筆＋A001／A002 提到的成交 |
+| 工具 | 格線產生／定位／簡寫解析／細部模板（18 個單元測試通過）、Yahoo K 線下載、格線與模板驗證 |
+| 驗證 | 敘事方向全對；但格線和模板價位**沒有比隨機價位更會擋**（約 6 成會被穿過）→ 價位是決策點，優勢在部位管理（見 `validation/`） |
+| 未解 | 台指期五價位的算法（H-18）、記帳符號（餐、b、修、(12923)…）、中心怎麼選（推定規則） |
 | Agent | `.claude/agents/futures-master.md` |
 
 ## 怎麼用
@@ -37,9 +39,14 @@ python3 tools/range_grid.py locate --anchor 25270 --step 300 --price 26100
 # 解析他的簡寫
 python3 tools/range_grid.py parse "上220 270轉290 340" --ref 26170
 
+# 小那細部模板（重現 A003：26770中心 上820 870轉890 940 下720 690轉670 620）
+python3 tools/range_grid.py fine --center 26770
+
 # 抓 K 線、驗證格線
 python3 tools/market_data.py fetch NQ=F --range 6mo --interval 1d
 python3 tools/validate_grid.py offset "data/raw/NQ=F_1d_6mo.json" --step 300 --offset 70
+python3 tools/market_data.py fetch NQ=F --range 30d --interval 5m
+python3 tools/validate_grid.py template "data/raw/NQ=F_5m_30d.json" --step 300 --offset 70 --r 40
 
 # 測試
 python3 -m unittest discover -s tools/tests
