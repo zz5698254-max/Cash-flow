@@ -3,7 +3,7 @@
 > 用途：讓 agent 讀文章時知道「黃先生」「解藥」「川普關稅」「聽證會」各指什麼。
 > 規則：**只收錄查得到來源的事實**，每條附來源；推論一律標【推定】。
 > 價格：小那 = NQ 那斯達克 100 期貨（Yahoo `NQ=F`，11 月時為 12 月合約），日線 = 美國交易日。
-> 本檔最後更新：2026-12-09（A003 入庫）。
+> 本檔最後更新：2026-12-10（A004 入庫）。
 
 ## 一、重大事件
 
@@ -25,11 +25,17 @@
 | 2026-12-03（四） | 黃仁勳出席參院銀行委員會聽證；承認晶片「可能」被走私到中國；Warren 指其對投資人說謊，並把他對川普的捐款連結到回任 | A002「黃先生聽證會Warren的發言」 | [Axios](https://axios.com/2026/12/03/jensen-huang-hearing)、[CBS Austin](https://cbsaustin.com/news/nation-world/sen-elizabeth-warren-questions-haung-says-he-lied-to-his-investors-and-the-public-china-massachusetts-ceo-nvidia-rrt)、[Tech Policy Press 逐字稿](https://www.techpolicy.press/transcript-of-nvidia-ceo-jensen-huangs-testimony-before-the-senate-banking-committee) |
 | 2026-12-03 | Tesla 董事長 Denholm：與 SpaceX 合併「尚未達成協議，也無法保證會達成」 | A002「合併破局」（**他的解讀**；截至 12/04 的報導並未說談判終止） | [TechCrunch](https://techcrunch.com/2026/12/03/tesla-and-spacex-arent-merging-yet-we-cannot-guarantee-that-we-will/) |
 | 2026-12-04（五） | NVDA 單日跌約 7.8%（報導標題：跌到約 150）；報導稱 NVIDIA 延後季報申報 | A002「該出的週五晚上早就…出單 坐等它之後下殺」；「我151區間都敢買 這裡不敢就不符合我的操作邏輯了」 | [Futurism](https://futurism.com/future-society/nvidia-stock-slaughtered-jensen-huang-disastrous-testimony)、[journalarta](https://journalarta.com/en/2026/12/04/nvidia-shares-slide-to-150-as-senators-press-jensen-huang-on-chip-exports/) |
+| 2026-12-03（四）～12-04（五）**（A004 修正收盤價）** | NVDA 12/03 收 **150.57**（−0.8%）；12/04 收 **138.81**（−7.8%，報導原因：10-Q 延後申報），盤後再跌到約 133.62（盤後數字來自搜尋摘要）。→ 上一列「跌到約 150」是 12/03 的收盤水準，12/04 實際收在 138.81 | A004「有沒有問題妳看126就能知道」：12/04 收盤 138.81 比 126 高約 10%，盤後 133.62 高約 6% | [Gotrade 12/03](https://www.heygotrade.com/en/news/nvidia-nvda-stock-news-december-4-2026/)、[Gotrade 12/04](https://www.heygotrade.com/en/news/nvidia-nvda-stock-news-december-7-2026/) |
+| 2026-12-07（一） | NVDA 續跌（報導：帳務問題、黃仁勳去留受關注） | A002「今明兩天亂砍倉」 | [Morningstar/Dow Jones](https://www.morningstar.com/news/dow-jones/202612073283/nvidia-shares-extend-losses-as-accounts-huang-future-in-focus-update)、[Motley Fool](https://fool.com/investing/2026/12/07/why-nvidia-stock-dropped-on-monday) |
 | 2026-12 初（12/06 報導稱「上週」） | 司法部與商務部對晶片走私案核心公司 Megaspeed 進行**刑事調查**；司法部就「先進 AI 晶片非法出口」相關調查**對 NVIDIA 發出傳票**。據執法消息來源，Megaspeed 案中司法部**沒有**對黃仁勳或 NVIDIA 立案 | A003「黃先生司法風聲為主要威脅」的事實基礎（部分） | [Fox Business](https://www.foxbusiness.com/politics/doj-serves-nvidia-subpoenas-related-alleged-chinese-spys-data-center-company.amp)、[crypto.news](https://crypto.news/nvidia-doj-probes-megaspeed-supermicro/)、[Fortune](https://fortune.com/2026/12/06/attorney-general-todd-blanche-nvidia-jensen-huang-china-spy-scandal-charges-criminal-evidence/)、[Let's Data Science](https://letsdatascience.com/news/doj-did-not-formally-investigate-huang-before-nvidia-reinsta-4eb227c5) |
 | **2026-12-06（日）** | **司法部長 Blanche**：目前**沒有證據**顯示黃仁勳犯罪，但**多項調查仍在進行**，「不代表我們明天、下週或下個月不會發現什麼」；川普說黃「被洗清」，Blanche 沒有完全背書。**沒有任何起訴** | A003「並以黃先生司法風聲為主要威脅」 | [Fortune](https://fortune.com/2026/12/06/attorney-general-todd-blanche-nvidia-jensen-huang-china-spy-scandal-charges-criminal-evidence/) |
 | 2026-12-08 ~ 12-09 | FOMC 會議（Fed 官方行事曆列「December 8-9*」；決議在美東 12/09 下午、台北 12/10 凌晨） | A002「目前是FOMC事件的兩天短多研判」；A003「目前按前晚FOMC研判…走三日短多策略」 | [Federal Reserve FOMC 行事曆](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) |
 | 2026-12-08（二）夜盤（台北 22:30 起） | 美股開盤後急拉再急殺：小台指近月 22:30 那根開 38877、高 39018、收 38982；約 22:50 夜盤最高 **39115**、約 23:40 最低 **38529**，05:00 收 **38933**（比參考價跌 110 → 12/08 日盤參考價 39043，推算）。同一時間小那 22:50 高 26,821.5、23:40 低 26,495.0 | A003「昨晚罵得特別兇」（見下方推定）；H-18 夜盤對照 | 使用者提供的小台近月 5 分 K 截圖（`sources/2026-12-09_小台夜盤5分K_使用者提供.png`；高低點、22:30 那根和收盤是圖上標示的數字，其他時間點是目測）；小那：Yahoo `NQ=F` 5 分 K |
 | **2026-12-09（三，台）** | **A003 發文日**（台股盤前） | 「卡小那26770區間走三日短多策略」「卡台指期38424 38787 39178之間 下看38234 上看39377 做盤整」 | 使用者提供截圖 |
+| **2026-12-09（三）14:00 美東 = 台北 12/10 03:00** | **FOMC 升息 1 碼**，聯邦資金利率目標區間 **4.00%～4.25%**（今年第二次升息；主席 Warsh 記者會）。投票 12 比 0、點陣圖細節只見於搜尋摘要，未讀到原文 | A004「結果最後他還是宣佈要升息」「但既然fed已升息」 | [Fed 聲明 PDF](https://www.federalreserve.gov/monetarypolicy/files/monetary20261209a1.pdf)、[Fed 記者會開場 PDF](https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20261209.pdf)、[CNBC](https://www.cnbc.com/2026/12/09/fed-rate-decision-december-2026-live-updates.html)、[StockTitan](https://www.stocktitan.net/articles/fed-rate-decision-december-9-2026)、[Market Chameleon](https://marketchameleon.com/articles/b/2026/12/9/fed-rate-decision-december-8-9-2026-meeting) |
+| 2026-12-09（三）日盤尾段～夜盤（台北 12:25～12/10 05:00） | 小台近月：12/09 13:20 最低 **38465**（圖上標示）；日盤參考價 38624（推算：39704 − 1080）。夜盤到 20:30 都在 38530～38737（目測）；**20:35 那根開 38676 高 39142 低 38674 收 39010**（圖上標示）；21:40 突破 39377；決議前最高約 39552（22:35，目測）；**03:00 決議後殺到約 38782～38795**（03:25～03:35，目測）；04:20 再殺到約 38613（目測）；收盤前衝到 **39706**（圖上標示），07:30 顯示 39704、漲 1080（+2.80%） | A003 台指期五價位的事前驗證（`validation/2026-12_a003_check.md` §9）；A004「台指就是卡著38787為中心」 | 使用者提供的小台近月 5 分 K 截圖（`sources/2026-12-10_小台日夜盤5分K_使用者提供.png`；標示值照抄，其他是像素換算的目測，逐根讀值在 `validation/2026-12-09_小台5分K_截圖讀值.csv`） |
+| **2026-12-10（四，台）約 05:30** | **A004 留言**（FOMC 決議後、美股收盤後） | 「眼下不安定因素只剩下輝達」「三個答案都只做後面這段就好」 | 使用者提供截圖 |
+| 2026-12-10（四）08:30 美東 = 台北 21:30 | 美國勞工統計局公布 **11 月 CPI**（排程） | A004「今晚即將公佈的CPI數據其實是11月的」 | [BLS CPI 發布排程](https://www.bls.gov/schedule/news_release/cpi.htm)、[BLS 2026 年 12 月排程](https://www.bls.gov/schedule/2026/12_sched.htm) |
 | 2026-12-17 | 參院銀行委員會另一場公開聽證（若商務部長不出席將發傳票） | 後續風險事件 | [Axios](https://axios.com/2026/12/03/jensen-huang-hearing) |
 
 **查無來源的說法（只是他的用詞，agent 不得當成事實）**
@@ -37,6 +43,12 @@
   - **有來源的部分**（A003 入庫時查到）：司法部與商務部在查 Megaspeed（刑事）、司法部對 NVIDIA 發傳票、司法部長 12/06 說「目前沒證據但調查仍在進行」（見上表）。
   - **沒有來源的部分**：「起訴」。他自己也寫「風聲」「威脅」，所以 agent 應當成**尾端風險情境**處理，不能寫成已發生的事。
 - 「搞了個要嚴查ai伺服器」：沒找到對應的新聞，主詞是誰也不明確，待確認。
+- A004「唯獨FOMC宣佈決策不可能不事先參考 所以在他預先知道的前提下」：他的推論（Fed 決策前已經知道 11 月 CPI）。**查無來源**；可查證的只有「12/09 升息」和「11 月 CPI 排在 12/10 公布」。agent 只能把它當成他的情境理由，不能寫成事實。
+- A004「而今晚久留美有首播啊」：跟盤勢無關的閒聊，不查證。
+- **待查證的線索（只見於搜尋摘要，原文沒能開啟）**：
+  - 黃仁勳同意 12/10 出席眾議院情報委員會的閉門機密聽證（摘要來源指向 Morningstar／Dow Jones 12/07 的報導）——若屬實，就是 A004「眼下不安定因素只剩下輝達」當天的事件。
+  - 加權指數 12/07（一）收在當日最低 38,886.28、跌 2,077.18 點（摘要來源：三立新聞）。
+  - NVDA 52 週區間 124.50～243.37（一篇分析文章的說法）→ 126 接近 52 週低點。
 - A003「昨晚罵得特別兇」：他自己在 12/08 晚上的發言，不是市場事件，原文沒有內容，無從查證。【推定】時間上對得到 12/08 美股開盤後的急拉急殺（台指期 22:50 的 39115 → 23:40 的 38529，50 分鐘跌 586 點；小那同時段 26,821.5 → 26,495.0），而他白天剛「稍微買進一些熟悉的標的」。
 
 ## 二、小那（NQ）日線：對照 A001 的敘事

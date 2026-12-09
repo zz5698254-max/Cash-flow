@@ -16,7 +16,7 @@
 - `data/raw/` —— 下載的 K 線 JSON
 
 ## 新文章進來的流程（每次都照做）
-1. 截圖複製到 `knowledge/sources/`，檔名 `YYYY-MM-DD_<簡述>_pN.jpg`。
+1. 截圖複製到 `knowledge/sources/`，檔名 `YYYY-MM-DD_<簡述>_pN.jpg`（副檔名照原檔格式，PNG 就用 `.png`，不轉檔）。
 2. **逐字**轉成 `knowledge/corpus/YYYY-MM-DD_<簡述>.md`：不改字、不補標點，辨識不確定的地方標 `[?]`；檔頭寫 id（A00N）、發文日、日期依據、標的、提到的價位。
 3. 每個價位寫進 `levels_registry.csv`（`ex_ante` 填：是／否／部分）；文章裡有他自己的持倉記帳，就一筆一列寫進 `positions_ledger.csv`（看不懂的符號標 `[?]`，不要猜成確定的意思）。
 4. 對 `methodology.md` 的每個 H-xx 判斷：確認／推翻／修正，並更新信心等級；有新規則就新增 H-xx。不要默默改掉舊結論，要在條目裡註明「A00N 修正」。
