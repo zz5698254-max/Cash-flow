@@ -11,7 +11,7 @@
 - `knowledge/market_context.md` —— 已查證的事件時間線（每條都要有來源）
 - `knowledge/levels_registry.csv` —— 他喊過的每一個價位（回測用）
 - `knowledge/positions_ledger.csv` —— 他本人的持倉記帳（一筆一列；看他怎麼進場、停損、出場）
-- `tools/` —— `range_grid.py`（格線）、`market_data.py`（Yahoo K 線）、`validate_grid.py`（驗證）
+- `tools/` —— `range_grid.py`（格線）、`market_data.py`（Yahoo K 線）、`validate_grid.py`（驗證）、`chart_reader.py`（K 線截圖讀值）
 - `validation/` —— 驗證報告
 - `data/raw/` —— 下載的 K 線 JSON
 
@@ -22,7 +22,7 @@
 4. 對 `methodology.md` 的每個 H-xx 判斷：確認／推翻／修正，並更新信心等級；有新規則就新增 H-xx。不要默默改掉舊結論，要在條目裡註明「A00N 修正」。
 5. 文章提到的事件，查證之後才寫進 `market_context.md`（附來源連結）；查不到的寫在「查無來源的說法」。
 6. 能抓到行情的話，用 `tools/validate_grid.py` 對帳，結果寫在 `validation/`。
-7. 使用者提供的行情截圖（例如台指期 K 線）也存進 `knowledge/sources/`，檔名 `YYYY-MM-DD_<簡述>_使用者提供.png`；從圖上讀的數字，圖上有標示的照抄，其他一律標「目測」。使用者對記帳符號、價位的說明，寫進 `glossary.md`／`positions_ledger.csv` 並註明「使用者說明」。
+7. 使用者提供的行情截圖（例如台指期 K 線）也存進 `knowledge/sources/`，檔名 `YYYY-MM-DD_<簡述>_使用者提供.png`；從圖上讀的數字，圖上有標示的照抄，其他一律標「目測」（可以用 `tools/chart_reader.py` 做像素換算，結果仍然算目測）。使用者對記帳符號、價位的說明，寫進 `glossary.md`／`positions_ledger.csv` 並註明「使用者說明」。
 
 ## 規範
 - 不編造行情和新聞；他的說法和查證過的事實要分開寫。

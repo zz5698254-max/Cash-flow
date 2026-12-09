@@ -12,7 +12,7 @@
 | 底層邏輯 | `knowledge/methodology.md` v0.3：21 條假設（H-01 ~ H-21），各附原文證據與信心等級；每篇文章的修正都有註明（A003、A004 修正） |
 | 核心發現 | ① **區間格線 = 7 價位／6 等格／中心 c、首尾相接**（金居、金融期、小那都對得上）② **小那的細部價位是固定模板**：中心 +50 +100 轉 +120 +170／−50 −80 轉 −100 −150，A001、A003 兩次一字不差 ③ 他自己的單**貼著價位進場、停損極窄、分批出場** ④ **數據公布前不猜方向**：列三情境，落點都在區間內就只做「有人錯誤反應」之後那一段（H-20） |
 | 持倉記帳 | `knowledge/positions_ledger.csv`：A003 的 46 筆＋A001／A002 提到的成交；記帳符號大多已由使用者說明（餐＝地下單、b＝買進單位、修＝修正成本、寶＝女兒的帳戶） |
-| 工具 | 格線產生／定位／簡寫解析／細部模板（18 個單元測試通過）、Yahoo K 線下載、格線與模板驗證 |
+| 工具 | 格線產生／定位／簡寫解析／細部模板、Yahoo K 線下載、格線與模板驗證、K 線截圖讀值（台指期用；共 26 個單元測試通過） |
 | 驗證 | 敘事方向全對；但格線和模板價位**沒有比隨機價位更會擋**（約 6 成會被穿過）→ 價位是決策點，優勢在部位管理。台指期 12/09 事前驗證：白天守在箱子下半部、FOMC 後在中心 38787 附近止跌，但整夜看不出比隨機價位強（見 `validation/`） |
 | 未解 | 台指期五價位的算法（H-18；38787 = 中心已確認，還缺日盤資料）、「區間價值」怎麼算（H-21）、記帳符號（市、(12923)、事、波）、中心怎麼選（推定規則） |
 | Agent | `.claude/agents/futures-master.md` |
@@ -49,6 +49,10 @@ python3 tools/market_data.py fetch NQ=F --range 6mo --interval 1d
 python3 tools/validate_grid.py offset "data/raw/NQ=F_1d_6mo.json" --step 300 --offset 70
 python3 tools/market_data.py fetch NQ=F --range 30d --interval 5m
 python3 tools/validate_grid.py template "data/raw/NQ=F_5m_30d.json" --step 300 --offset 70 --r 40
+
+# 從使用者提供的 K 線截圖讀出每根高低點（台指期沒有資料來源時用；完整參數見檔頭說明）
+python3 tools/chart_reader.py gridrows 截圖.png --y0 700 --y1 1800
+python3 tools/chart_reader.py bars 截圖.png --grid 785.5:40000 1722:38000 --box 8,1129,770,1721 --sessions 12:25x16 15:00x168
 
 # 測試
 python3 -m unittest discover -s tools/tests

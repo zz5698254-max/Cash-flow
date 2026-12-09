@@ -1,0 +1,377 @@
+"""從 K 線截圖讀出每根 K 棒的高低點（只用標準函式庫）。
+
+台指期沒有可以抓的資料來源（Yahoo 沒有、期交所被擋），只能靠使用者提供的看盤軟體截圖。
+這支工具把截圖換成逐根讀值，讓對帳可以重跑。
+
+限制：
+- 只讀 8-bit、非交錯的 PNG（RGB／RGBA；手機截圖多半是這種）。JPEG 不行。
+- K 棒太細（實體和影線一樣寬）時只讀得到**高低點和紅綠**，讀不到開收。
+- 讀出來的數字一律算「目測（像素換算）」；圖上有標示的數字要另外照抄、覆蓋。
+
+價格校準：給兩個以上「像素列:價格」（通常用圖上的格線），分段線性換算。
+K 棒位置：先找出每根 K 棒的中心，再用最小平方法擬合「第一根位置 + 間距」，缺的 K 棒也補得回來。
+
+    # 先找格線在第幾列像素（灰色長橫線）
+    python3 tools/chart_reader.py gridrows 截圖.png --x0 0 --x1 1120 --y0 700 --y1 1800
+
+    # 逐根讀值（12/09 小台日夜盤那張；遮罩蓋掉標示框和關閉鈕）
+    python3 tools/chart_reader.py bars knowledge/sources/2026-12-10_小台日夜盤5分K_使用者提供.png \\
+        --grid 785.5:40000 1019.5:39500 1253:39000 1487:38500 1722:38000 \\
+        --box 8,1129,770,1721 \\
+        --mask 978,1100,860,928 --mask 1094,1121,893,926 --mask 80,224,1505,1572 \\
+        --mask 82,114,1505,1546 --mask 1108,1175,780,850 --mask 1111,1129,770,789 \\
+        --sessions 12:25x16 15:00x168
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import statistics as st
+import struct
+import sys
+import zlib
+from dataclasses import dataclass
+
+PNG_SIG = b"\x89PNG\r\n\x1a\n"
+
+
+# ---------------------------------------------------------------- PNG 讀寫
+
+@dataclass
+class Image:
+    width: int
+    height: int
+    channels: int          # 3 = RGB、4 = RGBA
+    rows: list             # 每列一個 bytes
+
+    def pixel(self, x: int, y: int) -> tuple:
+        r = self.rows[y]
+        i = x * self.channels
+        return r[i], r[i + 1], r[i + 2]
+
+
+def _paeth(a: int, b: int, c: int) -> int:
+    p = a + b - c
+    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    return b if pb <= pc else c
+
+
+def _unfilter(raw: bytes, height: int, stride: int, bpp: int) -> list:
+    rows = []
+    prev = bytearray(stride)
+    pos = 0
+    for _ in range(height):
+        ftype = raw[pos]
+        line = bytearray(raw[pos + 1:pos + 1 + stride])
+        pos += 1 + stride
+        if ftype == 1:      # Sub
+            for i in range(bpp, stride):
+                line[i] = (line[i] + line[i - bpp]) & 0xFF
+        elif ftype == 2:    # Up
+            line = bytearray((a + b) & 0xFF for a, b in zip(line, prev))
+        elif ftype == 3:    # Average
+            for i in range(stride):
+                left = line[i - bpp] if i >= bpp else 0
+                line[i] = (line[i] + ((left + prev[i]) >> 1)) & 0xFF
+        elif ftype == 4:    # Paeth
+            for i in range(stride):
+                left = line[i - bpp] if i >= bpp else 0
+                upleft = prev[i - bpp] if i >= bpp else 0
+                line[i] = (line[i] + _paeth(left, prev[i], upleft)) & 0xFF
+        elif ftype != 0:
+            raise ValueError(f"不認得的 PNG 濾波類型 {ftype}")
+        rows.append(bytes(line))
+        prev = line
+    return rows
+
+
+def read_png(path: str) -> Image:
+    with open(path, "rb") as f:
+        data = f.read()
+    if data[:8] != PNG_SIG:
+        raise ValueError(f"{path} 不是 PNG（JPEG 截圖請改存 PNG）")
+    pos, idat, ihdr = 8, [], None
+    while pos < len(data):
+        (n, ctype) = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        pos += 12 + n
+        if ctype == b"IHDR":
+            ihdr = struct.unpack(">IIBBBBB", body)
+        elif ctype == b"IDAT":
+            idat.append(body)
+        elif ctype == b"IEND":
+            break
+    if ihdr is None:
+        raise ValueError("PNG 缺少 IHDR")
+    width, height, depth, color, _, _, interlace = ihdr
+    if depth != 8 or color not in (2, 6) or interlace != 0:
+        raise ValueError(f"只支援 8-bit、非交錯的 RGB／RGBA PNG（這張：depth={depth} color={color} interlace={interlace}）")
+    channels = 3 if color == 2 else 4
+    raw = zlib.decompress(b"".join(idat))
+    return Image(width, height, channels, _unfilter(raw, height, width * channels, channels))
+
+
+def write_png(path: str, width: int, height: int, rgb_rows: list, filters: list | None = None) -> None:
+    """寫 RGB PNG（測試用；可以指定每一列的濾波類型，用來測讀檔）。"""
+    bpp, stride = 3, width * 3
+    out = bytearray()
+    prev = bytes(stride)
+    for y, row in enumerate(rgb_rows):
+        row = bytes(row)
+        f = filters[y] if filters else 0
+        if f == 0:
+            enc = row
+        elif f == 1:
+            enc = bytes((row[i] - (row[i - bpp] if i >= bpp else 0)) & 0xFF for i in range(stride))
+        elif f == 2:
+            enc = bytes((row[i] - prev[i]) & 0xFF for i in range(stride))
+        elif f == 3:
+            enc = bytes((row[i] - (((row[i - bpp] if i >= bpp else 0) + prev[i]) >> 1)) & 0xFF for i in range(stride))
+        elif f == 4:
+            enc = bytes((row[i] - _paeth(row[i - bpp] if i >= bpp else 0, prev[i],
+                                         prev[i - bpp] if i >= bpp else 0)) & 0xFF for i in range(stride))
+        else:
+            raise ValueError(f)
+        out.append(f)
+        out += enc
+        prev = row
+
+    def chunk(t: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + t + body + struct.pack(">I", zlib.crc32(t + body) & 0xFFFFFFFF)
+
+    with open(path, "wb") as fh:
+        fh.write(PNG_SIG)
+        fh.write(chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)))
+        fh.write(chunk(b"IDAT", zlib.compress(bytes(out))))
+        fh.write(chunk(b"IEND", b""))
+
+
+# ---------------------------------------------------------------- 讀 K 棒
+
+def classify(rgb: tuple) -> str | None:
+    """紅（R）＝收>開、綠（G）＝收<開、灰（N）＝平盤；其他顏色（均線、格線、背景）回 None。"""
+    r, g, b = rgb
+    if r >= 0x60 and r > 2.2 * g and r > 2.2 * b:
+        return "R"
+    if g >= 0x60 and g > 2.0 * r and g > 1.35 * b:
+        return "G"
+    if r >= 0x50 and abs(r - g) < 8 and abs(g - b) < 8:
+        return "N"
+    return None
+
+
+class PriceScale:
+    """像素列 → 價格，分段線性（格線之間各自換算，容許圖上間距有一兩個像素的誤差）。"""
+
+    def __init__(self, points: list):
+        pts = sorted((float(y), float(p)) for y, p in points)
+        if len(pts) < 2:
+            raise ValueError("至少要兩個「像素列:價格」")
+        self.pts = pts
+
+    def price(self, y: float) -> float:
+        pts = self.pts
+        for (ya, pa), (yb, pb) in zip(pts, pts[1:]):
+            if y <= yb or (yb, pb) == pts[-1]:
+                return pa + (y - ya) * (pb - pa) / (yb - ya)
+        raise AssertionError
+
+
+def _masked(x: int, y: int, masks) -> bool:
+    return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, x1, y0, y1 in masks)
+
+
+def scan_columns(img: Image, box: tuple, masks=()) -> dict:
+    """box = (x0, x1, y0, y1)，含頭不含尾。回傳 {x: [(y, 顏色), ...]}。"""
+    x0, x1, y0, y1 = box
+    cols = {}
+    for x in range(x0, x1):
+        hits = []
+        for y in range(y0, y1):
+            if masks and _masked(x, y, masks):
+                continue
+            k = classify(img.pixel(x, y))
+            if k:
+                hits.append((y, k))
+        if hits:
+            cols[x] = hits
+    return cols
+
+
+def candle_centers(cols: dict) -> list:
+    """相鄰的有色欄位併成一根，回傳每根的中心（用像素數加權）。"""
+    xs = sorted(cols)
+    if not xs:
+        return []
+    groups, cur = [], [xs[0]]
+    for x in xs[1:]:
+        if x - cur[-1] <= 1:
+            cur.append(x)
+        else:
+            groups.append(cur)
+            cur = [x]
+    groups.append(cur)
+    out = []
+    for g in groups:
+        tot = sum(len(cols[x]) for x in g)
+        out.append(sum(len(cols[x]) * x for x in g) / tot)
+    return out
+
+
+def _lsq(centers: list, a: float, p: float, iters: int = 10) -> tuple:
+    for _ in range(iters):
+        idx = [round((c - a) / p) for c in centers]
+        n, si, sx = len(centers), sum(idx), sum(centers)
+        sii = sum(i * i for i in idx)
+        six = sum(i * c for i, c in zip(idx, centers))
+        den = n * sii - si * si
+        if den == 0:
+            break
+        p = (n * six - si * sx) / den
+        a = (sx - p * si) / n
+    return a, p
+
+
+def fit_pitch(centers: list, pitch: float | None = None) -> tuple:
+    """最小平方法擬合 x = a + p·i。回傳 (a, p, 每個中心的編號, 最大殘差)。
+
+    間距只要差 1%，一百多根之後編號就會錯一兩根（擬合會收斂到錯的答案），
+    所以先用前 8 根擬合，再每次把範圍加倍，邊擴大邊修正。
+    """
+    if len(centers) < 3:
+        raise ValueError("K 棒太少，沒辦法擬合間距")
+    if pitch is None:
+        pitch = st.median(b - a for a, b in zip(centers, centers[1:]))
+    a, p = centers[0], pitch
+    k = min(len(centers), 8)
+    while True:
+        a, p = _lsq(centers[:k], a, p)
+        if k == len(centers):
+            break
+        k = min(len(centers), k * 2)
+    idx = [round((c - a) / p) for c in centers]
+    resid = max(abs(c - (a + p * i)) for c, i in zip(centers, idx))
+    return a, p, idx, resid
+
+
+def read_bars(img: Image, scale: PriceScale, box: tuple, masks=(), pitch: float | None = None,
+              window: int = 2) -> dict:
+    """逐根讀高低點。回傳 {a, p, resid, bars:[{i, x, high, low, color, ytop, ybot}]}；讀不到的那根 high/low = None。"""
+    cols = scan_columns(img, box, masks)
+    centers = candle_centers(cols)
+    a, p, idx, resid = fit_pitch(centers, pitch)
+    n = max(idx) + 1
+    bars = []
+    for i in range(n):
+        xc = a + p * i
+        xi = int(round(xc))
+        pts = [h for x in range(xi - window, xi + window + 1) for h in cols.get(x, [])]
+        if not pts:
+            bars.append(dict(i=i, x=round(xc, 1), high=None, low=None, color=None, ytop=None, ybot=None))
+            continue
+        ytop = min(y for y, _ in pts)
+        ybot = max(y for y, _ in pts)
+        nr = sum(1 for _, k in pts if k == "R")
+        ng = sum(1 for _, k in pts if k == "G")
+        nn = len(pts) - nr - ng
+        color = ("R" if nr >= ng else "G") if nr + ng > nn else "N"
+        bars.append(dict(i=i, x=round(xc, 1), high=round(scale.price(ytop), 1), low=round(scale.price(ybot), 1),
+                         color=color, ytop=ytop, ybot=ybot))
+    return dict(a=a, p=p, resid=resid, bars=bars)
+
+
+def session_times(specs: list, interval: int = 5) -> list:
+    """["12:25x16", "15:00x168"] → 每根 K 棒的開始時間（跨午夜自動換日不處理，只給 HH:MM）。"""
+    out = []
+    for spec in specs:
+        start, count = spec.split("x")
+        hh, mm = (int(v) for v in start.split(":"))
+        m0 = hh * 60 + mm
+        for k in range(int(count)):
+            m = (m0 + k * interval) % (24 * 60)
+            out.append(f"{m // 60:02d}:{m % 60:02d}")
+    return out
+
+
+def gray_rows(img: Image, box: tuple, min_run: float = 0.5) -> list:
+    """找格線：box 範圍內，灰色像素佔比超過 min_run 的列。"""
+    x0, x1, y0, y1 = box
+    out = []
+    for y in range(y0, y1):
+        cnt = 0
+        for x in range(x0, x1):
+            r, g, b = img.pixel(x, y)
+            if abs(r - g) < 18 and abs(g - b) < 18 and 45 < r < 140:
+                cnt += 1
+        if cnt >= min_run * (x1 - x0):
+            out.append((y, cnt))
+    return out
+
+
+# ---------------------------------------------------------------- CLI
+
+def _box(s: str) -> tuple:
+    v = tuple(int(t) for t in s.split(","))
+    if len(v) != 4:
+        raise argparse.ArgumentTypeError("格式：x0,x1,y0,y1")
+    return v
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="K 線截圖讀值（PNG，只用標準函式庫）")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    g = sub.add_parser("gridrows", help="找格線所在的像素列")
+    g.add_argument("png")
+    g.add_argument("--x0", type=int, default=0)
+    g.add_argument("--x1", type=int)
+    g.add_argument("--y0", type=int, default=0)
+    g.add_argument("--y1", type=int)
+
+    b = sub.add_parser("bars", help="逐根讀高低點")
+    b.add_argument("png")
+    b.add_argument("--grid", nargs="+", required=True, help="像素列:價格，例如 785.5:40000 1722:38000")
+    b.add_argument("--box", type=_box, required=True, help="K 棒區域 x0,x1,y0,y1（含頭不含尾）")
+    b.add_argument("--mask", type=_box, action="append", default=[], help="要忽略的區域（標示框、按鈕），可重複")
+    b.add_argument("--pitch", type=float, help="K 棒間距（像素）的初始猜測，省略就自動估")
+    b.add_argument("--sessions", nargs="*", default=[], help="每段的開始時間x根數，例如 12:25x16 15:00x168")
+    b.add_argument("--interval", type=int, default=5, help="K 棒週期（分鐘）")
+    b.add_argument("--out", help="輸出 CSV；省略就印在螢幕上")
+
+    args = ap.parse_args(argv)
+    img = read_png(args.png)
+    if args.cmd == "gridrows":
+        box = (args.x0, args.x1 or img.width, args.y0, args.y1 or img.height)
+        for y, cnt in gray_rows(img, box):
+            print(y, cnt)
+        return 0
+
+    scale = PriceScale([tuple(float(t) for t in s.split(":")) for s in args.grid])
+    res = read_bars(img, scale, args.box, args.mask, args.pitch)
+    bars = res["bars"]
+    times = session_times(args.sessions, args.interval) if args.sessions else []
+    if times and len(times) != len(bars):
+        print(f"警告：--sessions 共 {len(times)} 根，但圖上讀到 {len(bars)} 根；時間欄留空", file=sys.stderr)
+        times = []
+    print(f"第一根 x={res['a']:.2f}、間距 {res['p']:.4f} 像素、最大殘差 {res['resid']:.2f}、共 {len(bars)} 根",
+          file=sys.stderr)
+    missing = [bar["i"] for bar in bars if bar["high"] is None]
+    if missing:
+        print(f"讀不到的 K 棒（可能被游標線或標示蓋住）：{missing}", file=sys.stderr)
+
+    fh = open(args.out, "w", encoding="utf-8", newline="") if args.out else sys.stdout
+    w = csv.writer(fh)
+    w.writerow(["bar", "time", "x", "high", "low", "color", "ytop", "ybot"])
+    for bar in bars:
+        w.writerow([bar["i"], times[bar["i"]] if times else "", bar["x"], bar["high"], bar["low"],
+                    bar["color"], bar["ytop"], bar["ybot"]])
+    if args.out:
+        fh.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
