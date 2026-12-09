@@ -28,6 +28,7 @@
 | 2026-12 初（12/06 報導稱「上週」） | 司法部與商務部對晶片走私案核心公司 Megaspeed 進行**刑事調查**；司法部就「先進 AI 晶片非法出口」相關調查**對 NVIDIA 發出傳票**。據執法消息來源，Megaspeed 案中司法部**沒有**對黃仁勳或 NVIDIA 立案 | A003「黃先生司法風聲為主要威脅」的事實基礎（部分） | [Fox Business](https://www.foxbusiness.com/politics/doj-serves-nvidia-subpoenas-related-alleged-chinese-spys-data-center-company.amp)、[crypto.news](https://crypto.news/nvidia-doj-probes-megaspeed-supermicro/)、[Fortune](https://fortune.com/2026/12/06/attorney-general-todd-blanche-nvidia-jensen-huang-china-spy-scandal-charges-criminal-evidence/)、[Let's Data Science](https://letsdatascience.com/news/doj-did-not-formally-investigate-huang-before-nvidia-reinsta-4eb227c5) |
 | **2026-12-06（日）** | **司法部長 Blanche**：目前**沒有證據**顯示黃仁勳犯罪，但**多項調查仍在進行**，「不代表我們明天、下週或下個月不會發現什麼」；川普說黃「被洗清」，Blanche 沒有完全背書。**沒有任何起訴** | A003「並以黃先生司法風聲為主要威脅」 | [Fortune](https://fortune.com/2026/12/06/attorney-general-todd-blanche-nvidia-jensen-huang-china-spy-scandal-charges-criminal-evidence/) |
 | 2026-12-08 ~ 12-09 | FOMC 會議（Fed 官方行事曆列「December 8-9*」；決議在美東 12/09 下午、台北 12/10 凌晨） | A002「目前是FOMC事件的兩天短多研判」；A003「目前按前晚FOMC研判…走三日短多策略」 | [Federal Reserve FOMC 行事曆](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) |
+| 2026-12-08（二）夜盤（台北 22:30 起） | 美股開盤後急拉再急殺：小台指近月 22:30 那根開 38877、高 39018、收 38982；約 22:50 夜盤最高 **39115**、約 23:40 最低 **38529**，05:00 收 **38933**（比參考價跌 110 → 12/08 日盤參考價 39043，推算）。同一時間小那 22:50 高 26,821.5、23:40 低 26,495.0 | A003「昨晚罵得特別兇」（見下方推定）；H-18 夜盤對照 | 使用者提供的小台近月 5 分 K 截圖（`sources/2026-12-09_小台夜盤5分K_使用者提供.png`；高低點、22:30 那根和收盤是圖上標示的數字，其他時間點是目測）；小那：Yahoo `NQ=F` 5 分 K |
 | **2026-12-09（三，台）** | **A003 發文日**（台股盤前） | 「卡小那26770區間走三日短多策略」「卡台指期38424 38787 39178之間 下看38234 上看39377 做盤整」 | 使用者提供截圖 |
 | 2026-12-17 | 參院銀行委員會另一場公開聽證（若商務部長不出席將發傳票） | 後續風險事件 | [Axios](https://axios.com/2026/12/03/jensen-huang-hearing) |
 
@@ -36,7 +37,7 @@
   - **有來源的部分**（A003 入庫時查到）：司法部與商務部在查 Megaspeed（刑事）、司法部對 NVIDIA 發傳票、司法部長 12/06 說「目前沒證據但調查仍在進行」（見上表）。
   - **沒有來源的部分**：「起訴」。他自己也寫「風聲」「威脅」，所以 agent 應當成**尾端風險情境**處理，不能寫成已發生的事。
 - 「搞了個要嚴查ai伺服器」：沒找到對應的新聞，主詞是誰也不明確，待確認。
-- A003「昨晚罵得特別兇」：他自己在 12/08 晚上的發言，不是市場事件，原文沒有內容，無從查證。
+- A003「昨晚罵得特別兇」：他自己在 12/08 晚上的發言，不是市場事件，原文沒有內容，無從查證。【推定】時間上對得到 12/08 美股開盤後的急拉急殺（台指期 22:50 的 39115 → 23:40 的 38529，50 分鐘跌 586 點；小那同時段 26,821.5 → 26,495.0），而他白天剛「稍微買進一些熟悉的標的」。
 
 ## 二、小那（NQ）日線：對照 A001 的敘事
 
