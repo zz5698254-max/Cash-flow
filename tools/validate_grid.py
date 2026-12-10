@@ -8,6 +8,10 @@
 
     python3 tools/validate_grid.py offset data/raw/NQ=F_1d_6mo.json --step 300 --offset 70
     python3 tools/validate_grid.py touch data/raw/NQ=F_1d_6mo.json --levels 24970 25270 --band 60 --since 2026-11-21
+3. template：細部模板價位第一次被碰到之後，擋住率 vs 整組平移的對照組。
+4. tpivot：轉折點到「整組模板價位」（沿 300 格線重複）的平均距離 vs 所有平移（每 1 點一組）。
+   事先指定的檢定（methodology §8 Q18）：
+    python3 tools/validate_grid.py tpivot <新的 5 分 K 檔> --hourly --k 3 --since 2026-12-10T07:00
 """
 
 from __future__ import annotations
@@ -159,6 +163,72 @@ def template_test(bars: list[Bar], grid_step: float = 300, grid_offset: float = 
             "share_of_controls_at_least_as_good": round(better / len(ctrl), 3) if ctrl else None}
 
 
+def merge_bars(*lists: list[Bar]) -> list[Bar]:
+    """把幾個檔案的 K 線接起來，依時間排序；同一個時間以後面的檔案為準。"""
+    d: dict[int, Bar] = {}
+    for bs in lists:
+        for b in bs:
+            d[b.ts] = b
+    return [d[k] for k in sorted(d)]
+
+
+def fix_bad(bars: list[Bar], bad_low: list[str] | tuple = (), bad_high: list[str] | tuple = (),
+            tz: int = 8) -> list[Bar]:
+    """壞資料：指定時間（台北 'YYYY-MM-DD HH:MM'）那根的低點／高點不用，換成開收較低／較高的那個。"""
+    lows, highs = set(bad_low), set(bad_high)
+    out = []
+    for b in bars:
+        key = b.time(tz).strftime("%Y-%m-%d %H:%M")
+        lo = min(b.open, b.close) if key in lows else b.low
+        hi = max(b.open, b.close) if key in highs else b.high
+        out.append(Bar(b.ts, b.open, hi, lo, b.close))
+    return out
+
+
+def resample(bars: list[Bar], minutes: int = 60, tz: int = 8) -> list[Bar]:
+    """把短週期 K 線合成長週期（依台北時間對齊；60 = 整點到整點）。"""
+    out: list[Bar] = []
+    cur = None
+    for b in bars:
+        t = b.time(tz)
+        key = (t.date(), (t.hour * 60 + t.minute) // minutes)
+        if key != cur:
+            out.append(b)
+            cur = key
+        else:
+            last = out[-1]
+            out[-1] = Bar(last.ts, last.open, max(last.high, b.high), min(last.low, b.low), b.close)
+    return out
+
+
+def dist_to_set(x: float, offsets: list[float], step: float = 300, base: float = 70,
+                shift: float = 0) -> float:
+    """x 到「每 step 點重複一次的一組價位」（base + o + shift，o 屬於 offsets）的最近距離。"""
+    best = float(step)
+    for o in offsets:
+        r = (x - (base + o + shift)) % step
+        best = min(best, r, step - r)
+    return best
+
+
+def template_pivot_test(pivots: list[float], offsets: list[float] | None = None,
+                        step: float = 300, base: float = 70) -> dict:
+    """轉折點到整組模板價位的平均距離，跟把整組價位平移 1～step−1 點（每 1 點一組）比。
+
+    模板的中心沿著 step 格線移動，所以所有日子的模板合起來就是「每 step 點重複一次的
+    中心 + offsets」。better_shifts = 有幾組平移比他的原位更近；p 約 = (better_shifts + 1) / step。"""
+    offs = [0.0] + list(NQ_TEMPLATE if offsets is None else offsets)
+    scan = [st.mean(dist_to_set(p, offs, step, base, s) for p in pivots) for s in range(int(step))]
+    mine = scan[0]
+    better = sum(1 for c in scan[1:] if c < mine - 1e-9)
+    return {"pivots": len(pivots), "mean_dist": round(mine, 2), "shift_mean": round(st.mean(scan), 2),
+            "better_shifts": better, "of": int(step) - 1, "p_value_approx": round((better + 1) / step, 3)}
+
+
+def _tw(s: str | None) -> dt.datetime | None:
+    return dt.datetime.fromisoformat(s).replace(tzinfo=dt.timezone(dt.timedelta(hours=8))) if s else None
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="格線／價位驗證")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -181,7 +251,27 @@ def main(argv: list[str] | None = None) -> None:
     m.add_argument("--r", type=float, default=40, help="擋住／突破的判定距離（點）")
     m.add_argument("--lookahead", type=int, default=24, help="往後看幾根 K")
     m.add_argument("--start-hour", type=int, default=7, help="每天幾點（台北）定中心")
+    q = sub.add_parser("tpivot", help="轉折點 vs 整組模板價位（平移對照）；可以接好幾個檔案")
+    q.add_argument("paths", nargs="+", help="K 線 JSON，依時間接起來，重複的時間以後面的檔案為準")
+    q.add_argument("--k", type=int, default=3, help="轉折點：左右各幾根")
+    q.add_argument("--hourly", action="store_true", help="先合成 1 小時 K（台北整點）")
+    q.add_argument("--since", default=None, help="台北時間 YYYY-MM-DDTHH:MM（含）")
+    q.add_argument("--until", default=None, help="台北時間 YYYY-MM-DDTHH:MM（不含）")
+    q.add_argument("--bad-low", action="append", default=[], help="壞資料：這根的低點不用（台北 'YYYY-MM-DD HH:MM'），可重複")
+    q.add_argument("--bad-high", action="append", default=[], help="壞資料：這根的高點不用，可重複")
+    q.add_argument("--step", type=float, default=300)
+    q.add_argument("--offset", type=float, default=70)
     args = ap.parse_args(argv)
+    if args.cmd == "tpivot":
+        bars = fix_bad(merge_bars(*(load(p) for p in args.paths)), args.bad_low, args.bad_high)
+        t0, t1 = _tw(args.since), _tw(args.until)
+        bars = [b for b in bars if (t0 is None or b.time() >= t0) and (t1 is None or b.time() < t1)]
+        if args.hourly:
+            bars = resample(bars, 60)
+        res = template_pivot_test(swing_pivots(bars, args.k), step=args.step, base=args.offset)
+        res.update({"bars": len(bars), "k": args.k, "hourly": args.hourly})
+        print(res)
+        return
     bars = load(args.path)
     if args.cmd == "offset":
         print(offset_report(bars, args.step, args.offset, args.k))
