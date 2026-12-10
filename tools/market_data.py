@@ -33,6 +33,7 @@ class Bar:
     high: float
     low: float
     close: float
+    volume: float = 0.0  # 成交量（Yahoo 沒給就是 0）
 
     def time(self, tz_hours: int = 8) -> dt.datetime:
         """預設轉成台北時間。"""
@@ -69,16 +70,18 @@ def fetch(symbol: str, range_: str = "6mo", interval: str = "1d", out_dir: str =
 
 
 def load(path: str) -> list[Bar]:
-    """讀 Yahoo chart JSON，略過空 K。"""
+    """讀 Yahoo chart JSON（含成交量），略過空 K。"""
     with open(path, encoding="utf-8") as f:
         d = json.load(f)["chart"]["result"][0]
     q = d["indicators"]["quote"][0]
+    vols = q.get("volume") or []
     bars = []
     for i, t in enumerate(d.get("timestamp", [])):
         o, h, l, c = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
         if None in (o, h, l, c):
             continue
-        bars.append(Bar(t, float(o), float(h), float(l), float(c)))
+        v = vols[i] if i < len(vols) and vols[i] is not None else 0
+        bars.append(Bar(t, float(o), float(h), float(l), float(c), float(v)))
     return bars
 
 

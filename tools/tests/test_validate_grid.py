@@ -1,14 +1,17 @@
-"""validate_grid 的單元測試（只測 v0.3.1 新增的部分）。"""
+"""validate_grid 的單元測試（只測 v0.3.1 之後新增的部分）。"""
 
 import datetime as dt
+import json
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from market_data import Bar  # noqa: E402
+from market_data import Bar, load  # noqa: E402
 from validate_grid import (NQ_TEMPLATE, dist_to_set, fix_bad, merge_bars,  # noqa: E402
-                           resample, template_pivot_test)
+                           resample, template_pivot_test, value_area, volume_nodes,
+                           volume_profile, zone_report)
 
 TW = dt.timezone(dt.timedelta(hours=8))
 
@@ -71,6 +74,60 @@ class TestBarsHelpers(unittest.TestCase):
         self.assertEqual(len(h), 2)
         self.assertEqual((h[0].open, h[0].high, h[0].low, h[0].close), (10, 75, 5, 66))
         self.assertEqual(h[1].open, 100)
+
+
+class TestVolume(unittest.TestCase):
+    def test_load_reads_volume(self):
+        d = {"chart": {"result": [{"timestamp": [1, 2, 3],
+                                   "indicators": {"quote": [{"open": [1, 2, None], "high": [2, 3, 4],
+                                                             "low": [0, 1, 2], "close": [1, 2, 3],
+                                                             "volume": [100, None, 7]}]}}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "x.json")
+            with open(p, "w") as f:
+                json.dump(d, f)
+            bars = load(p)
+        self.assertEqual([b.volume for b in bars], [100, 0])   # 空的量當 0；開盤空的 K 略過
+
+    def test_fix_bad_and_resample_keep_volume(self):
+        bars = [Bar(ts(2026, 12, 9, 22, m), 10, 11, 9, 10, 5) for m in (0, 5)]
+        self.assertEqual(fix_bad(bars, bad_low=["2026-12-09 22:00"])[0].volume, 5)
+        self.assertEqual(resample(bars, 60)[0].volume, 10)
+
+    def test_profile_spreads_evenly(self):
+        p = volume_profile([Bar(0, 10, 12, 10, 11, 100)])
+        self.assertEqual(p, {10: 50, 11: 50})
+        p = volume_profile([Bar(0, 11, 12, 10.5, 11, 150)])   # 10.5～12：0.5 格 + 1 格
+        self.assertAlmostEqual(p[10], 50)
+        self.assertAlmostEqual(p[11], 100)
+        self.assertEqual(volume_profile([Bar(0, 10.2, 10.2, 10.2, 10.2, 9)]), {10: 9})
+        self.assertEqual(volume_profile([Bar(0, 10, 12, 10, 11, 0)]), {})
+
+    def test_bin_size(self):
+        p = volume_profile([Bar(0, 120, 130, 120, 125, 100)], bin_size=5)
+        self.assertEqual(p, {24: 50, 25: 50})                 # 120～125、125～130
+
+    def test_value_area_and_nodes(self):
+        prof = {i: 1.0 for i in range(100, 160)}
+        prof.update({126: 10.0, 127: 10.0})
+        lo, hi = value_area(prof, 0.3)
+        self.assertLessEqual(lo, 126)
+        self.assertGreaterEqual(hi, 127)
+        self.assertIn(126, [i for i, _ in volume_nodes(prof)])
+
+    def test_zone_report_bump_vs_flat(self):
+        flat = {i: 1.0 for i in range(100, 160)}
+        r = zone_report(flat, 126, 128)
+        self.assertEqual(r["ratio"], 1)
+        bump = dict(flat)
+        bump.update({126: 2.0, 127: 2.0})
+        r = zone_report(bump, 126, 128)
+        self.assertEqual(r["ratio"], 2)
+        self.assertTrue(r["zone_in_value_area"])
+        self.assertEqual(r["zone_bin_percentile"], [round(58 / 60, 3)] * 2)
+        dip = dict(flat)
+        dip.update({126: 0.5, 127: 0.5})
+        self.assertEqual(zone_report(dip, 126, 128)["ratio"], 0.5)
 
 
 if __name__ == "__main__":

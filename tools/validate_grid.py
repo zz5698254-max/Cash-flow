@@ -12,12 +12,15 @@
 4. tpivot：轉折點到「整組模板價位」（沿 300 格線重複）的平均距離 vs 所有平移（每 1 點一組）。
    事先指定的檢定（methodology §8 Q18）：
     python3 tools/validate_grid.py tpivot <新的 5 分 K 檔> --hourly --k 3 --since 2026-12-10T07:00
+5. vprofile：價位成交量分布（日 K 的量平均攤到高低點之間），看某個價位區的量是不是比兩旁多（H-22）。
+    python3 tools/validate_grid.py vprofile data/raw/NVDA_1d_5y.json --since 2024-06-10 --zone 126 128
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import math
 import os
 import statistics as st
 import sys
@@ -181,7 +184,7 @@ def fix_bad(bars: list[Bar], bad_low: list[str] | tuple = (), bad_high: list[str
         key = b.time(tz).strftime("%Y-%m-%d %H:%M")
         lo = min(b.open, b.close) if key in lows else b.low
         hi = max(b.open, b.close) if key in highs else b.high
-        out.append(Bar(b.ts, b.open, hi, lo, b.close))
+        out.append(Bar(b.ts, b.open, hi, lo, b.close, b.volume))
     return out
 
 
@@ -197,7 +200,8 @@ def resample(bars: list[Bar], minutes: int = 60, tz: int = 8) -> list[Bar]:
             cur = key
         else:
             last = out[-1]
-            out[-1] = Bar(last.ts, last.open, max(last.high, b.high), min(last.low, b.low), b.close)
+            out[-1] = Bar(last.ts, last.open, max(last.high, b.high), min(last.low, b.low), b.close,
+                          last.volume + b.volume)
     return out
 
 
@@ -223,6 +227,83 @@ def template_pivot_test(pivots: list[float], offsets: list[float] | None = None,
     better = sum(1 for c in scan[1:] if c < mine - 1e-9)
     return {"pivots": len(pivots), "mean_dist": round(mine, 2), "shift_mean": round(st.mean(scan), 2),
             "better_shifts": better, "of": int(step) - 1, "p_value_approx": round((better + 1) / step, 3)}
+
+
+def volume_profile(bars: list[Bar], bin_size: float = 1.0) -> dict[int, float]:
+    """價位成交量分布：每根 K 的成交量平均攤到它的最低～最高之間，以 bin_size 分格。
+
+    回傳 {格子編號 i: 量}，格子 i = 價位 [i*bin_size, (i+1)*bin_size)。
+    日 K 看不到盤中在哪個價位成交，「平均攤」是最粗的假設；成交量也不等於還抱著的部位，
+    所以結果只能當籌碼說法（H-22）的間接證據。"""
+    prof: dict[int, float] = {}
+    for b in bars:
+        if b.volume <= 0:
+            continue
+        i0, i1 = math.floor(b.low / bin_size), math.floor(b.high / bin_size)
+        span = b.high - b.low
+        if span <= 0 or i0 == i1:
+            prof[i0] = prof.get(i0, 0.0) + b.volume
+            continue
+        for i in range(i0, i1 + 1):
+            a, z = max(b.low, i * bin_size), min(b.high, (i + 1) * bin_size)
+            if z > a:
+                prof[i] = prof.get(i, 0.0) + b.volume * (z - a) / span
+    return prof
+
+
+def value_area(prof: dict[int, float], share: float = 0.7) -> tuple[int, int]:
+    """從量最大的格子（POC）往兩邊擴，每次加量比較大的那一邊，直到涵蓋 share 的總量。
+    回傳 (最低格, 最高格) 的格子編號。"""
+    total = sum(prof.values())
+    poc = max(prof, key=lambda i: prof[i])
+    lo = hi = poc
+    acc = prof[poc]
+    lo_min, hi_max = min(prof), max(prof)
+    while acc < share * total and (lo > lo_min or hi < hi_max):
+        down = prof.get(lo - 1, 0.0) if lo > lo_min else -1.0
+        up = prof.get(hi + 1, 0.0) if hi < hi_max else -1.0
+        if up >= down:
+            hi += 1
+            acc += up
+        else:
+            lo -= 1
+            acc += down
+    return lo, hi
+
+
+def volume_nodes(prof: dict[int, float], radius: int = 5, top: int = 8) -> list[tuple[int, float]]:
+    """量的局部高點：比左右各 radius 格都多（或一樣多）的格子，依量由大到小取前 top 個。"""
+    nodes = [(i, v) for i, v in prof.items()
+             if all(v >= prof.get(j, 0.0) for j in range(i - radius, i + radius + 1) if j != i)]
+    return sorted(nodes, key=lambda x: -x[1])[:top]
+
+
+def zone_report(prof: dict[int, float], lo: float, hi: float, bin_size: float = 1.0,
+                window: float = 15.0) -> dict:
+    """價位區 [lo, hi) 每格平均量 vs 兩旁各 window 以內的格子（中位數）；ratio > 1 = 比旁邊多。"""
+    z0 = math.floor(lo / bin_size + 1e-9)
+    z1 = max(z0 + 1, math.ceil(hi / bin_size - 1e-9))
+    w = max(1, int(round(window / bin_size)))
+    zone = [prof.get(i, 0.0) for i in range(z0, z1)]
+    left = [prof.get(i, 0.0) for i in range(z0 - w, z0)]
+    right = [prof.get(i, 0.0) for i in range(z1, z1 + w)]
+    nb_med = st.median(left + right)
+    zone_avg = st.mean(zone)
+    total = sum(prof.values())
+    vals = list(prof.values())
+    va_lo, va_hi = value_area(prof)
+    poc = max(prof, key=lambda i: prof[i])
+    return {
+        "zone": [lo, hi], "bin": bin_size, "window": window,
+        "zone_share_of_total": round(sum(zone) / total, 4) if total else None,
+        "zone_bin_avg": round(zone_avg), "neighbor_median": round(nb_med),
+        "left_median": round(st.median(left)), "right_median": round(st.median(right)),
+        "ratio": round(zone_avg / nb_med, 3) if nb_med else None,
+        "zone_bin_percentile": [round(sum(1 for v in vals if v < z) / len(vals), 3) for z in zone],
+        "poc": round(poc * bin_size, 4),
+        "value_area_70": [round(va_lo * bin_size, 4), round((va_hi + 1) * bin_size, 4)],
+        "zone_in_value_area": va_lo <= z0 and z1 - 1 <= va_hi,
+    }
 
 
 def _tw(s: str | None) -> dt.datetime | None:
@@ -261,7 +342,31 @@ def main(argv: list[str] | None = None) -> None:
     q.add_argument("--bad-high", action="append", default=[], help="壞資料：這根的高點不用，可重複")
     q.add_argument("--step", type=float, default=300)
     q.add_argument("--offset", type=float, default=70)
+    v = sub.add_parser("vprofile", help="價位成交量分布：某個價位區的量 vs 兩旁（H-22 籌碼區）")
+    v.add_argument("path", help="有成交量的日 K JSON（例如個股）")
+    v.add_argument("--zone", type=float, nargs=2, required=True, metavar=("LO", "HI"), help="價位區 [LO, HI)")
+    v.add_argument("--since", default=None, help="YYYY-MM-DD（含；美東日期）")
+    v.add_argument("--until", default=None, help="YYYY-MM-DD（不含）")
+    v.add_argument("--bin", type=float, default=1.0, help="格子寬度")
+    v.add_argument("--window", type=float, default=15.0, help="兩旁各比多寬")
+    v.add_argument("--tz", type=int, default=-5, help="判斷日期用的時區；美股 -5")
     args = ap.parse_args(argv)
+    if args.cmd == "vprofile":
+        d0 = dt.date.fromisoformat(args.since) if args.since else None
+        d1 = dt.date.fromisoformat(args.until) if args.until else None
+        bars = [b for b in load(args.path)
+                if (d0 is None or b.time(args.tz).date() >= d0) and (d1 is None or b.time(args.tz).date() < d1)]
+        prof = volume_profile(bars, args.bin)
+        res = zone_report(prof, args.zone[0], args.zone[1], args.bin, args.window)
+        lo, hi = args.zone
+        res.update({"bars": len(bars),
+                    "first": bars[0].time(args.tz).date().isoformat() if bars else None,
+                    "last": bars[-1].time(args.tz).date().isoformat() if bars else None,
+                    "closes_in_zone": sum(1 for b in bars if lo <= b.close < hi),
+                    "days_range_covers_zone": sum(1 for b in bars if b.low < hi and b.high >= lo)})
+        print(res)
+        print("量的局部高點（±5 格）:", [(round(i * args.bin, 4), round(x)) for i, x in volume_nodes(prof)])
+        return
     if args.cmd == "tpivot":
         bars = fix_bad(merge_bars(*(load(p) for p in args.paths)), args.bad_low, args.bad_high)
         t0, t1 = _tw(args.since), _tw(args.until)
