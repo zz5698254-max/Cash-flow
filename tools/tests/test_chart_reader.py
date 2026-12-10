@@ -1,4 +1,4 @@
-"""截圖讀值工具的測試：PNG 讀檔（五種濾波）、價格換算、K 棒間距擬合、合成 K 線圖讀值。"""
+"""截圖讀值工具的測試：PNG 讀檔（五種濾波）、價格換算、K 棒間距擬合、合成 K 線圖讀值（含 TradingView 配色）。"""
 
 import os
 import sys
@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from chart_reader import (  # noqa: E402
     PriceScale,
     classify,
+    classify_tv,
     fit_pitch,
     read_bars,
     read_png,
@@ -24,6 +25,11 @@ GREY = (0xB3, 0xB3, 0xB3)      # 平盤
 ORANGE = (0xFA, 0x8C, 0x20)    # 均線
 CYAN = (0x00, 0xBA, 0xD6)      # 均線
 GRID = (0x3C, 0x45, 0x4C)      # 格線
+TV_RED = (242, 54, 69)         # TradingView 跌
+TV_TEAL = (8, 153, 129)        # TradingView 漲
+TV_MA_RED = (240, 0, 0)        # 均線常用的純紅
+TV_YELLOW = (240, 192, 0)
+TV_ORANGE = (245, 124, 0)
 
 
 class TestPng(unittest.TestCase):
@@ -131,6 +137,68 @@ class TestSyntheticChart(unittest.TestCase):
         scale = PriceScale([(20, 1100), (180, 1020)])
         res = read_bars(img, scale, (0, w, 21, 180), masks=[(0, 45, 22, 26)])
         self.assertLessEqual(abs(res["bars"][0]["high"] - truth[0][0]), 0.5)
+
+
+class TestTradingView(unittest.TestCase):
+    """TradingView 配色：藍綠＝漲、紅＝跌；實體幾乎相連；純紅均線；現價虛線（跟紅 K 同色的點）。"""
+
+    def test_classify_tv(self):
+        self.assertEqual(classify_tv(TV_RED), "R")
+        self.assertEqual(classify_tv(TV_TEAL), "G")
+        for c in (TV_MA_RED, TV_YELLOW, TV_ORANGE, GREY, GRID, BLACK):
+            self.assertIsNone(classify_tv(c))
+
+    def _draw(self):
+        w, h = 170, 160
+        px = [[BLACK] * w for _ in range(h)]
+        y_of = lambda price: int(20 + (1100 - price) * 2)       # 價格 = 1100 − (y − 20) / 2
+        truth = []
+        for i in range(15):
+            xc = 6 + 10 * i
+            hi = 1090 - (i * 7) % 30
+            lo = hi - 8 - (i % 3) * 4
+            up = i % 2 == 0
+            o, c = (lo + 2, hi - 2) if up else (hi - 2, lo + 2)
+            color = TV_TEAL if up else TV_RED
+            right = xc + (5 if i in (3, 8, 9) else 4)          # 3+4、8+9+10 實體相連（黏成一塊）
+            for y in range(y_of(max(o, c)), y_of(min(o, c)) + 1):
+                for x in range(xc - 4, right + 1):
+                    px[y][x] = color
+            for y in range(y_of(hi), y_of(lo) + 1):              # 影線在中間那一欄
+                px[y][xc] = color
+            truth.append((hi, lo, "G" if up else "R"))
+        for x in range(w):                                       # 純紅均線斜穿
+            px[60 + x // 10][x] = TV_MA_RED
+        for x0 in range(2, w - 3, 16):                           # 現價虛線：紅點，比所有 K 棒都低
+            for y in (140, 141, 142):
+                for x in range(x0, x0 + 3):
+                    px[y][x] = TV_RED
+        rows = [[v for p in row for v in p] for row in px]
+        return w, h, rows, truth
+
+    def _read(self, **kw):
+        w, h, rows, truth = self._draw()
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "tv.png")
+            write_png(path, w, h, rows)
+            img = read_png(path)
+        return read_bars(img, PriceScale([(20, 1100), (140, 1040)]), (0, w, 21, 158), palette="tv", **kw), truth
+
+    def test_reads_tradingview_chart(self):
+        res, truth = self._read(max_gap=3, split_wide=True)
+        self.assertAlmostEqual(res["p"], 10.0, places=2)
+        self.assertLess(res["resid"], 1.0)
+        bars = res["bars"]
+        self.assertEqual(len(bars), 15)
+        for bar, (hi, lo, color) in zip(bars, truth):
+            self.assertLessEqual(abs(bar["high"] - hi), 0.5)
+            self.assertLessEqual(abs(bar["low"] - lo), 0.5)
+            self.assertEqual(bar["color"], color)
+
+    def test_without_max_gap_dots_pull_lows_down(self):
+        res, truth = self._read(split_wide=True)
+        wrong = [b for b, (hi, lo, _) in zip(res["bars"], truth) if abs(b["low"] - lo) > 0.5]
+        self.assertTrue(wrong)                                   # 虛線的點被當成低點
 
 
 if __name__ == "__main__":

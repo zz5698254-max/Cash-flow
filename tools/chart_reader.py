@@ -21,6 +21,12 @@ K 棒位置：先找出每根 K 棒的中心，再用最小平方法擬合「第
         --mask 978,1100,860,928 --mask 1094,1121,893,926 --mask 80,224,1505,1572 \\
         --mask 82,114,1505,1546 --mask 1108,1175,780,850 --mask 1111,1129,770,789 \\
         --sessions 12:25x16 15:00x168
+
+    # TradingView 截圖（12/10 CPI 夜的微型小那）：藍綠＝漲、紅＝跌；現價虛線用 --max-gap 排除；
+    # 實體幾乎相連，用 --split-wide 切開黏在一起的 K 棒；21:30 那根被十字線蓋住，用圖上的標示值
+    python3 tools/chart_reader.py bars knowledge/sources/2026-12-11_微型小那12-10CPI5分K_使用者提供.png \\
+        --grid 1156:27000 1260:26750 1364:26500 1468:26250 --box 0,915,1000,1500 \\
+        --palette tv --max-gap 3 --split-wide
 """
 
 from __future__ import annotations
@@ -163,6 +169,21 @@ def classify(rgb: tuple) -> str | None:
     return None
 
 
+def classify_tv(rgb: tuple) -> str | None:
+    """TradingView 預設配色：藍綠（G）＝漲、紅（R）＝跌（跟台灣看盤軟體相反）。
+
+    均線常用的純紅（綠、藍都很低）、黃、橘都不算；TradingView 沒有平盤灰。"""
+    r, g, b = rgb
+    if r >= 200 and 30 <= g <= 95 and 40 <= b <= 110:
+        return "R"
+    if r <= 45 and 110 <= g <= 185 and 95 <= b <= 170:
+        return "G"
+    return None
+
+
+PALETTES = {"tw": classify, "tv": classify_tv}
+
+
 class PriceScale:
     """像素列 → 價格，分段線性（格線之間各自換算，容許圖上間距有一兩個像素的誤差）。"""
 
@@ -184,7 +205,7 @@ def _masked(x: int, y: int, masks) -> bool:
     return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, x1, y0, y1 in masks)
 
 
-def scan_columns(img: Image, box: tuple, masks=()) -> dict:
+def scan_columns(img: Image, box: tuple, masks=(), classify_fn=classify) -> dict:
     """box = (x0, x1, y0, y1)，含頭不含尾。回傳 {x: [(y, 顏色), ...]}。"""
     x0, x1, y0, y1 = box
     cols = {}
@@ -193,7 +214,7 @@ def scan_columns(img: Image, box: tuple, masks=()) -> dict:
         for y in range(y0, y1):
             if masks and _masked(x, y, masks):
                 continue
-            k = classify(img.pixel(x, y))
+            k = classify_fn(img.pixel(x, y))
             if k:
                 hits.append((y, k))
         if hits:
@@ -201,8 +222,12 @@ def scan_columns(img: Image, box: tuple, masks=()) -> dict:
     return cols
 
 
-def candle_centers(cols: dict) -> list:
-    """相鄰的有色欄位併成一根，回傳每根的中心（用像素數加權）。"""
+def candle_centers(cols: dict, split_wide: bool = False) -> list:
+    """相鄰的有色欄位併成一根，回傳每根的中心（用像素數加權）。
+
+    split_wide：K 棒實體之間幾乎沒有空隙（例如 TradingView）時，相鄰兩三根會黏成一塊；
+    比一般寬度（中位數）寬 1.6 倍以上的塊，照寬度平均切成幾根；不到一般寬度一半的碎塊
+    （現價虛線的點、標示的邊）不當成 K 棒中心（它們的像素還在，讀高低點時用 max_gap 排除）。"""
     xs = sorted(cols)
     if not xs:
         return []
@@ -214,6 +239,19 @@ def candle_centers(cols: dict) -> list:
             groups.append(cur)
             cur = [x]
     groups.append(cur)
+    if split_wide and len(groups) >= 3:
+        w0 = st.median(len(g) for g in groups)
+        split = []
+        for g in groups:
+            k = round(len(g) / w0)
+            if len(g) < 0.5 * w0:
+                continue
+            if len(g) >= 1.6 * w0 and k >= 2:
+                size = len(g) / k
+                split += [g[int(round(j * size)):int(round((j + 1) * size))] for j in range(k)]
+            else:
+                split.append(g)
+        groups = [g for g in split if g]
     out = []
     for g in groups:
         tot = sum(len(cols[x]) for x in g)
@@ -257,11 +295,30 @@ def fit_pitch(centers: list, pitch: float | None = None) -> tuple:
     return a, p, idx, resid
 
 
+def _longest_run(pts: list, max_gap: int) -> list:
+    """只留最長的一段垂直連續像素（相鄰兩點差距 ≤ max_gap）：排除現價虛線、標示這類零星的點。"""
+    ys = sorted({y for y, _ in pts})
+    runs, run = [], [ys[0]]
+    for y in ys[1:]:
+        if y - run[-1] <= max_gap:
+            run.append(y)
+        else:
+            runs.append(run)
+            run = [y]
+    runs.append(run)
+    best = max(runs, key=lambda r: (r[-1] - r[0], len(r)))
+    return [(y, k) for y, k in pts if best[0] <= y <= best[-1]]
+
+
 def read_bars(img: Image, scale: PriceScale, box: tuple, masks=(), pitch: float | None = None,
-              window: int = 2) -> dict:
-    """逐根讀高低點。回傳 {a, p, resid, bars:[{i, x, high, low, color, ytop, ybot}]}；讀不到的那根 high/low = None。"""
-    cols = scan_columns(img, box, masks)
-    centers = candle_centers(cols)
+              window: int = 2, palette: str = "tw", max_gap: int | None = None,
+              split_wide: bool = False) -> dict:
+    """逐根讀高低點。回傳 {a, p, resid, bars:[{i, x, high, low, color, ytop, ybot}]}；讀不到的那根 high/low = None。
+
+    palette：tw＝台灣看盤軟體（R＝收>開）；tv＝TradingView（G＝漲、R＝跌）。
+    max_gap：每根只取最長的垂直連續段（見 _longest_run）；省略就取全部像素的最高、最低。"""
+    cols = scan_columns(img, box, masks, PALETTES[palette])
+    centers = candle_centers(cols, split_wide)
     a, p, idx, resid = fit_pitch(centers, pitch)
     n = max(idx) + 1
     bars = []
@@ -269,6 +326,8 @@ def read_bars(img: Image, scale: PriceScale, box: tuple, masks=(), pitch: float 
         xc = a + p * i
         xi = int(round(xc))
         pts = [h for x in range(xi - window, xi + window + 1) for h in cols.get(x, [])]
+        if pts and max_gap is not None:
+            pts = _longest_run(pts, max_gap)
         if not pts:
             bars.append(dict(i=i, x=round(xc, 1), high=None, low=None, color=None, ytop=None, ybot=None))
             continue
@@ -340,6 +399,11 @@ def main(argv=None) -> int:
     b.add_argument("--sessions", nargs="*", default=[], help="每段的開始時間x根數，例如 12:25x16 15:00x168")
     b.add_argument("--interval", type=int, default=5, help="K 棒週期（分鐘）")
     b.add_argument("--out", help="輸出 CSV；省略就印在螢幕上")
+    b.add_argument("--palette", choices=sorted(PALETTES), default="tw",
+                   help="tw＝台灣看盤軟體（紅＝收>開）；tv＝TradingView（藍綠＝漲、紅＝跌，純紅均線不算）")
+    b.add_argument("--max-gap", type=int, help="每根只取最長的垂直連續段（容許的空隙像素），排除現價虛線等零星點")
+    b.add_argument("--split-wide", action="store_true",
+                   help="K 棒黏在一起時照寬度切開；不到一般寬度一半的碎塊不算 K 棒")
 
     args = ap.parse_args(argv)
     img = read_png(args.png)
@@ -350,7 +414,8 @@ def main(argv=None) -> int:
         return 0
 
     scale = PriceScale([tuple(float(t) for t in s.split(":")) for s in args.grid])
-    res = read_bars(img, scale, args.box, args.mask, args.pitch)
+    res = read_bars(img, scale, args.box, args.mask, args.pitch, palette=args.palette,
+                    max_gap=args.max_gap, split_wide=args.split_wide)
     bars = res["bars"]
     times = session_times(args.sessions, args.interval) if args.sessions else []
     if times and len(times) != len(bars):
