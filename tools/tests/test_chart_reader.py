@@ -1,4 +1,4 @@
-"""截圖讀值工具的測試：PNG 讀檔（五種濾波）、價格換算、K 棒間距擬合、合成 K 線圖讀值（含 TradingView 配色）。"""
+"""截圖讀值工具的測試：PNG 讀檔（五種濾波）、價格換算、K 棒間距擬合、合成 K 線圖讀值（含 TradingView、淡色台股配色）。"""
 
 import os
 import sys
@@ -11,6 +11,7 @@ from chart_reader import (  # noqa: E402
     PriceScale,
     classify,
     classify_tv,
+    classify_twsoft,
     fit_pitch,
     read_bars,
     read_png,
@@ -30,6 +31,16 @@ TV_TEAL = (8, 153, 129)        # TradingView 漲
 TV_MA_RED = (240, 0, 0)        # 均線常用的純紅
 TV_YELLOW = (240, 192, 0)
 TV_ORANGE = (245, 124, 0)
+SOFT_RED = (181, 58, 61)       # JPEG 截圖的紅 K（12/10 小台日盤那張）
+SOFT_GREEN = (99, 162, 92)     # JPEG 截圖的綠 K（偏淡）
+NAVY = (43, 58, 101)           # 成交量柱（疊在價格區下段）
+RED_ON_NAVY = (149, 69, 82)    # 紅 K 被成交量柱半透明蓋到
+GREEN_ON_NAVY = (101, 157, 118)
+MA_ORANGE = (176, 144, 112)
+MA_CYAN = (112, 160, 160)
+MA_VIOLET = (144, 128, 160)
+ORANGE_EDGE = (115, 70, 37)    # 橘色均線的暗邊
+VIOLET_EDGE = (111, 62, 81)    # 紫色均線的暗邊：會被判成紅，要靠 max_gap 排除
 
 
 class TestPng(unittest.TestCase):
@@ -199,6 +210,97 @@ class TestTradingView(unittest.TestCase):
         res, truth = self._read(split_wide=True)
         wrong = [b for b, (hi, lo, _) in zip(res["bars"], truth) if abs(b["low"] - lo) > 0.5]
         self.assertTrue(wrong)                                   # 虛線的點被當成低點
+
+
+class TestTwSoft(unittest.TestCase):
+    """淡色台股配色（JPEG 轉 PNG）：綠 K 偏淡、成交量柱半透明疊在 K 棒下段、三色均線、
+    一條較粗的均線橫穿 K 棒（留下 7 列空隙）、均線暗邊的零星點（K 棒上方 20 列）。"""
+
+    def test_classify_twsoft(self):
+        for c in (SOFT_RED, RED_ON_NAVY, RED):
+            self.assertEqual(classify_twsoft(c), "R")
+        for c in (SOFT_GREEN, GREEN_ON_NAVY, GREEN):
+            self.assertEqual(classify_twsoft(c), "G")
+        for c in (MA_ORANGE, MA_CYAN, MA_VIOLET, ORANGE_EDGE, NAVY, GRID, GREY, BLACK):
+            self.assertIsNone(classify_twsoft(c))
+        self.assertIsNone(classify(SOFT_GREEN))                  # 原本的台股配色抓不到淡綠
+        self.assertIsNone(classify(GREEN_ON_NAVY))
+        self.assertIsNone(classify(RED_ON_NAVY))
+
+    HIS = [1095, 1090, 1088, 1080, 1078, 1072, 1070, 1066, 1075, 1082, 1086, 1092]
+    SPANS = [10, 18, 30, 40, 28, 15, 33, 20, 12, 25, 38, 16]
+
+    def _draw(self):
+        w, h = 140, 170
+        px = [[BLACK] * w for _ in range(h)]
+        y_of = lambda price: int(20 + (1100 - price) * 2)       # 價格 = 1100 − (y − 20) / 2
+        for x in range(w):                                       # 三條均線先畫，K 棒蓋在上面
+            yo = 40 + x // 3
+            px[yo][x], px[yo - 1][x] = MA_ORANGE, ORANGE_EDGE
+            px[90 - x // 4][x] = MA_CYAN
+            px[70 + (x // 5) % 9][x] = MA_VIOLET
+        truth = []
+        for i, (hi, span) in enumerate(zip(self.HIS, self.SPANS)):
+            xc = 8 + 11 * i
+            lo = hi - span
+            up = i % 3 != 1
+            o, c = (lo + 2, hi - 2) if up else (hi - 2, lo + 2)
+            color, blend = (SOFT_RED, RED_ON_NAVY) if up else (SOFT_GREEN, GREEN_ON_NAVY)
+            vtop = 118 + (i * 7) % 30                            # 成交量柱的頂端（118～147 列）
+            for y in range(vtop, h):
+                for x in range(xc - 3, xc + 4):
+                    px[y][x] = NAVY
+            cells = [(y, x) for y in range(y_of(max(o, c)), y_of(min(o, c)) + 1) for x in (xc - 1, xc, xc + 1)]
+            cells += [(y, xc) for y in range(y_of(hi), y_of(lo) + 1)]
+            for y, x in cells:
+                px[y][x] = blend if y >= vtop else color         # 被成交量柱蓋到的那段是混色
+            if i in (2, 5, 9):                                   # 紫色均線的暗邊：K 棒上方 20 列的零星點
+                px[y_of(hi) - 20][xc + 2] = VIOLET_EDGE
+            truth.append((hi, lo, "R" if up else "G"))
+        for y in range(96, 103):                                 # 較粗的青色均線蓋在 K 棒上（價格 1062～1059）
+            for x in range(w):
+                px[y][x] = MA_CYAN
+        rows = [[v for p in row for v in p] for row in px]
+        return w, h, rows, truth
+
+    def _read(self, palette, **kw):
+        w, h, rows, truth = self._draw()
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "soft.png")
+            write_png(path, w, h, rows)
+            img = read_png(path)
+        return read_bars(img, PriceScale([(20, 1100), (140, 1040)]), (0, w, 10, h), palette=palette, **kw), truth
+
+    def test_reads_soft_chart_through_volume_overlay(self):
+        res, truth = self._read("twsoft", max_gap=15)
+        self.assertAlmostEqual(res["p"], 11.0, places=2)
+        bars = res["bars"]
+        self.assertEqual(len(bars), 12)
+        for bar, (hi, lo, color) in zip(bars, truth):
+            self.assertLessEqual(abs(bar["high"] - hi), 0.5)
+            self.assertLessEqual(abs(bar["low"] - lo), 0.5)
+            self.assertEqual(bar["color"], color)
+
+    def test_without_max_gap_edge_dots_pull_highs_up(self):
+        res, truth = self._read("twsoft")
+        wrong = [i for i, (b, (hi, _, _)) in enumerate(zip(res["bars"], truth)) if abs(b["high"] - hi) > 0.5]
+        self.assertEqual(wrong, [2, 5, 9])
+
+    def test_small_max_gap_cuts_bars_at_ma_band(self):
+        res, truth = self._read("twsoft", max_gap=3)
+        crossing = [i for i, (hi, lo, _) in enumerate(truth) if hi > 1062 and lo < 1059]
+        wrong = [i for i, (b, (hi, lo, _)) in enumerate(zip(res["bars"], truth))
+                 if abs(b["high"] - hi) > 0.5 or abs(b["low"] - lo) > 0.5]
+        self.assertTrue(crossing)
+        self.assertTrue(set(crossing) <= set(wrong))             # 被均線切開的 K 棒只剩一截
+
+    def test_tw_palette_fails_on_soft_chart(self):
+        res, truth = self._read("tw", max_gap=3)
+        right = [i for i, (b, (hi, lo, c)) in enumerate(zip(res["bars"], truth))
+                 if b["high"] is not None and abs(b["high"] - hi) <= 0.5 and abs(b["low"] - lo) <= 0.5
+                 and b["color"] == c]
+        self.assertFalse([i for i in right if truth[i][2] == "G"])   # 淡綠一根都讀不對（整根消失，間距也跟著擬合錯）
+        self.assertLess(len(right), len(truth))
 
 
 if __name__ == "__main__":

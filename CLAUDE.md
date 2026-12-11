@@ -28,4 +28,4 @@
 - 不編造行情和新聞；他的說法和查證過的事實要分開寫。
 - 改了 `tools/` 就跑測試：`python3 -m unittest discover -s tools/tests`
 - 只用 Python 標準函式庫。
-- 網路：這個環境只開放 Yahoo Finance（query1／query2.finance.yahoo.com，兩個輪流用），而且會限流（HTTP 429）；證交所、期交所、stooq 都被擋。Yahoo 沒有台指期。
+- 網路：這個環境只開放 Yahoo Finance（query1／query2.finance.yahoo.com，兩個輪流用），而且會限流（HTTP 429；2026-12 連續回 429 的原因是 User-Agent 被擋，`market_data.py` 已改用通用字串）；證交所、期交所、stooq 都被擋。Yahoo 沒有台指期。

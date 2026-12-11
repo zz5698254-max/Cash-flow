@@ -22,8 +22,9 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
-      "(KHTML, like Gecko) Version/17.0 Safari/605.1.15")
+# 2026-12-11：原本用完整的 Safari 字串，從 12/10 起兩台都一直回 429；同一時間用通用的「Mozilla/5.0」回 200
+# → 被擋的是那組 User-Agent，不是請求太多。改用通用字串（一次還是只抓一個）。
+UA = "Mozilla/5.0"
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,8 @@
 這支工具把截圖換成逐根讀值，讓對帳可以重跑。
 
 限制：
-- 只讀 8-bit、非交錯的 PNG（RGB／RGBA；手機截圖多半是這種）。JPEG 不行。
+- 只讀 8-bit、非交錯的 PNG（RGB／RGBA；手機截圖多半是這種）。JPEG 不行：先在別處轉成 PNG
+  （例如 ImageMagick `convert 圖.jpg 圖.png`，轉出來的檔放暫存區，原檔照存），再用 --palette twsoft 讀。
 - K 棒太細（實體和影線一樣寬）時只讀得到**高低點和紅綠**，讀不到開收。
 - 讀出來的數字一律算「目測（像素換算）」；圖上有標示的數字要另外照抄、覆蓋。
 
@@ -27,6 +28,13 @@ K 棒位置：先找出每根 K 棒的中心，再用最小平方法擬合「第
     python3 tools/chart_reader.py bars knowledge/sources/2026-12-11_微型小那12-10CPI5分K_使用者提供.png \\
         --grid 1156:27000 1260:26750 1364:26500 1468:26250 --box 0,915,1000,1500 \\
         --palette tv --max-gap 3 --split-wide
+
+    # JPEG 截圖（12/10 小台日盤，右邊價格軸被裁掉）：先轉 PNG；綠 K 偏淡、成交量柱半透明疊在 K 棒下段，
+    # 用 --palette twsoft；--max-gap 15：均線橫穿 K 棒留下的空隙（最多約 12 像素）要接起來，
+    # 均線暗邊的零星點（離 K 棒 24 像素以上）要排除；遮罩蓋掉最高價的標示框和連接線
+    python3 tools/chart_reader.py bars 暫存/day.png \\
+        --grid 771.5:40000 886.5:39800 1001.5:39600 1116:39400 1231:39200 1346:39000 1461:38800 1576:38600 1691:38400 \\
+        --box 5,660,760,1689 --mask 21,165,848,918 --palette twsoft --max-gap 15 --sessions 08:45x59
 """
 
 from __future__ import annotations
@@ -181,7 +189,26 @@ def classify_tv(rgb: tuple) -> str | None:
     return None
 
 
-PALETTES = {"tw": classify, "tv": classify_tv}
+def classify_twsoft(rgb: tuple) -> str | None:
+    """台灣配色、顏色偏淡（例如 JPEG 截圖轉成 PNG）：綠 K 約 (99,162,92)，classify 的「g > 2r」抓不到。
+
+    另外，成交量柱（藍紫）半透明疊在 K 棒下段時，紅＋藍紫約 (149,69,82)、綠＋藍紫約 (101,157,118)，
+    也算 K 棒。均線（橘約 (176,144,112)、青約 (112,160,160)、紫約 (144,128,160)）不算。
+    不判平盤灰（格線是灰的）。均線的暗邊偶爾會被判成紅綠，讀值時要加 max_gap 排除零星點；
+    max_gap 要大於均線橫穿 K 棒留下的空隙、小於零星點離 K 棒的距離（12/10 小台日盤那張用 15）。"""
+    r, g, b = rgb
+    if r >= 0x60 and r > 2.2 * g and r > 2.2 * b:
+        return "R"
+    if g >= 0x60 and g > 1.4 * r and g > 1.4 * b:
+        return "G"
+    if r >= 0x60 and r > 1.6 * g and r > 1.3 * b and b >= 0.9 * g:       # 紅＋藍紫（橘色均線的藍很低，排除）
+        return "R"
+    if g >= 0x60 and g > 1.25 * r and g > 1.15 * b and b >= 1.1 * r:     # 綠＋藍紫（青色均線的藍太高，排除）
+        return "G"
+    return None
+
+
+PALETTES = {"tw": classify, "tv": classify_tv, "twsoft": classify_twsoft}
 
 
 class PriceScale:
@@ -315,7 +342,8 @@ def read_bars(img: Image, scale: PriceScale, box: tuple, masks=(), pitch: float 
               split_wide: bool = False) -> dict:
     """逐根讀高低點。回傳 {a, p, resid, bars:[{i, x, high, low, color, ytop, ybot}]}；讀不到的那根 high/low = None。
 
-    palette：tw＝台灣看盤軟體（R＝收>開）；tv＝TradingView（G＝漲、R＝跌）。
+    palette：tw＝台灣看盤軟體（R＝收>開）；tv＝TradingView（G＝漲、R＝跌）；
+    twsoft＝台灣配色但顏色偏淡、成交量柱半透明疊在 K 棒上（見 classify_twsoft）。
     max_gap：每根只取最長的垂直連續段（見 _longest_run）；省略就取全部像素的最高、最低。"""
     cols = scan_columns(img, box, masks, PALETTES[palette])
     centers = candle_centers(cols, split_wide)
@@ -400,7 +428,8 @@ def main(argv=None) -> int:
     b.add_argument("--interval", type=int, default=5, help="K 棒週期（分鐘）")
     b.add_argument("--out", help="輸出 CSV；省略就印在螢幕上")
     b.add_argument("--palette", choices=sorted(PALETTES), default="tw",
-                   help="tw＝台灣看盤軟體（紅＝收>開）；tv＝TradingView（藍綠＝漲、紅＝跌，純紅均線不算）")
+                   help="tw＝台灣看盤軟體（紅＝收>開）；tv＝TradingView（藍綠＝漲、紅＝跌，純紅均線不算）；"
+                        "twsoft＝台灣配色但顏色偏淡（JPEG 轉檔），成交量柱半透明疊在 K 棒上也讀得到（要配 --max-gap）")
     b.add_argument("--max-gap", type=int, help="每根只取最長的垂直連續段（容許的空隙像素），排除現價虛線等零星點")
     b.add_argument("--split-wide", action="store_true",
                    help="K 棒黏在一起時照寬度切開；不到一般寬度一半的碎塊不算 K 棒")
