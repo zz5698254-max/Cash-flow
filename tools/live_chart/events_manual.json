@@ -1,0 +1,6 @@
+{
+  "說明": "固定的事件（已查證、附來源）。FOMC 和央行理監事會由伺服器自動從官網抓；CPI／非農在畫面上「事件」面板新增，或設定 CASHFLOW_BLS_CONTACT 讓伺服器去 BLS 抓。時間一律台北時間。",
+  "events": [
+    {"taipei": "2026-12-10 21:30", "kind": "CPI", "title": "美國 11 月 CPI", "source": "https://www.bls.gov/schedule/2026/12_sched.htm"}
+  ]
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NQ × 台指期 即時看盤</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">NQ × 台指期<span class="sub">台北時間</span></div>
+  <nav id="tabs" role="tablist">
+    <button data-tf="jb" role="tab">江波</button>
+    <button data-tf="15m" role="tab">15分</button>
+    <button data-tf="60m" role="tab">小時</button>
+    <button data-tf="240m" role="tab">四小時</button>
+    <button data-tf="1d" role="tab">日</button>
+    <button data-tf="1wk" role="tab">週</button>
+  </nav>
+  <div id="opts">
+    <span class="opt" id="opt-jb">江波門檻 NQ <input id="jb-nq" type="number" min="1" step="1"> 台指 <input id="jb-tx" type="number" min="1" step="1"> 點</span>
+    <span class="opt" id="opt-txmode">台指日K
+      <select id="txmode"><option value="day">日盤</option><option value="full">全盤（含夜盤）</option></select>
+    </span>
+    <button id="btn-events" class="ghost">事件</button>
+  </div>
+  <div id="clock"></div>
+</header>
+
+<main id="panes">
+  <section class="pane" id="pane-NQ">
+    <div class="chart-wrap"><div class="chart"></div><div class="legend"></div></div>
+    <aside class="tools"></aside>
+  </section>
+  <section class="pane" id="pane-TX">
+    <div class="chart-wrap"><div class="chart"></div><div class="legend"></div></div>
+    <aside class="tools"></aside>
+  </section>
+</main>
+
+<div id="events-drawer" hidden>
+  <div class="drawer-head"><b>事件導引</b><button id="events-close" class="ghost">關閉</button></div>
+  <form id="ev-form">
+    <input id="ev-time" type="datetime-local" required title="台北時間">
+    <select id="ev-kind">
+      <option>CPI</option><option>非農</option><option>FOMC</option><option>央行</option>
+      <option>PCE</option><option>GDP</option><option>財報</option><option>結算</option><option>自訂</option>
+    </select>
+    <input id="ev-title" placeholder="說明（例：美國 12 月 CPI）">
+    <button type="submit">新增（台北時間）</button>
+  </form>
+  <div id="ev-note"></div>
+  <ul id="ev-list"></ul>
+</div>
+
+<script src="vendor/lightweight-charts.standalone.production.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
