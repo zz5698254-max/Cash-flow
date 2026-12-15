@@ -88,11 +88,41 @@ pusher.tick(price=成交價, volume=成交量, ts=成交時間的epoch秒)   # �
 - 接收口只開在本機（127.0.0.1），外面連不進來。
 - 帳號、密碼、憑證只放在你自己電腦上的轉接程式設定裡，不要放進這個 repo。
 
+### 凱基期貨（已寫好：`kgi_nq.py`）
+
+凱基期貨的行情元件 QuoteCom 有「國外期權」報價：可以訂閱 CME（`MARKET_EXCHANGE.ME_CME`）期貨，逐筆成交是 `PI40020`（價格、口數、成交時間、總量）。這是照凱基官網「智能平台API」的說明文件和 2026-11-26 版範例程式確認的，**還沒用真的帳號測過**。
+
+你要準備：
+1. **凱基期貨 API 開通**：簽「API 電子交易風險預告書暨使用同意書」，「API 程式來源聲明」勾**自行開發**、開發平台勾 **Python**；跑過 API 驗證小工具（分公司代碼問營業員）。凱基規定開戶滿三個月、最近一年交易滿十筆，還要先在測試環境做連線測試。
+2. **問營業員**：正式環境的**行情主機位址**、sid、token（官方範例的測試環境是 `iquotetest.kgi.com.tw:8000`、sid `API`、token `b6eb`）；你的帳號**有沒有開通 CME 海外期貨即時報價**。
+3. **Windows 電腦**＋**64 位元 Python 3**，再執行 `pip install pythonnet`（凱基的 .NET 元件一定要用；看盤工具本身還是只用標準函式庫）。
+4. 從[凱基官網](https://www.kgif.com.tw/zh-tw/individual-trading-platform-api)下載「QuoteCom 範例」（C# 版 2026-11-26），把 `bin/Release` 裡的 `Package.dll`、`PushClient.dll`、`QuoteCom.dll` 放到一個資料夾，例如 `C:\KGI\QuoteCom`。
+
+設定寫在 `data/live/kgi.ini`（已在 .gitignore，不會上傳；**不要寫密碼**）：
+
+```ini
+[kgi]
+dll_dir = C:\KGI\QuoteCom
+host = 營業員給的行情主機
+port = 8000
+id = 你的身分證字號
+sid = API
+token = b6eb
+```
+
+使用：先開看盤工具，再雙擊 `啟動凱基NQ.bat`，或執行 `python tools\live_chart\kgi_nq.py`。程式會問密碼（不會顯示、不會存檔），登入後自動訂閱跟 Yahoo 同一個月份的 NQ，每筆成交推給看盤工具。
+
+- 第一次建議加 `--print-only`：只把成交印在視窗上，先確認收得到、價格對不對，再正式推給看盤工具。
+- 視窗會印出前 5 筆成交的原始欄位，包括商品代號和成交時間。成交時間的格式文件上沒寫，所以目前 K 棒時間用的是**電腦時間**；請把電腦時間設成自動校時。
+- 合約月份預設跟 Yahoo 的 `NQ=F` 同一個月（`--month auto`）；也可以指定，例如 `--month 202703`。
+- 斷線時會每 10 秒自動重新登入。
+
 ## 檔案
 
 - `server.py`：本機伺服器（資料抓取、快取、API）
 - `feeds.py`：各資料來源的抓取和解析
 - `bars.py`：時區、交易時段、聚合、江波轉折、均線、即時成交疊加
 - `push_client.py`：券商轉接程式用的推送小工具
+- `kgi_nq.py`、`啟動凱基NQ.bat`：凱基期貨 QuoteCom → NQ 即時（Windows，需要 pythonnet）
 - `static/`：網頁（`index.html`、`app.js`、`app.css`）
 - 測試：`python3 -m unittest discover -s tools/tests`（`tools/tests/test_live_chart.py`）

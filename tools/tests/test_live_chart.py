@@ -179,3 +179,21 @@ class ParseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KGIMonthTest(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "live_chart"))
+        import kgi_nq  # 只測月份推算，不需要 pythonnet
+        self.k = kgi_nq
+
+    def test_yahoo_name(self):
+        self.assertEqual(self.k.month_from_yahoo_name("Nasdaq 100 Dec 26"), "202612")
+        self.assertEqual(self.k.month_from_yahoo_name("Nasdaq 100 Mar 27"), "202703")
+        self.assertIsNone(self.k.month_from_yahoo_name("NQ=F"))
+
+    def test_front_quarter(self):
+        self.assertEqual(self.k.third_friday(2026, 12), dt.date(2026, 12, 18))
+        self.assertEqual(self.k.front_quarter(dt.date(2026, 12, 1)), "202612")
+        self.assertEqual(self.k.front_quarter(dt.date(2026, 12, 15)), "202703")   # 到期前 8 天內換月
+        self.assertEqual(self.k.front_quarter(dt.date(2027, 2, 1)), "202703")

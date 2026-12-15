@@ -1,5 +1,4 @@
 @echo off
 cd /d "%~dp0\..\.."
-python tools\live_chart\server.py
-if errorlevel 1 py tools\live_chart\server.py
+where python >nul 2>nul && (python tools\live_chart\server.py) || (py -3 tools\live_chart\server.py)
 pause
