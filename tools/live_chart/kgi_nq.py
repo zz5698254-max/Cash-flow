@@ -97,6 +97,33 @@ def load_config(path: str = INI) -> dict:
     return dict(cp["kgi"]) if cp.has_section("kgi") else {}
 
 
+def ask_password(prompt: str) -> str:
+    """輸入密碼時每個字顯示 *（Windows）；其他系統用 getpass。密碼只留在記憶體，不存檔。"""
+    try:
+        import msvcrt
+    except ImportError:
+        return getpass.getpass(prompt)
+    print(prompt, end="", flush=True)
+    buf: list[str] = []
+    while True:
+        ch = msvcrt.getwch()
+        if ch in ("\r", "\n"):
+            print()
+            return "".join(buf)
+        if ch == "\x03":
+            raise KeyboardInterrupt
+        if ch in ("\x00", "\xe0"):   # 方向鍵、F1 等特殊鍵：略過
+            msvcrt.getwch()
+            continue
+        if ch == "\b":
+            if buf:
+                buf.pop()
+                print("\b \b", end="", flush=True)
+            continue
+        buf.append(ch)
+        print("*", end="", flush=True)
+
+
 def dec(x) -> float:
     """QuoteCom 回傳 System.Decimal，Python 要先轉字串再轉 float（凱基說明文件的寫法）。"""
     return float(str(x))
@@ -222,7 +249,7 @@ def main(argv=None):
         ap.error("缺少設定：" + "、".join("--" + m.replace("_", "-") for m in missing) + f"（或寫在 {INI}）")
     if a.month == "auto":
         a.month = auto_month(a.server)
-    a.pwd = getpass.getpass("凱基密碼（不會顯示、不會存檔）：")
+    a.pwd = ask_password("凱基期貨密碼（打字會顯示 *，按 Enter 送出；不會存檔）：")
     KGINQ(a).run()
 
 
