@@ -234,3 +234,43 @@ def sma(values: list[float], n: int) -> list[float | None]:
             s -= values[i - n]
         out.append(s / n if i >= n - 1 else None)
     return out
+
+
+# ---------------------------------------------------------------- 即時成交疊加（券商推送的 NQ）
+def ticks_to_1m(store: dict[int, Bar], ticks: Iterable[dict]) -> None:
+    """逐筆成交 {t: epoch 秒（可帶小數）, p: 價, v: 量} 併進 1 分 K（store 以分鐘開始時間為鍵）。
+    同一分鐘裡要照時間順序送；收盤價取最後送到的那筆。"""
+    for tk in ticks:
+        t = int(tk["t"]) // 60 * 60
+        p, v = float(tk["p"]), float(tk.get("v", 0) or 0)
+        b = store.get(t)
+        if b is None:
+            store[t] = {"t": t, "o": p, "h": p, "l": p, "c": p, "v": v}
+        else:
+            b["h"], b["l"], b["c"] = max(b["h"], p), min(b["l"], p), p
+            b["v"] += v
+
+
+def overlay_realtime(base: list[Bar], m1: list[Bar], rt: list[Bar],
+                     key: Callable[[Bar], int]) -> list[Bar]:
+    """把即時 1 分 K（rt）疊到延遲的資料上。
+
+    base：這個週期原本的 K（Yahoo，延遲）；m1：Yahoo 1 分 K；key：這個週期的聚合鍵。
+    從即時資料開始的那一根起，用「Yahoo 1 分 K ∪ 即時 1 分 K（同一分鐘以即時為準）」重新聚合，
+    之前的保留 base。"""
+    if not rt:
+        return base
+    combined = {b["t"]: b for b in m1}
+    combined.update({b["t"]: b for b in rt})
+    cut = key(min(rt, key=lambda b: b["t"]))
+    tail = [combined[t] for t in sorted(combined) if key(combined[t]) >= cut]
+    return [b for b in base if b["t"] < cut] + merge(tail, key)
+
+
+def basis_check(m1: list[Bar], rt: list[Bar]) -> float | None:
+    """同一分鐘 Yahoo 和即時收盤價差的中位數；差很大代表兩邊的合約月份不同。"""
+    y = {b["t"]: b["c"] for b in m1}
+    diffs = sorted(b["c"] - y[b["t"]] for b in rt if b["t"] in y)
+    if not diffs:
+        return None
+    return diffs[len(diffs) // 2]

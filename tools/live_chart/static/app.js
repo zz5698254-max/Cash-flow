@@ -153,7 +153,10 @@
       } else html += '<div class="meta">（還沒有資料）</div>';
       const notes = [];
       if (this.key === 'NQ') {
-        if (meta.time) notes.push('Yahoo 最新成交 ' + tpeStr(meta.time));
+        if (meta.realtime) {
+          const rt = meta.realtime, d = new Date((rt.time + TPE) * 1000);
+          notes.push(`<span class="live">● 即時</span> 最新成交 ${tpeStr(rt.time)}:${pad(d.getUTCSeconds())}`);
+        } else if (meta.time) notes.push('Yahoo 最新成交 ' + tpeStr(meta.time));
         notes.push(meta.delayed_note || 'Yahoo CME 行情延遲約 10 分鐘');
       } else {
         if (meta.updated) notes.push('期交所 MIS 更新 ' + tpeStr(meta.updated));
@@ -161,6 +164,7 @@
       }
       html += `<div class="meta">${notes.join('　')}</div>`;
       if (f.error) html += `<div class="err">${f.error}</div>`;
+      if (meta.warning) html += `<div class="err">${meta.warning}</div>`;
       this.legend.innerHTML = html;
     }
 

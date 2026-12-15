@@ -60,7 +60,7 @@ python3 tools/live_chart/server.py --no-browser         # 不自動開瀏覽器
 
 | | 來源 | 更新 | 限制 |
 |---|---|---|---|
-| NQ | Yahoo Finance `NQ=F`（連續近月；名稱照 Yahoo 顯示，例如 Nasdaq 100 Dec 26） | 江波／15 分約 4～10 秒，其他 15～60 秒 | **CME 行情延遲約 10 分鐘**（Yahoo 的限制；圖上會顯示「Yahoo 最新成交」時間）。Yahoo 會限流，被擋時圖上會顯示錯誤，舊資料留著 |
+| NQ | 有接券商時用券商即時成交（見下方「NQ 即時」），沒接時用 Yahoo Finance `NQ=F`（連續近月；名稱照 Yahoo 顯示，例如 Nasdaq 100 Dec 26） | 江波／15 分約 4～10 秒，其他 15～60 秒 | **CME 行情延遲約 10 分鐘**（Yahoo 的限制；圖上會顯示「Yahoo 最新成交」時間）。Yahoo 會限流，被擋時圖上會顯示錯誤，舊資料留著 |
 | 台指期即時 | 期交所 MIS 行情網 `getChartData1M`（近月代號由 `getQuoteList` 取第一個） | 盤中每 5 秒 | 即時；MIS 只給當盤（今天日盤、最近一個夜盤） |
 | 台指期分 K 歷史 | 期交所「每日期貨每筆成交資料」zip（自己組成 1 分 K） | 啟動時回補 | 期交所只留約 30 個交易日；之後靠程式開著累積 |
 | 台指期日 K | 期交所「期貨每日交易行情」下載（一般／盤後） | 每 15 分鐘 | 日行情的成交量含價差單的腿；今天盤中還沒出日行情，先用 1 分 K 算（不含價差單），數字會比收盤後公布的小 |
@@ -69,10 +69,30 @@ python3 tools/live_chart/server.py --no-browser         # 不自動開瀏覽器
 - 假日：夜盤歸屬日期只跳過週末，碰到國定假日可能差一天，期交所日行情公布後會自動更正。
 - 畫圖套件：[TradingView Lightweight Charts](https://github.com/tradingview/lightweight-charts) 4.2.3（Apache-2.0，放在 `static/vendor/`，不用連 CDN）。
 
+## NQ 即時（接券商 API）
+
+Yahoo 的 NQ 延遲約 10 分鐘。要即時，只能接**有 CME 即時報價權限的券商帳戶 API**：免費來源都延遲，期交所的美國那斯達克100期貨（UNF）量太少，價格也跟 NQ 差了約 300 點（12/15 實測），不能代替。
+
+看盤工具已經做好接收口：券商程式把每筆成交推到 `POST http://127.0.0.1:8765/api/push/nq`，伺服器就用即時成交組出最新的 1 分 K，從那一根開始蓋掉 Yahoo 的延遲資料（江波、15 分、小時、四小時、日、週全部跟著更新），更早的歷史還是用 Yahoo。圖上 NQ 會顯示「● 即時」和最新成交時間；10 分鐘沒收到推送就自動退回 Yahoo。
+
+券商轉接程式只要這樣寫（`push_client.py`，只用標準函式庫）：
+
+```python
+from push_client import NQPusher
+pusher = NQPusher(source="群益", contract="NQZ6")
+# 在券商 API 的「收到成交」回呼裡：
+pusher.tick(price=成交價, volume=成交量, ts=成交時間的epoch秒)   # 沒有成交時間就給 None
+```
+
+- 推進來的合約月份要跟 Yahoo 一樣（圖上 NQ 名稱會寫，例如 Nasdaq 100 Dec 26）。同一分鐘兩邊差超過 20 點，圖上會出現紅字警告。
+- 接收口只開在本機（127.0.0.1），外面連不進來。
+- 帳號、密碼、憑證只放在你自己電腦上的轉接程式設定裡，不要放進這個 repo。
+
 ## 檔案
 
 - `server.py`：本機伺服器（資料抓取、快取、API）
 - `feeds.py`：各資料來源的抓取和解析
-- `bars.py`：時區、交易時段、聚合、江波轉折、均線
+- `bars.py`：時區、交易時段、聚合、江波轉折、均線、即時成交疊加
+- `push_client.py`：券商轉接程式用的推送小工具
 - `static/`：網頁（`index.html`、`app.js`、`app.css`）
 - 測試：`python3 -m unittest discover -s tools/tests`（`tools/tests/test_live_chart.py`）

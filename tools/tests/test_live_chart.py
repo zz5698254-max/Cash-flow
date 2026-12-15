@@ -83,6 +83,36 @@ class ZigzagTest(unittest.TestCase):
         self.assertEqual(B.zigzag(bars, 10), [])
 
 
+class RealtimeOverlayTest(unittest.TestCase):
+    def test_ticks_to_1m(self):
+        st = {}
+        B.ticks_to_1m(st, [{"t": 120.5, "p": 10, "v": 1}, {"t": 150, "p": 12, "v": 2}, {"t": 179.9, "p": 9, "v": 1},
+                           {"t": 181, "p": 11}])
+        self.assertEqual(st[120], {"t": 120, "o": 10, "h": 12, "l": 9, "c": 9, "v": 4})
+        self.assertEqual(st[180]["c"], 11)
+
+    def test_overlay_15m(self):
+        key = lambda b: b["t"] - b["t"] % 900  # noqa: E731
+        base = [bar(0, 100, 101, 99, 100, 10), bar(900, 100, 102, 99, 101, 10)]   # Yahoo 15 分（延遲，第二根不完整）
+        m1 = [bar(900, 100, 101, 99, 100, 1), bar(960, 100, 102, 100, 101, 1)]   # Yahoo 1 分到 16 分
+        rt = [bar(1020, 101, 105, 101, 104, 3), bar(1080, 104, 106, 103, 105, 2)]  # 即時 17、18 分
+        out = B.overlay_realtime(base, m1, rt, key)
+        self.assertEqual(out[0], base[0])
+        self.assertEqual(out[1], {"t": 900, "o": 100, "h": 106, "l": 99, "c": 105, "v": 7})
+        self.assertEqual(len(out), 2)
+
+    def test_overlay_rt_overrides_same_minute(self):
+        out = B.overlay_realtime([bar(0, 1, 1, 1, 1)], [bar(0, 1, 1, 1, 1), bar(60, 2, 2, 2, 2)],
+                                 [bar(60, 3, 3, 3, 3)], lambda b: b["t"])
+        self.assertEqual([b["c"] for b in out], [1, 3])
+
+    def test_basis(self):
+        m1 = [bar(0, 1, 1, 1, 100), bar(60, 1, 1, 1, 101)]
+        rt = [bar(0, 1, 1, 1, 400), bar(60, 1, 1, 1, 402), bar(120, 1, 1, 1, 403)]
+        self.assertEqual(B.basis_check(m1, rt), 301)
+        self.assertIsNone(B.basis_check(m1, [bar(600, 1, 1, 1, 1)]))
+
+
 class ParseTest(unittest.TestCase):
     def test_mis_night(self):
         rt = {"SymbolID": "TXFL6-M", "Quote": {"CDate": "20261214"}, "Field": ["T", "O", "H", "L", "C", "V"],

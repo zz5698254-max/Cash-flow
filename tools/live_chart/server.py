@@ -74,6 +74,30 @@ class NQFeed:
         self.last: dict[str, float] = {}
         self.meta: dict = {}
         self.error = ""
+        self.rt: dict[int, dict] = {}      # 券商推送的即時 1 分 K
+        self.rt_info: dict = {}
+
+    # ---- 券商即時推送（POST /api/push/nq）
+    def push(self, body: dict) -> dict:
+        ticks, bars = body.get("ticks") or [], body.get("bars") or []
+        now = time.time()
+        with self.lock:
+            B.ticks_to_1m(self.rt, ticks)
+            B.upsert(self.rt, ({"t": int(b["t"]) // 60 * 60, "o": float(b["o"]), "h": float(b["h"]),
+                                "l": float(b["l"]), "c": float(b["c"]), "v": float(b.get("v", 0) or 0)}
+                               for b in bars))
+            for t in [t for t in self.rt if t < now - 3 * 86400]:  # 只留 3 天
+                del self.rt[t]
+            last = ticks[-1] if ticks else (bars[-1] if bars else None)
+            if last:
+                self.rt_info = {"source": str(body.get("source", "券商"))[:20],
+                                "contract": str(body.get("contract", ""))[:20],
+                                "price": float(last.get("p", last.get("c", 0))),
+                                "time": float(last["t"]), "received": now}
+        return {"ok": True, "bars": len(self.rt)}
+
+    def _rt_live(self) -> bool:
+        return bool(self.rt) and time.time() - self.rt_info.get("received", 0) < 600
 
     def _refresh(self, src: str) -> None:
         iv, full, tail, every = NQ_SRC[src]
@@ -116,13 +140,40 @@ class NQFeed:
     def bars(self, tf: str) -> list[dict]:
         src = {"jb": "1m", "15m": "15m", "60m": "60m", "240m": "60m", "1d": "1d", "1wk": "1wk"}[tf]
         self._refresh(src)
+        live = self._rt_live()
+        if live and src != "1m":
+            self._refresh("1m")  # 接縫那一根要用 Yahoo 1 分 K 補前半段
         with self.lock:
             out = [self.store[src][t] for t in sorted(self.store[src])]
+            m1 = [self.store["1m"][t] for t in sorted(self.store["1m"])] if live else []
+            rt = [dict(self.rt[t]) for t in sorted(self.rt)] if live else []
         if tf == "240m":
             out = B.merge(out, B.cme_bucket(240))
+        if live:
+            key = {
+                "jb": lambda b: b["t"],
+                "15m": lambda b: b["t"] - b["t"] % 900,
+                "60m": lambda b: b["t"] - b["t"] % 3600,
+                "240m": B.cme_bucket(240),
+                "1d": B.daily_key(B.cme_trade_date),
+                "1wk": lambda b: B.week_key({"t": B.daily_key(B.cme_trade_date)(b)}),
+            }[tf]
+            out = B.overlay_realtime(out, m1, rt, key)
+            diff = B.basis_check(m1, rt)
+            self.rt_info["basis"] = diff
         if tf == "jb":
             out = out[-MAX_1M_BARS:]
         return out
+
+    def status(self) -> dict:
+        m = dict(self.meta)
+        if self._rt_live():
+            info = self.rt_info
+            m["realtime"] = info
+            m["delayed_note"] = f"即時：{info['source']}{(' ' + info['contract']) if info['contract'] else ''}（較早的歷史用 Yahoo）"
+            if info.get("basis") is not None and abs(info["basis"]) > 20:
+                m["warning"] = f"券商報價和 Yahoo 同一分鐘差 {info['basis']:+.2f} 點，合約月份可能不同"
+        return m
 
 
 # ================================================================ 台指期
@@ -380,7 +431,7 @@ class App:
         nq, tx = self.nq.bars(tf), self.tx.bars(tf, full)
         out = {
             "tf": tf, "server_time": int(time.time()),
-            "nq": {"bars": nq, "meta": self.nq.meta, "error": self.nq.error},
+            "nq": {"bars": nq, "meta": self.nq.status(), "error": self.nq.error},
             "tx": {"bars": tx, "meta": {k: v for k, v in self.tx.meta.items() if not k.startswith("polled")},
                    "status": self.tx.status, "error": self.tx.error},
         }
@@ -442,6 +493,8 @@ def make_handler(app: App):
                 if u.path == "/api/drawings" and isinstance(body, dict):
                     _write_json(app.drawings_path, body)
                     return self._json({"ok": True})
+                if u.path == "/api/push/nq" and isinstance(body, dict):
+                    return self._json(app.nq.push(body))
                 if u.path == "/api/events" and isinstance(body, list):
                     app.events.save_user(body)
                     return self._json({"ok": True})

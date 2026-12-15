@@ -67,3 +67,5 @@ input[type=number] { width: 84px; }
 #ev-list .t { font-variant-numeric: tabular-nums; min-width: 110px; }
 #ev-list a { color: var(--accent); }
 #ev-list .x { margin-left: auto; padding: 0 6px; }
+
+.legend .live { color: #22c55e; font-weight: 700; }
