@@ -108,6 +108,7 @@ class KGINQ:
         self.a = a
         self.status = ""
         self.logged_in = False
+        self.login_failed = False
         self.ticks = 0
         self.last_tick = 0.0
         self.pusher = None if a.print_only else NQPusher(source="凱基", contract=f"NQ {a.month}", url=a.server.rstrip("/") + "/api/push/nq")
@@ -151,7 +152,13 @@ class KGINQ:
         if s == "LOGIN_READY":
             self.logged_in = True
             self.subscribe()
-        elif s in ("DISCONNECTED", "CONNECT_FAIL", "LOGIN_FAIL"):
+        elif s == "LOGIN_FAIL":
+            # 登入失敗不自動重試：密碼連錯太多次可能被鎖帳號
+            self.logged_in = False
+            self.login_failed = True
+            print("登入失敗，程式結束（不會自動重試，以免帳號被鎖）。請確認：用的是凱基「期貨」電子交易密碼、"
+                  "API 已開通、行情主機位址正確；錯誤碼請問營業員。")
+        elif s in ("DISCONNECTED", "CONNECT_FAIL"):
             self.logged_in = False
 
     def on_message(self, sender, pkg):
@@ -178,10 +185,12 @@ class KGINQ:
             while True:
                 time.sleep(1)
                 now = time.time()
+                if self.login_failed:
+                    break
                 if not self.logged_in and self.status in ("DISCONNECTED", "CONNECT_FAIL"):
                     time.sleep(10)
                     self.login()
-                if now - last_report >= 60:
+                if self.logged_in and now - last_report >= 60:
                     ago = f"{now - self.last_tick:.0f} 秒前" if self.last_tick else "還沒有"
                     print(time.strftime("%H:%M:%S"), f"累計 {self.ticks} 筆成交，最後一筆 {ago}")
                     last_report = now
