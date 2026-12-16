@@ -445,7 +445,20 @@ MIME = {".html": "text/html; charset=utf-8", ".js": "application/javascript; cha
         ".css": "text/css; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
 
 
-def make_handler(app: App):
+def lan_ip() -> str:
+    """這台電腦在區域網路的 IP（UDP connect 不會真的送封包）。"""
+    import socket
+    sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sk.connect(("192.168.0.1", 80))
+        return sk.getsockname()[0]
+    except OSError:
+        return "這台電腦的IP"
+    finally:
+        sk.close()
+
+
+def make_handler(app: App, lan: bool = False):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -493,6 +506,8 @@ def make_handler(app: App):
                 if u.path == "/api/drawings" and isinstance(body, dict):
                     _write_json(app.drawings_path, body)
                     return self._json({"ok": True})
+                if u.path == "/api/push/nq" and self.client_address[0] not in ("127.0.0.1", "::1"):
+                    return self._json({"error": "只接受本機推送"}, 403)
                 if u.path == "/api/push/nq" and isinstance(body, dict):
                     return self._json(app.nq.push(body))
                 if u.path == "/api/events" and isinstance(body, list):
@@ -510,12 +525,18 @@ def main(argv=None):
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--backfill-days", type=int, default=15, help="台指期分 K 回補幾個交易日（期交所只留約 30 天）")
     ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--lan", action="store_true", help="讓同一個 Wi-Fi 的手機也能看（綁 0.0.0.0）")
     a = ap.parse_args(argv)
+    if a.lan:
+        a.host = "0.0.0.0"
     app = App(a.backfill_days)
     app.start()
-    srv = ThreadingHTTPServer((a.host, a.port), make_handler(app))
-    url = f"http://{a.host}:{a.port}/"
+    srv = ThreadingHTTPServer((a.host, a.port), make_handler(app, lan=a.lan))
+    url = f"http://127.0.0.1:{a.port}/" if a.lan else f"http://{a.host}:{a.port}/"
     log("看盤工具已啟動：", url, "（Ctrl+C 結束）")
+    if a.lan:
+        log("手機（要連同一個 Wi-Fi）打開：", f"http://{lan_ip()}:{a.port}/")
+        log("Windows 若跳出防火牆詢問，請勾「私人網路」後按允許。")
     if not a.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     try:

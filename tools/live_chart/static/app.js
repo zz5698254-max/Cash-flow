@@ -486,6 +486,7 @@
     panes.NQ.chart.timeScale().setVisibleLogicalRange({ from: i - half, to: i + half });
   }
 
+  $('#btn-tools').onclick = () => document.body.classList.toggle('tools-open');
   $('#btn-events').onclick = () => { const d = $('#events-drawer'); d.hidden = !d.hidden; };
   $('#events-close').onclick = () => { $('#events-drawer').hidden = true; };
 

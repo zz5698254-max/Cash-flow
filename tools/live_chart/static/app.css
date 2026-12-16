@@ -69,3 +69,19 @@ input[type=number] { width: 84px; }
 #ev-list .x { margin-left: auto; padding: 0 6px; }
 
 .legend .live { color: #22c55e; font-weight: 700; }
+
+#btn-tools { display: none; }
+/* 手機、窄螢幕：繪圖面板收起來，按「繪圖」才出現 */
+@media (max-width: 820px) {
+  #top { gap: 6px; padding: 4px 6px; }
+  .brand .sub { display: none; }
+  #tabs button { min-width: 0; padding: 3px 7px; }
+  #clock { display: none; }
+  #btn-tools { display: inline-block; }
+  .pane { position: relative; }
+  .tools { display: none; position: absolute; right: 0; top: 0; bottom: 0; z-index: 5; width: min(260px, 80vw); }
+  body.tools-open .tools { display: flex; }
+  .legend { font-size: 11px; }
+  .legend .name { font-size: 12px; }
+  #events-drawer { width: 100vw; top: 0; }
+}
