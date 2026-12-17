@@ -4,7 +4,7 @@
   1. Yahoo 奇摩排行榜（上市／上櫃 成交量前 100＋成交值前 100）→ 候選池；股名、已發行股數（快取 data/tw_profiles.json，30 天更新一次）。
   2. 選股池＝固定池（validation/page/pool.txt）＋候選池（去 ETF）。
   3. 每檔抓 Yahoo 5 分 K（60 天）＋日 K（5 天），用 zone_playbook.scan_next_day 找「最後一個交易日收漲 ≥1%、上方 3 個寬度內有密集區」的。
-  4. 加標籤（量 ≥5,000 張、候選池內週轉率前 100），**兩個標籤都沒有的拿掉**；加區間工具（±10%）的結果。
+  4. 加標籤（量 ≥5,000 張、候選池內週轉率前 100），**只留兩個標籤都有的**；加區間工具（±10%）的結果。
   5. 寫 validation/page/playbook_data.json（2395 範例、區間示範保留原樣），重建 validation/page/index.html。
 
 最後一個完整交易日跟上次一樣（假日、還沒收盤）就不更新，結束碼 3。
@@ -144,7 +144,7 @@ def main(argv=None) -> int:
                      "tz": [{k: (round(v, 4) if k == "dist" else v) for k, v in z.items()}
                             for z in ZT.build_zones(b5, r["close"])["zones"]]})
     cut = P.tag_rows(rows, f"{rk_dir}/tw_rank.json")
-    kept = [r for r in rows if r["vol5k"] or r["top100"]]
+    kept = [r for r in rows if r["vol5k"] and r["top100"]]  # 使用者要求：兩個標籤都要有
     data["watch"] = sorted(kept, key=lambda r: -r["chg"])
     prev = idx[-2].close if len(idx) > 1 else None
     nxt = next_weekday(asof)
@@ -155,7 +155,7 @@ def main(argv=None) -> int:
                     "updated": dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")}
     build_page(data)
     print(f"{asof}：選股池 {len(universe)} 檔（抓到 {n_scan}），收漲 ≥1% {n_up} 檔，其中上方有區 {len(rows)} 檔，"
-          f"有標籤 {len(kept)} 檔；加權 {data['meta']['idx_chg']:+.2%}")
+          f"兩個標籤都有 {len(kept)} 檔；加權 {data['meta']['idx_chg']:+.2%}")
     for r in data["watch"][:15]:
         z = f"{r['zone'][0]}～{r['zone'][1]} 停 {r['stop']}" if r["zone"] else "－"
         print(f"  {r['sym']} {r.get('name') or ''} {r['chg']:+.1%} 收 {r['close']} 上方區 {z}"

@@ -42,3 +42,38 @@ class TestMobileMatchesDesktop(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMobileSignalMatchesBacktest(unittest.TestCase):
+    """手機版盤中訊號要跟回測的 setup_zone＋daily_zones 一模一樣（同一天、同一根、同一個停損）。"""
+
+    def test_same_signals(self):
+        import intraday as I
+        import zone_playbook as ZP
+        d = os.path.join(ROOT, "data/raw/2026-12-17/xsec")
+        syms = sorted(f[:-len("_5m_60d.json")] for f in os.listdir(d) if f.endswith("_5m_60d.json"))[:6] \
+            if os.path.isdir(d) else []
+        if not syms:
+            self.skipTest("沒有存檔資料")
+        n_sig = 0
+        for s in syms:
+            b5 = load(os.path.join(d, f"{s}_5m_60d.json"))
+            d1 = load(os.path.join(d, f"{s}_1d_1y.json"))
+            cs = I.build_ctxs(b5, d1)
+            zm = I.daily_zones(cs)
+            mb = [M.Bar(b.ts, b.open, b.high, b.low, b.close, b.volume) for b in b5]
+            ses = M.sessions(mb)
+            for c in cs:
+                if c.day not in zm:
+                    continue
+                zs = M.signal_zones(mb, c.day)
+                self.assertEqual([tuple(round(x, 6) for x in z) for z in zs],
+                                 [tuple(round(x, 6) for x in z) for z in zm[c.day]["密集"]], (s, c.day))
+                want = ZP.setup_zone(c, zm[c.day]["密集"], -1, last_min=60)
+                got = M.short_signal(ses[c.day], c.prev_close, zs, 0, 60)
+                if want is None:
+                    self.assertIsNone(got, (s, c.day))
+                else:
+                    n_sig += 1
+                    self.assertEqual((got[0], round(got[1], 6)), (want.i_sig, round(want.stop, 6)), (s, c.day))
+        self.assertGreater(n_sig, 0)

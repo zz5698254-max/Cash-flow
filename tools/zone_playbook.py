@@ -164,10 +164,10 @@ def run_exit(bars: list[Bar], i_e: int, side: int, stop: float | None, target: f
 
 # ---------------------------------------------------------------- 進場（每個函式回傳當天第一個訊號）
 
-def setup_zone(ctx: DayCtx, zones: list, side: int, last_min: int = LAST_ENTRY) -> Entry | None:
+def setup_zone(ctx: DayCtx, zones: list, side: int, last_min: int = LAST_ENTRY, first_min: int = 0) -> Entry | None:
     """Z 碰區間反向。空：前一根收在下緣以下、這根最高碰到下緣（到了），還沒收過上緣就收回下緣以下 → 空，
     停損＝max(到了以來最高, 上緣)＋1 tick。多：鏡像（從上面碰進來、還沒收破下緣就站回上緣以上 → 多，
-    停損＝min(最低, 下緣)−1 tick）。"""
+    停損＝min(最低, 下緣)−1 tick）。first_min：開盤後第幾分鐘開始的 K 棒才看（之前的不算「到了」）。"""
     if not zones:
         return None
     d = ctx.bars
@@ -175,6 +175,8 @@ def setup_zone(ctx: DayCtx, zones: list, side: int, last_min: int = LAST_ENTRY) 
     for i, b in enumerate(d):
         if minute_of(b) >= last_min:
             return None
+        if minute_of(b) < first_min:
+            continue
         ref = d[i - 1].close if i else (ctx.prev_close if ctx.prev_close is not None else b.open)
         for z, zone in enumerate(zones):
             lo, hi = zone[0], zone[1]

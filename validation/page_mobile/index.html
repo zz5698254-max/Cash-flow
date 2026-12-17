@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>區間工具手機版</title>
-<meta name="claude:search" content="區間工具的手機版安裝頁：一個 Python 檔，在 iPhone 的 a-Shell 或 Android 的 Pydroid 3 裡執行，輸入台股代號就列出收盤上下 10% 內的密集區與停損。頁面有一鍵複製整份程式、兩種手機的安裝步驟和一段實際輸出。深藍底、淺藍與粉紅點綴，像終端機畫面。">
+<meta name="claude:search" content="區間工具的手機版安裝頁：一個 Python 檔，在 iPhone 的 a-Shell 或 Android 的 Pydroid 3 裡執行，輸入台股代號就列出收盤上下 10% 內的密集區與停損，盤中 09:00～10:00 可以盯空單訊號並響鈴。頁面有一鍵複製整份程式、兩種手機的安裝步驟和一段實際輸出。深藍底、淺藍與粉紅點綴，像終端機畫面。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a2540;--ink:#ffffff;--sky:#8fd3ff;--pink:#ff5c8a;--mute:#b8c7d9;--panel:#0f3157;--line:#24507e}
@@ -38,7 +38,7 @@ details pre{max-height:50vh;overflow:auto;font:12px/1.45 ui-monospace,Menlo,mono
 <div class="top">
 <div>
 <h1>區間工具，裝進手機</h1>
-<p class="lead">一個 Python 檔，在手機上執行，輸入代號就列出收盤上下 10% 內的密集區和停損。直接從 Yahoo 抓行情，不經過 Claude，不用點數。</p>
+<p class="lead">一個 Python 檔，在手機上執行，輸入代號就列出收盤上下 10% 內的密集區和停損；盤中 09:00～10:00 還能盯空單訊號。直接從 Yahoo 抓行情，不經過 Claude，不用點數。</p>
 <div class="row"><button class="btn" id="copy" type="button">複製整份程式</button><span id="msg" role="status"></span></div>
 <p class="m">畫法跟電腦版 <code>tools/zone_tool.py</code> 一樣（20 天 15 分 K、寬 1.7%、≥4 個轉折），測試會比對兩邊結果。</p>
 </div>
@@ -91,7 +91,22 @@ details pre{max-height:50vh;overflow:auto;font:12px/1.45 ui-monospace,Menlo,mono
 </section>
 
 <section>
-<details><summary>看程式內容（314 行，只用 Python 內建功能）</summary><pre id="src">&quot;&quot;&quot;區間工具・手機版（單一檔案，不需要其他檔、不需要裝套件）。
+<h2>盤中盯空單訊號（09:00～10:00）</h2>
+<ol>
+<li>開盤前（08:55 左右）執行，選 <code>2</code>，輸入要盯的代號（從觀察名單挑），例如 <code>3026 3167</code>。iPhone 也可以直接打 <code>python3 zone.py --watch 3026 3167</code>。</li>
+<li>它會先列出每檔昨收和上方的密集區；昨天沒漲 1% 以上的會跳過（回測條件）。</li>
+<li>09:00～10:00 每分鐘抓一次 5 分 K，只看已經收完的 K 棒。出現「從下面碰進區間、還沒收過上緣就收回下緣以下」會響一聲，印出：<b class="u">★ 空單訊號 … 下一根開盤空，停損 …，抱到 13:20</b>。</li>
+<li>App 要留在前景、螢幕不要鎖；手機切走程式可能會被暫停。</li>
+</ol>
+<div class="grid">
+<div class="card"><b>為什麼是 09:00～10:00</b>　回測（54 檔、39 天、昨天漲 1% 以上）裡，訊號只在 09:00～10:00 找：394 筆，扣成本每筆 +1.33%（t 2.4）。10:00 以後找：每筆 +0.07%～+0.33%，t 都不到 1。</div>
+<div class="card"><b class="u">要知道的事</b>　同一批股票、同一天，09:05 直接空抱到 13:20 平均 +1.83%，比等訊號多 0.49%（t 3.4）。訊號的好處是有停損：最差一筆 −6.5%，直接空是 −11.9%。這段期間大多是空頭，盤勢翻多要重驗。</div>
+<div class="card"><b>資料有沒有延遲</b>　還沒確認 Yahoo 的台股 5 分 K 盤中是不是即時。程式每輪會印「資料最新一根比現在晚幾分鐘」，晚很多的話訊號就不能用。</div>
+</div>
+</section>
+
+<section>
+<details><summary>看程式內容（448 行，只用 Python 內建功能）</summary><pre id="src">&quot;&quot;&quot;區間工具・手機版（單一檔案，不需要其他檔、不需要裝套件）。
 
 跟 tools/zone_tool.py 畫法完全一樣（測試會比對兩邊結果），只是把要用到的函式都收進這一個檔：
   - 最近 20 個交易日的 15 分 K（Yahoo 5 分 K 合成），轉折＝左右各 2 根的最高／最低；
@@ -102,6 +117,8 @@ details pre{max-height:50vh;overflow:auto;font:12px/1.45 ui-monospace,Menlo,mono
   Android：Google Play 裝「Pydroid 3」（免費），打開這個檔按執行。
   直接執行會問你要查哪幾檔（空白隔開，直接按 Enter＝沿用上次）；也可以  python3 zone_tool_mobile.py 2368 3105
 跑完會在同一個資料夾寫出 zones.html（價格梯＋表格），並試著用瀏覽器打開。
+盤中盯空單訊號：選 2，或  python3 zone_tool_mobile.py --watch 3026 3167
+  09:00～10:00 每分鐘抓一次 5 分 K，出現「碰區間、收回下緣」就響鈴＋印出進場與停損（App 要留在前景）。
 僅供研究討論，不構成投資建議。
 &quot;&quot;&quot;
 from __future__ import annotations
@@ -243,6 +260,121 @@ def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = 
     return out
 
 
+# ---------- 盤中空單訊號（回測：validation/2026-12-17_user_zone_5m_playbook.md §7.4） ----------
+SIG_FIRST, SIG_LAST = 0, 60       # 訊號時段：開盤後第 0～60 分鐘開始的 5 分 K（09:00～10:00）
+CONT_END = 265                    # 13:25 以後是收盤競價，不算
+
+
+def sessions(bars: list[Bar]) -&gt; dict:
+    out: dict = {}
+    for b in bars:
+        if 0 &lt;= minute_of(b) &lt; CONT_END:
+            out.setdefault(b.time().date(), []).append(b)
+    return {d: out[d] for d in sorted(out)}
+
+
+def signal_zones(bars5: list[Bar], today: dt.date, days: int = DAYS) -&gt; list[tuple[float, float, int]]:
+    &quot;&quot;&quot;今天開盤前的密集區：today 以前最近 days 個完整交易日（排除一字漲跌停）的 15 分 K。跟回測的 daily_zones 一樣。&quot;&quot;&quot;
+    full = [v for d, v in sessions(bars5).items()
+            if d &lt; today and minute_of(v[-1]) &gt;= CONT_END - 10 and max(b.high for b in v) != min(b.low for b in v)]
+    past = [b for v in full[-days:] for b in resample_day(v, 15)]
+    if len(full) &lt; days or len(past) &lt; 5:
+        return []
+    piv = series_pivots(past, 2)
+    return pick_zones(piv, past[-1].close * WIDTH, min(b.low for b in past), max(b.high for b in past),
+                      lambda n: n &gt;= MIN_COUNT)
+
+
+def short_signal(day: list[Bar], prev_close: float | None, zones, first_min: int = SIG_FIRST,
+                 last_min: int = SIG_LAST):
+    &quot;&quot;&quot;回測的「區間反壓空」：前一根收在下緣以下、這根最高碰到下緣（到了）；還沒收過上緣就收回下緣以下 → 空。
+    停損＝max(到了以來最高, 上緣)＋1 檔。只看 first_min～last_min 開始的 K 棒。回傳 (第幾根, 停損, 區間) 或 None。&quot;&quot;&quot;
+    state: dict = {}
+    for i, b in enumerate(day):
+        m = minute_of(b)
+        if m &gt;= last_min:
+            return None
+        if m &lt; first_min:
+            continue
+        ref = day[i - 1].close if i else (prev_close if prev_close is not None else b.open)
+        for z, (lo, hi, *_) in enumerate(zones):
+            if z not in state:
+                if not (ref &lt; lo &lt;= b.high):
+                    continue
+                state[z] = b.high
+            state[z] = max(state[z], b.high)
+            if b.close &gt; hi:
+                del state[z]
+            elif b.close &lt; lo:
+                ext = max(state.pop(z), hi)
+                return i, ceil_tick(ext + tick(ext) * 0.5), (lo, hi)
+    return None
+
+
+def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min: int = SIG_LAST,
+          min_up: float = 0.01) -&gt; None:
+    &quot;&quot;&quot;盤中盯盤：每 poll 秒抓一次今天的 5 分 K，只用收完的 K 棒判斷；出現訊號就響鈴＋印出。&quot;&quot;&quot;
+    now = dt.datetime.now(TZ)
+    today = now.date()
+    print(f&quot;盯盤 {len(codes)} 檔，訊號時段 {9 + first_min // 60:02d}:{first_min % 60:02d}～&quot;
+          f&quot;{9 + last_min // 60:02d}:{last_min % 60:02d}（台北時間）。手機要保持 App 在前景。&quot;)
+    plan = {}
+    for c in codes:
+        try:
+            sym, b5, _ = get_data(c)
+            d1 = chart(sym, &quot;5d&quot;, &quot;1d&quot;)
+        except Exception as e:  # noqa: BLE001
+            print(f&quot;{c}：抓不到（{e}）&quot;)
+            continue
+        prev = [b for b in d1 if b.time().date() &lt; today]
+        if len(prev) &lt; 2:
+            print(f&quot;{c}：日 K 不夠&quot;)
+            continue
+        pc, ppc = prev[-1].close, prev[-2].close
+        chg = pc / ppc - 1
+        zs = signal_zones(b5, today)
+        if chg &lt; min_up:
+            print(f&quot;{sym}：昨天 {chg:+.1%}，沒漲 1% 以上，回測條件不符，跳過&quot;)
+            continue
+        if not zs:
+            print(f&quot;{sym}：沒有密集區，跳過&quot;)
+            continue
+        near = [z for z in sorted(zs) if z[1] &gt; pc][:3]
+        print(f&quot;{sym}：昨收 {fp(pc)}（{chg:+.1%}），上方的區 &quot; +
+              &quot;、&quot;.join(f&quot;{fp(round_zone(a, b)[0])}～{fp(round_zone(a, b)[1])}&quot; for a, b, _ in near))
+        plan[sym] = (pc, zs)
+        time.sleep(1)
+    done: set = set()
+    while plan and len(done) &lt; len(plan):
+        now = dt.datetime.now(TZ)
+        mnow = now.hour * 60 + now.minute - 9 * 60
+        if mnow &gt;= last_min + 5:
+            break
+        lag = []
+        for sym, (pc, zs) in plan.items():
+            if sym in done:
+                continue
+            try:
+                bars = [b for b in chart(sym, &quot;1d&quot;, &quot;5m&quot;) if b.time().date() == today]
+            except Exception:  # noqa: BLE001
+                continue
+            closed = [b for b in bars if b.ts + 300 &lt;= now.timestamp() + 5]   # 只用已經收完的 K 棒
+            if bars:
+                lag.append(now.timestamp() - (bars[-1].ts + 300))
+            hit = short_signal(closed, pc, zs, first_min, last_min)
+            if hit:
+                i, stop, (lo, hi) = hit
+                b = closed[i]
+                done.add(sym)
+                print(f&quot;\a\n★ {now:%H:%M:%S} {sym} 空單訊號：{b.time():%H:%M} 那根收 {fp(b.close)} 收回下緣 {fp(lo)}&quot;
+                      f&quot;（區間 {fp(lo)}～{fp(hi)}）→ 下一根開盤空，停損 {fp(stop)}，抱到 13:20\n&quot;)
+            time.sleep(0.5)
+        if lag:
+            print(f&quot;{now:%H:%M:%S} 掃描完，資料最新一根比現在晚 {max(0, min(lag)) / 60:.0f} 分鐘&quot;)
+        time.sleep(poll)
+    print(&quot;訊號時段結束。&quot; if plan else &quot;沒有可以盯的股票。&quot;)
+
+
 # ---------- 抓資料 ----------
 def _get(url: str, tries: int = 3) -&gt; bytes:
     for k in range(tries):
@@ -359,10 +491,27 @@ h1{{font-size:22px;margin:4px 0}}h2{{font-size:18px;margin:0 0 6px}}section{{bor
 {&#x27;&#x27;.join(cards)}&lt;p class=&quot;m&quot;&gt;僅供研究討論，不構成投資建議。&lt;/p&gt;&lt;/html&gt;&quot;&quot;&quot;
 
 
+def _ask_mode() -&gt; str:
+    try:
+        return input(&quot;1＝查區間　2＝盤中盯空單訊號（09:00～10:00）　選 1 或 2（Enter＝1）：&quot;).strip() or &quot;1&quot;
+    except EOFError:
+        return &quot;1&quot;
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     last_f = os.path.join(HERE, &quot;zone_last.txt&quot;)
     codes = [a for a in argv if not a.startswith(&quot;-&quot;)]
+    if &quot;--watch&quot; in argv or (not codes and _ask_mode() == &quot;2&quot;):
+        if not codes:
+            last = open(last_f, encoding=&quot;utf-8&quot;).read().split() if os.path.exists(last_f) else []
+            codes = input(f&quot;要盯哪幾檔？{&#x27;（Enter＝上次：&#x27; + &#x27; &#x27;.join(last) + &#x27;）&#x27; if last else &#x27;&#x27;}：&quot;).split() or last
+        if codes:
+            with open(last_f, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+                f.write(&quot; &quot;.join(codes))
+            watch(codes)
+        print(&quot;僅供研究討論，不構成投資建議。&quot;)
+        return
     if not codes:
         last = open(last_f, encoding=&quot;utf-8&quot;).read().split() if os.path.exists(last_f) else []
         hint = f&quot;（Enter＝沿用上次：{&#x27; &#x27;.join(last)}）&quot; if last else &quot;&quot;

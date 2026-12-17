@@ -9,6 +9,8 @@
   Android：Google Play 裝「Pydroid 3」（免費），打開這個檔按執行。
   直接執行會問你要查哪幾檔（空白隔開，直接按 Enter＝沿用上次）；也可以  python3 zone_tool_mobile.py 2368 3105
 跑完會在同一個資料夾寫出 zones.html（價格梯＋表格），並試著用瀏覽器打開。
+盤中盯空單訊號：選 2，或  python3 zone_tool_mobile.py --watch 3026 3167
+  09:00～10:00 每分鐘抓一次 5 分 K，出現「碰區間、收回下緣」就響鈴＋印出進場與停損（App 要留在前景）。
 僅供研究討論，不構成投資建議。
 """
 from __future__ import annotations
@@ -150,6 +152,121 @@ def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = 
     return out
 
 
+# ---------- 盤中空單訊號（回測：validation/2026-12-17_user_zone_5m_playbook.md §7.4） ----------
+SIG_FIRST, SIG_LAST = 0, 60       # 訊號時段：開盤後第 0～60 分鐘開始的 5 分 K（09:00～10:00）
+CONT_END = 265                    # 13:25 以後是收盤競價，不算
+
+
+def sessions(bars: list[Bar]) -> dict:
+    out: dict = {}
+    for b in bars:
+        if 0 <= minute_of(b) < CONT_END:
+            out.setdefault(b.time().date(), []).append(b)
+    return {d: out[d] for d in sorted(out)}
+
+
+def signal_zones(bars5: list[Bar], today: dt.date, days: int = DAYS) -> list[tuple[float, float, int]]:
+    """今天開盤前的密集區：today 以前最近 days 個完整交易日（排除一字漲跌停）的 15 分 K。跟回測的 daily_zones 一樣。"""
+    full = [v for d, v in sessions(bars5).items()
+            if d < today and minute_of(v[-1]) >= CONT_END - 10 and max(b.high for b in v) != min(b.low for b in v)]
+    past = [b for v in full[-days:] for b in resample_day(v, 15)]
+    if len(full) < days or len(past) < 5:
+        return []
+    piv = series_pivots(past, 2)
+    return pick_zones(piv, past[-1].close * WIDTH, min(b.low for b in past), max(b.high for b in past),
+                      lambda n: n >= MIN_COUNT)
+
+
+def short_signal(day: list[Bar], prev_close: float | None, zones, first_min: int = SIG_FIRST,
+                 last_min: int = SIG_LAST):
+    """回測的「區間反壓空」：前一根收在下緣以下、這根最高碰到下緣（到了）；還沒收過上緣就收回下緣以下 → 空。
+    停損＝max(到了以來最高, 上緣)＋1 檔。只看 first_min～last_min 開始的 K 棒。回傳 (第幾根, 停損, 區間) 或 None。"""
+    state: dict = {}
+    for i, b in enumerate(day):
+        m = minute_of(b)
+        if m >= last_min:
+            return None
+        if m < first_min:
+            continue
+        ref = day[i - 1].close if i else (prev_close if prev_close is not None else b.open)
+        for z, (lo, hi, *_) in enumerate(zones):
+            if z not in state:
+                if not (ref < lo <= b.high):
+                    continue
+                state[z] = b.high
+            state[z] = max(state[z], b.high)
+            if b.close > hi:
+                del state[z]
+            elif b.close < lo:
+                ext = max(state.pop(z), hi)
+                return i, ceil_tick(ext + tick(ext) * 0.5), (lo, hi)
+    return None
+
+
+def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min: int = SIG_LAST,
+          min_up: float = 0.01) -> None:
+    """盤中盯盤：每 poll 秒抓一次今天的 5 分 K，只用收完的 K 棒判斷；出現訊號就響鈴＋印出。"""
+    now = dt.datetime.now(TZ)
+    today = now.date()
+    print(f"盯盤 {len(codes)} 檔，訊號時段 {9 + first_min // 60:02d}:{first_min % 60:02d}～"
+          f"{9 + last_min // 60:02d}:{last_min % 60:02d}（台北時間）。手機要保持 App 在前景。")
+    plan = {}
+    for c in codes:
+        try:
+            sym, b5, _ = get_data(c)
+            d1 = chart(sym, "5d", "1d")
+        except Exception as e:  # noqa: BLE001
+            print(f"{c}：抓不到（{e}）")
+            continue
+        prev = [b for b in d1 if b.time().date() < today]
+        if len(prev) < 2:
+            print(f"{c}：日 K 不夠")
+            continue
+        pc, ppc = prev[-1].close, prev[-2].close
+        chg = pc / ppc - 1
+        zs = signal_zones(b5, today)
+        if chg < min_up:
+            print(f"{sym}：昨天 {chg:+.1%}，沒漲 1% 以上，回測條件不符，跳過")
+            continue
+        if not zs:
+            print(f"{sym}：沒有密集區，跳過")
+            continue
+        near = [z for z in sorted(zs) if z[1] > pc][:3]
+        print(f"{sym}：昨收 {fp(pc)}（{chg:+.1%}），上方的區 " +
+              "、".join(f"{fp(round_zone(a, b)[0])}～{fp(round_zone(a, b)[1])}" for a, b, _ in near))
+        plan[sym] = (pc, zs)
+        time.sleep(1)
+    done: set = set()
+    while plan and len(done) < len(plan):
+        now = dt.datetime.now(TZ)
+        mnow = now.hour * 60 + now.minute - 9 * 60
+        if mnow >= last_min + 5:
+            break
+        lag = []
+        for sym, (pc, zs) in plan.items():
+            if sym in done:
+                continue
+            try:
+                bars = [b for b in chart(sym, "1d", "5m") if b.time().date() == today]
+            except Exception:  # noqa: BLE001
+                continue
+            closed = [b for b in bars if b.ts + 300 <= now.timestamp() + 5]   # 只用已經收完的 K 棒
+            if bars:
+                lag.append(now.timestamp() - (bars[-1].ts + 300))
+            hit = short_signal(closed, pc, zs, first_min, last_min)
+            if hit:
+                i, stop, (lo, hi) = hit
+                b = closed[i]
+                done.add(sym)
+                print(f"\a\n★ {now:%H:%M:%S} {sym} 空單訊號：{b.time():%H:%M} 那根收 {fp(b.close)} 收回下緣 {fp(lo)}"
+                      f"（區間 {fp(lo)}～{fp(hi)}）→ 下一根開盤空，停損 {fp(stop)}，抱到 13:20\n")
+            time.sleep(0.5)
+        if lag:
+            print(f"{now:%H:%M:%S} 掃描完，資料最新一根比現在晚 {max(0, min(lag)) / 60:.0f} 分鐘")
+        time.sleep(poll)
+    print("訊號時段結束。" if plan else "沒有可以盯的股票。")
+
+
 # ---------- 抓資料 ----------
 def _get(url: str, tries: int = 3) -> bytes:
     for k in range(tries):
@@ -266,10 +383,27 @@ h1{{font-size:22px;margin:4px 0}}h2{{font-size:18px;margin:0 0 6px}}section{{bor
 {''.join(cards)}<p class="m">僅供研究討論，不構成投資建議。</p></html>"""
 
 
+def _ask_mode() -> str:
+    try:
+        return input("1＝查區間　2＝盤中盯空單訊號（09:00～10:00）　選 1 或 2（Enter＝1）：").strip() or "1"
+    except EOFError:
+        return "1"
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     last_f = os.path.join(HERE, "zone_last.txt")
     codes = [a for a in argv if not a.startswith("-")]
+    if "--watch" in argv or (not codes and _ask_mode() == "2"):
+        if not codes:
+            last = open(last_f, encoding="utf-8").read().split() if os.path.exists(last_f) else []
+            codes = input(f"要盯哪幾檔？{'（Enter＝上次：' + ' '.join(last) + '）' if last else ''}：").split() or last
+        if codes:
+            with open(last_f, "w", encoding="utf-8") as f:
+                f.write(" ".join(codes))
+            watch(codes)
+        print("僅供研究討論，不構成投資建議。")
+        return
     if not codes:
         last = open(last_f, encoding="utf-8").read().split() if os.path.exists(last_f) else []
         hint = f"（Enter＝沿用上次：{' '.join(last)}）" if last else ""

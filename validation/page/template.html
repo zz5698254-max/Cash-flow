@@ -152,13 +152,14 @@ a{color:var(--acc)}
 
 <section class="band" id="watch">
 <div class="wrap">
-<h2 id="wh">觀察名單：收漲 1% 以上、上方有密集區、至少有一個標籤</h2>
+<h2 id="wh">觀察名單：收漲 1% 以上、上方有密集區、兩個標籤都有</h2>
 <div class="note"><span id="wmeta"></span>回測裡「加權前一天漲 1.5% 以上」的日子只有 9 天，這個打法每筆 +0.69%（t 1.1），比平常弱、也不穩定。漲停股隔天可能跳空，實際能不能先賣、有沒有券，請跟券商確認。</div>
+<div class="note">盤中進場訊號只在 <b>09:00～10:00</b> 找：從下面碰進區間、還沒收過上緣就 5 分 K 收回下緣以下 → 下一根開盤空，停損＝碰到以來最高（至少上緣）＋1 檔，抱到 13:20。回測 394 筆、扣成本每筆 +1.33%（t 2.4）；10:00 以後找幾乎沒有優勢。但同一批股票同一天 09:05 直接空平均還多 0.49%，訊號的好處主要是有停損（最差一筆 −6.5% 對 −11.9%）。手機版可以盯盤響鈴。</div>
 <div class="flt" role="group" aria-label="篩選"><span class="muted">只看：</span><button type="button" data-f="vol5k" aria-pressed="false">量 ≥ 5,000 張</button><button type="button" data-f="top100" aria-pressed="false">週轉率前 100</button><button type="button" id="tzall" aria-pressed="false">全部展開區間</button><span class="muted" id="wn"></span></div>
 <div class="scroll"><table id="wt"><thead><tr><th>代號</th><th style="text-align:left">名稱</th><th style="text-align:left">標籤</th><th>量（張）</th><th>週轉率（名次）</th><th>收盤</th><th>漲幅</th><th>上方最近的密集區</th><th>停損</th><th>離下緣</th><th>收盤所在的區</th><th>±10% 區間</th></tr></thead><tbody></tbody></table></div>
 <p class="muted">電腦自動畫（前 20 天 15 分 K），區間往外取到合法檔位，停損＝上緣＋1 檔。上方最近的區如果離「收盤所在的區」不到 1 個寬度，停損改放到更上面那個區的上緣。這是照規則篩出來的觀察名單，要等盤中真的出現「從下面碰進來、收回下緣」才算訊號，不是推薦。2395 用手畫的 716～725，停損 726。</p>
 <p class="muted">「±10% 區間」是區間工具（<code>tools/zone_tool.py</code>）的結果：同樣 20 天 15 分 K 的密集區，列出收盤上下 10%（漲跌停範圍）裡的每一個，紅＝上方反壓（空單停損＝上緣＋1 檔），綠＝下方支撐（多單停損＝下緣−1 檔），藍＝收盤在裡面。回測只驗過上方反壓放空；下方支撐做多在回測期間是虧的，只當參考。</p>
-<p class="muted">標籤：「≥5千張」看當天 Yahoo 日 K 成交量（股數 ÷ 1000）。「週轉率」＝當天成交股數 ÷ 已發行普通股數（Yahoo 奇摩基本資料頁）。Yahoo 奇摩沒有週轉率排行、證交所連不到，所以名次是在「上市、上櫃各自的成交量前 100＋成交值前 100」去掉 ETF 後的候選池裡排<span id="wcut"></span>；池外的小型股可能更高，所以這是候選池內的前 100，不是全市場。標「池外」的是不在排行頁裡、用 K 線量自己算的。兩個標籤都沒有的不列。選股池＝原本的固定池＋當天的候選池，每天晚上自動更新。</p>
+<p class="muted">標籤：「≥5千張」看當天 Yahoo 日 K 成交量（股數 ÷ 1000）。「週轉率」＝當天成交股數 ÷ 已發行普通股數（Yahoo 奇摩基本資料頁）。Yahoo 奇摩沒有週轉率排行、證交所連不到，所以名次是在「上市、上櫃各自的成交量前 100＋成交值前 100」去掉 ETF 後的候選池裡排<span id="wcut"></span>；池外的小型股可能更高，所以這是候選池內的前 100，不是全市場。標「池外」的是不在排行頁裡、用 K 線量自己算的。只列兩個標籤都有的。選股池＝原本的固定池＋當天的候選池，每天晚上自動更新。</p>
 </div>
 </section>
 
@@ -263,9 +264,9 @@ const M = DATA.meta || {};
 {
   const md = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
   if (M.asof) {
-    document.querySelector("#wh").textContent = `${md(M.next)}（週${M.next_wd}）觀察名單：${md(M.asof)} 收漲 1% 以上、上方有密集區、至少有一個標籤`;
+    document.querySelector("#wh").textContent = `${md(M.next)}（週${M.next_wd}）觀察名單：${md(M.asof)} 收漲 1% 以上、上方有密集區、兩個標籤都有`;
     const ic = M.idx_chg != null ? `加權 ${M.idx_chg >= 0 ? "+" : ""}${(M.idx_chg * 100).toFixed(1)}%（${fmt(M.idx_prev, 0)} → ${fmt(M.idx_close, 0)}）。` : "";
-    document.querySelector("#wmeta").textContent = `${md(M.asof)} ${ic}選股池 ${M.n_universe} 檔，收漲 1% 以上 ${M.n_up} 檔，其中上方有密集區 ${M.n_rows} 檔，兩個標籤都沒有的拿掉後剩 ${M.n_kept} 檔。${M.updated} 更新；${md(M.next)} 如果休市就順延。`;
+    document.querySelector("#wmeta").textContent = `${md(M.asof)} ${ic}選股池 ${M.n_universe} 檔，收漲 1% 以上 ${M.n_up} 檔，其中上方有密集區 ${M.n_rows} 檔，兩個標籤都有的 ${M.n_kept} 檔。${M.updated} 更新；${md(M.next)} 如果休市就順延。`;
     if (M.cut != null) document.querySelector("#wcut").textContent = `（${M.n_rank} 檔，第 100 名 ${(M.cut * 100).toFixed(2)}%）`;
   }
 }
