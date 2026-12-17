@@ -125,6 +125,8 @@ class DayCtx:
     prev_low: float | None = None
     index_bars: list[Bar] | None = None
     hist: list[Bar] | None = None     # 這天以前的日 K（舊到新），趨勢濾網用
+    index_prev_close: float | None = None   # 加權昨收（給了加權日 K 才有）
+    vol_prof: dict[int, float] | None = None  # 前 20 天同一時段（開盤後第幾分鐘開始的那根）的平均量
 
     @property
     def bar_min(self) -> int:
@@ -520,6 +522,361 @@ def _touch_outcome(day: list[Bar], i: int, L: float, step: float, side: str, fai
     return "none"
 
 
+# ---------------------------------------------------------------- 前半盤急拉（拉到昨收 +thr 以上）：事件、特徵、反轉訊號
+
+HALF = 135   # 11:15＝09:00～13:30 的一半
+VOL_FROM, VOL_MIN_END = 5, 10   # 量從 09:05 那根起算；最少算到 09:10 那根（5 分 K 就是 09:05、09:10 兩根）
+
+
+def rally_trigger(ctx: DayCtx, thr: float = 0.03, by_min: int = HALF) -> int | None:
+    """by_min 以前，第一根最高價碰到 昨收×(1+thr) 的 K 棒（開盤就在上面＝第 0 根）；沒有就 None。"""
+    if not ctx.prev_close:
+        return None
+    lvl = ctx.prev_close * (1 + thr) - 1e-9
+    for i, b in enumerate(ctx.bars):
+        if minute_of(b) >= by_min:
+            break
+        if b.high >= lvl:
+            return i
+    return None
+
+
+def index_seen(ctx: DayCtx, i: int) -> list[Bar]:
+    """個股第 i 根收盤時，已經收完的加權 K 棒（加權的週期可以比個股長：只取收盤時間不晚於個股那根的）。"""
+    if not ctx.index_bars:
+        return []
+    end = ctx.bars[i].ts + ctx.bar_min * 60
+    ip = bar_minutes(ctx.index_bars) * 60
+    return [b for b in ctx.index_bars if b.ts + ip <= end]
+
+
+def rally_features(ctx: DayCtx, i: int) -> dict:
+    """第 i 根（觸發那根）收盤時就知道的特徵，不看後面。沒資料的特徵是 None。"""
+    d, pc = ctx.bars, ctx.prev_close
+    seen = d[:i + 1]
+    hi = max(b.high for b in seen)
+    m = minute_of(d[i])
+    f: dict = {"gap": d[0].open / pc - 1, "t_trig": m, "run": (hi - d[0].open) / pc,
+               "up_now": d[i].close / pc - 1, "vwap_dist": d[i].close / vwap(seen)[-1] - 1,
+               "rvol": None, "prev_ret": None, "ret5": None, "f3": None,
+               "vs_20h": None, "vs_pdh": hi / ctx.prev_high - 1 if ctx.prev_high else None,
+               "idx_chg": None, "idx_open": None}
+    h = ctx.hist or []
+    if len(h) >= 20:
+        f["vs_20h"] = hi / max(b.high for b in h[-20:]) - 1
+        f["f3"] = _ma(h, 5) < _ma(h, 20)
+    if len(h) >= 2:
+        f["prev_ret"] = h[-1].close / h[-2].close - 1
+    if len(h) >= 6:
+        f["ret5"] = h[-1].close / h[-6].close - 1
+    if ctx.vol_prof:
+        # Yahoo 台股 09:00 那根的量常常是 0（開盤競價量沒進來），所以量一律從 09:05 起算；
+        # 觸發得太早的，算到 09:14 為止（這一項會多看到觸發後最多 10 來分鐘的量）
+        m_end = max(m, VOL_MIN_END)
+        num = sum(b.volume for b in d if VOL_FROM <= minute_of(b) <= m_end)
+        base = sum(v for k, v in ctx.vol_prof.items() if VOL_FROM <= k <= m_end)
+        f["rvol"] = num / base if base > 0 else None
+    ib = index_seen(ctx, i)
+    if ib:
+        f["idx_open"] = ib[-1].close / ctx.index_bars[0].open - 1
+        if ctx.index_prev_close:
+            f["idx_chg"] = ib[-1].close / ctx.index_prev_close - 1
+    return f
+
+
+def rally_outcome(ctx: DayCtx, i: int, by_min: int = HALF, giveback: float = 0.5) -> dict:
+    """事後結果（只拿來分組、算勝負，不能當訊號）。收盤用 13:25 前最後一根的收盤（＝回測出場價）。
+    rev＝當天最高出現在 by_min 以前，而且收盤回吐「昨收→最高」漲幅的 giveback 以上。
+    drift＝觸發那根的下一根開盤放空、抱到收盤（不含成本、不設停損）的報酬。"""
+    d, pc = ctx.bars, ctx.prev_close
+    hi = max(b.high for b in d)
+    i_hi = next(k for k, b in enumerate(d) if b.high == hi)
+    close = d[-1].close
+    gb = (hi - close) / (hi - pc) if hi > pc else 0.0
+    o: dict = {"t_high": minute_of(d[i_hi]), "max_up": hi / pc - 1, "close_ret": close / pc - 1, "giveback": gb,
+               "early_high": minute_of(d[i_hi]) < by_min, "drift": None, "mae": None}
+    o["rev"] = o["early_high"] and gb >= giveback
+    if i + 1 < len(d):
+        e = d[i + 1].open
+        o["drift"] = (e - close) / e
+        o["mae"] = max(b.high for b in d[i + 1:]) / e - 1
+    return o
+
+
+def rally_events(ctxs: list[DayCtx], thr: float = 0.03, by_min: int = HALF, giveback: float = 0.5) -> list[dict]:
+    """每個前半盤拉到 +thr 的日子一列：日期、觸發那根、特徵（觸發時）、結果（事後）。"""
+    rows = []
+    for c in ctxs:
+        i = rally_trigger(c, thr, by_min)
+        if i is None:
+            continue
+        r: dict = {"day": c.day, "i_trig": i}
+        r.update(rally_features(c, i))
+        r.update(rally_outcome(c, i, by_min, giveback))
+        rows.append(r)
+    return rows
+
+
+def _rally_start(ctx: DayCtx, start_i: int, thr: float, by_min: int) -> int | None:
+    i0 = rally_trigger(ctx, thr, by_min)
+    return None if i0 is None else max(i0, start_i)
+
+
+def sig_rally_touch(ctx: DayCtx, start_i: int = 0, thr: float = 0.03, by_min: int = HALF,
+                    stop_pct: float | None = None) -> Signal | None:
+    """R0：碰到 +thr 那根收盤後就空，抱到收盤。stop_pct=None 不設停損（對照組）；
+    給了就用「觸發那根收盤×(1+stop_pct)」當停損。"""
+    i0 = rally_trigger(ctx, thr, by_min)
+    if i0 is None or i0 < start_i:
+        return None
+    stop = math.inf if stop_pct is None else ceil_tick(ctx.bars[i0].close * (1 + stop_pct))
+    return Signal(i0, stop, None, f"碰+{thr:.0%}")
+
+
+def sig_rally_vwap(ctx: DayCtx, start_i: int = 0, thr: float = 0.03, by_min: int = HALF,
+                   last_min: int = 210) -> Signal | None:
+    """R1：觸發之後，第一根收在當日均價線下 → 空。停損：當天到目前的最高＋1 tick。"""
+    j0 = _rally_start(ctx, start_i, thr, by_min)
+    if j0 is None:
+        return None
+    d = ctx.bars
+    vw = vwap(d)
+    hi = max(b.high for b in d[:j0]) if j0 else -math.inf
+    for j in range(j0, len(d)):
+        hi = max(hi, d[j].high)
+        if minute_of(d[j]) >= last_min:
+            return None
+        if d[j].close < vw[j]:
+            return Signal(j, ceil_tick(hi + tick(hi) * 0.5), None, f"均價{vw[j]:.1f}")
+    return None
+
+
+def sig_rally_neck(ctx: DayCtx, start_i: int = 0, thr: float = 0.03, by_min: int = HALF,
+                   last_min: int = 210, wait: int = 15) -> Signal | None:
+    """R2 頭部頸線：觸發之後，最高點出現後 wait 分鐘沒有再創高 → 這段（含最高那根）的最低點當頸線；
+    之後收盤跌破頸線 → 空。中途創新高就重來。停損：最高＋1 tick。"""
+    j0 = _rally_start(ctx, start_i, thr, by_min)
+    if j0 is None:
+        return None
+    d = ctx.bars
+    hi = max(b.high for b in d[:j0 + 1])
+    i_hi = max(k for k in range(j0 + 1) if d[k].high == hi)
+    neck = None
+    for j in range(j0 + 1, len(d)):
+        b = d[j]
+        if minute_of(b) >= last_min:
+            return None
+        if b.high > hi:
+            hi, i_hi, neck = b.high, j, None
+            continue
+        if neck is None:
+            if minute_of(b) - minute_of(d[i_hi]) >= wait:
+                neck = min(x.low for x in d[i_hi:j + 1])
+            continue
+        if b.close < neck:
+            return Signal(j, ceil_tick(hi + tick(hi) * 0.5), None, f"頸線{neck:g}")
+    return None
+
+
+def sig_rally_stall(ctx: DayCtx, start_i: int = 0, thr: float = 0.03, by_min: int = HALF,
+                    last_min: int = 210, wait: int = 30, off: float = 0.01) -> Signal | None:
+    """R3 停滯：觸發之後，最高點出現後 wait 分鐘沒有再創高，而且收盤比最高低 off 以上 → 空。停損：最高＋1 tick。"""
+    j0 = _rally_start(ctx, start_i, thr, by_min)
+    if j0 is None:
+        return None
+    d = ctx.bars
+    hi = max(b.high for b in d[:j0 + 1])
+    i_hi = max(k for k in range(j0 + 1) if d[k].high == hi)
+    for j in range(j0 + 1, len(d)):
+        b = d[j]
+        if b.high > hi:
+            hi, i_hi = b.high, j
+        if minute_of(b) >= last_min:
+            return None
+        if minute_of(b) - minute_of(d[i_hi]) >= wait and b.close <= hi * (1 - off):
+            return Signal(j, ceil_tick(hi + tick(hi) * 0.5), None, f"最高{hi:g}後{minute_of(b) - minute_of(d[i_hi])}分")
+    return None
+
+
+def sig_rally_climax(ctx: DayCtx, start_i: int = 0, thr: float = 0.03, by_min: int = HALF,
+                     last_min: int = 210, vol_x: float = 2.5, wick: float = 0.5) -> Signal | None:
+    """R4 爆量長上影：觸發之後，某一根創當天新高、量是前 20 天同時段平均的 vol_x 倍以上、
+    上影線（最高−實體上緣）佔整根一半以上 → 空。停損：這根最高＋1 tick。
+    沒有同時段均量就不做；09:00 那根不看（Yahoo 那根的量常常是 0）。"""
+    j0 = _rally_start(ctx, start_i, thr, by_min)
+    if j0 is None or not ctx.vol_prof:
+        return None
+    d = ctx.bars
+    prev_hi = max(b.high for b in d[:j0]) if j0 else -math.inf
+    for j in range(j0, len(d)):
+        b = d[j]
+        if minute_of(b) >= last_min:
+            return None
+        new_high = b.high > prev_hi
+        prev_hi = max(prev_hi, b.high)
+        rng = b.high - b.low
+        base = ctx.vol_prof.get(minute_of(b))
+        if (minute_of(b) >= VOL_FROM and new_high and rng > 0 and base and b.volume >= vol_x * base
+                and b.high - max(b.open, b.close) >= wick * rng):
+            return Signal(j, ceil_tick(b.high + tick(b.high) * 0.5), None, f"量{b.volume / base:.1f}倍")
+    return None
+
+
+def sig_rally_giveback(ctx: DayCtx, start_i: int = 0, thr: float = 0.03, by_min: int = HALF,
+                       last_min: int = 210, frac: float = 1 / 3) -> Signal | None:
+    """R5 回吐：觸發之後，收盤回吐「昨收→當天到目前最高」漲幅的 frac 以上 → 空。停損：最高＋1 tick。"""
+    j0 = _rally_start(ctx, start_i, thr, by_min)
+    if j0 is None:
+        return None
+    d, pc = ctx.bars, ctx.prev_close
+    hi = max(b.high for b in d[:j0]) if j0 else -math.inf
+    for j in range(j0, len(d)):
+        hi = max(hi, d[j].high)
+        if minute_of(d[j]) >= last_min:
+            return None
+        if d[j].close <= hi - frac * (hi - pc):
+            return Signal(j, ceil_tick(hi + tick(hi) * 0.5), None, f"回吐到{d[j].close:g}")
+    return None
+
+
+# ---------------------------------------------------------------- 區間（頸線）檢定：一條手畫的區間，碰到之後擋住還是穿過
+
+def resample_day(day: list[Bar], minutes: int = 15) -> list[Bar]:
+    """把同一天的 K 棒合成 minutes 分 K（從 09:00 對齊）。"""
+    out: list[Bar] = []
+    key = None
+    for b in day:
+        k = minute_of(b) // minutes
+        if k != key:
+            out.append(Bar(b.ts - (minute_of(b) % minutes) * 60, b.open, b.high, b.low, b.close, b.volume))
+            key = k
+        else:
+            x = out[-1]
+            out[-1] = Bar(x.ts, x.open, max(x.high, b.high), min(x.low, b.low), b.close, x.volume + b.volume)
+    return out
+
+
+def zone_visits(bars: list[Bar], lo: float, hi: float, hold: float | None = None) -> list[dict]:
+    """價格每一次碰進區間 [lo, hi] 的結果（bars 是連續的 K 棒，可以跨日）。
+    碰進來之前一根收在 lo 以下＝測壓力：先出現「最低 ≤ lo−hold」＝擋住，先出現「收盤 > hi」＝穿過。
+    之前一根收在 hi 以上＝測支撐：先出現「最高 ≥ hi+hold」＝擋住，先出現「收盤 < lo」＝跌破。
+    hold 預設＝區間寬度。碰進來那根不算擋住（那一邊的極值可能發生在碰到之前），但收盤穿過算穿過。
+    一次有結果之後，要等價格收在區間外、再碰進來，才算下一次。資料結束還沒結果＝none。"""
+    w = hold if hold is not None else hi - lo
+    out: list[dict] = []
+    cur: dict | None = None
+    for i in range(1, len(bars)):
+        b, pc = bars[i], bars[i - 1].close
+        if cur is None:
+            if pc < lo and b.high >= lo:
+                cur = {"i": i, "ts": b.ts, "side": "壓力", "closes_in": 0}
+            elif pc > hi and b.low <= hi:
+                cur = {"i": i, "ts": b.ts, "side": "支撐", "closes_in": 0}
+            else:
+                continue
+        res = None
+        if cur["side"] == "壓力":
+            if b.close > hi:
+                res = "穿過"
+            elif i > cur["i"] and b.low <= lo - w:
+                res = "擋住"
+        else:
+            if b.close < lo:
+                res = "跌破"
+            elif i > cur["i"] and b.high >= hi + w:
+                res = "擋住"
+        if lo <= b.close <= hi:
+            cur["closes_in"] += 1
+        if res:
+            cur.update(outcome=res, j=i, ts_end=b.ts)
+            out.append(cur)
+            cur = None
+    if cur is not None:
+        cur.update(outcome="none", j=len(bars) - 1, ts_end=bars[-1].ts)
+        out.append(cur)
+    return out
+
+
+def zone_hold_rate(visits: list[dict]) -> tuple[int, int, float]:
+    """（擋住次數, 有結果的次數, 擋住率）。"""
+    h = sum(v["outcome"] == "擋住" for v in visits)
+    n = sum(v["outcome"] != "none" for v in visits)
+    return h, n, (h / n if n else float("nan"))
+
+
+def series_pivots(bars: list[Bar], k: int = 2) -> list[tuple[int, float, str]]:
+    """連續 K 棒（可跨日）的波段高低點：左右各 k 根內的最高／最低。"""
+    out = []
+    for i in range(k, len(bars) - k):
+        win = bars[i - k:i + k + 1]
+        if bars[i].high == max(b.high for b in win):
+            out.append((i, bars[i].high, "H"))
+        if bars[i].low == min(b.low for b in win):
+            out.append((i, bars[i].low, "L"))
+    return out
+
+
+def pick_zones(prices: list[float], width: float, lo_bound: float, hi_bound: float, keep: Callable[[int], bool],
+               taken: list[tuple[float, float]] | None = None, step_frac: float = 0.25) -> list[tuple[float, float, int]]:
+    """在 [lo_bound, hi_bound] 裡，用寬度 width 的區間去數裡面有幾個轉折價（prices），
+    挑出 keep(個數) 成立、彼此不重疊、也不和 taken 重疊的區間（個數多的先挑；個數一樣挑低的）。回傳（下緣, 上緣, 個數）。"""
+    step = width * step_frac
+    cands = []
+    x = lo_bound
+    while x + width <= hi_bound + 1e-9:
+        n = sum(1 for p in prices if x <= p <= x + width)
+        if keep(n):
+            cands.append((n, x))
+        x += step
+    cands.sort(key=lambda t: (-t[0], t[1]))
+    used = list(taken or [])
+    out = []
+    for n, a in cands:
+        b_ = a + width
+        if any(a < u_hi and b_ > u_lo for u_lo, u_hi in used):
+            continue
+        used.append((a, b_))
+        out.append((a, b_, n))
+    return out
+
+
+def zone_method_test(ctxs: list[DayCtx], minutes: int = 15, lookback: int = 20, width_pct: float = 0.017,
+                     min_count: int = 4, k: int = 2, horizon: int = 3) -> dict[str, list[dict]]:
+    """「密集轉折區」畫法的檢定（不偷看）：每天開盤前，用前 lookback 天的 minutes 分 K 找轉折點，
+    寬度＝前一天收盤×width_pct 的區間裡有 min_count 個以上轉折＝密集區；只有 0～1 個轉折的區間＝對照組。
+    記錄當天第一次碰到每個區間之後（最多看 horizon 天）擋住還是穿過。"""
+    days = [resample_day(c.bars, minutes) for c in ctxs]
+    out: dict[str, list[dict]] = {"密集": [], "對照": []}
+    for d in range(lookback, len(days)):
+        past = [b for x in days[d - lookback:d] for b in x]
+        piv = [p for _, p, _ in series_pivots(past, k)]
+        if not piv:
+            continue
+        width = past[-1].close * width_pct
+        lo_b, hi_b = min(b.low for b in past), max(b.high for b in past)
+        dense = pick_zones(piv, width, lo_b, hi_b, lambda n: n >= min_count)
+        ctrl = pick_zones(piv, width, lo_b, hi_b, lambda n: n <= 1, taken=[(a, b) for a, b, _ in dense])
+        fwd = [past[-1]] + [b for x in days[d:d + horizon] for b in x]
+        n_today = len(days[d])
+        for kind, zones in (("密集", dense), ("對照", ctrl)):
+            for a, b_, n in zones:
+                vs = [v for v in zone_visits(fwd, a, b_) if v["i"] <= n_today]
+                if vs:
+                    v = dict(vs[0], day=ctxs[d].day, lo=a, hi=b_, count=n)
+                    out[kind].append(v)
+    return out
+
+
+RALLY_SIGNALS: dict[str, tuple[SignalFn, dict]] = {
+    "R0 碰到門檻就空（不設停損，對照）": (sig_rally_touch, {}),
+    "R1 跌破均價線": (sig_rally_vwap, {}),
+    "R2 高點後15分沒創高、跌破這段低點": (sig_rally_neck, {}),
+    "R3 高點後30分沒創高、離高點1%": (sig_rally_stall, {}),
+    "R4 創高爆量長上影": (sig_rally_climax, {}),
+    "R5 漲幅回吐三分之一": (sig_rally_giveback, {}),
+}
+
+
 # ---------------------------------------------------------------- 日內統計
 
 def day_stats(ctxs: list[DayCtx]) -> list[dict]:
@@ -543,23 +900,36 @@ def day_stats(ctxs: list[DayCtx]) -> list[dict]:
 # ---------------------------------------------------------------- 組裝
 
 def build_ctxs(bars: list[Bar], daily: list[Bar] | None = None, index: list[Bar] | None = None,
-               skip_locked: bool = True, min_last: int = CONT_END - 10, tz: int = TZ) -> list[DayCtx]:
+               skip_locked: bool = True, min_last: int = CONT_END - 10, tz: int = TZ,
+               index_daily: list[Bar] | None = None, prof_days: int = 20) -> list[DayCtx]:
     """把 K 棒分成每天一段，接上昨收／昨高／昨低（日 K）和同一天的加權。
-    跳過：一整天沒有振幅（一字漲跌停）、最後一根在 13:15 以前開始（盤中還沒收；1 分 K 偶爾缺幾分鐘不影響）。"""
+    跳過：一整天沒有振幅（一字漲跌停）、最後一根在 13:15 以前開始（盤中還沒收；1 分 K 偶爾缺幾分鐘不影響）。
+    vol_prof：前 prof_days 個完整交易日、同一時段的平均量（前面不到 5 天就不算）。"""
     days = sessions(bars, tz)
     dmap = {b.time(tz).date(): b for b in (daily or [])}
     dlist = sorted(dmap)
     imap = sessions(index, tz) if index else {}
+    idmap = {b.time(tz).date(): b for b in (index_daily or [])}
+    idlist = sorted(idmap)
     out = []
+    full: list[list[Bar]] = []      # 之前的完整交易日（算同時段均量）
     for d, v in days.items():
         if minute_of(v[-1], tz) < min_last:
             continue
+        prof = None
+        if len(full) >= 5:
+            past = full[-prof_days:]
+            mins = sorted({minute_of(b, tz) for day in past for b in day})
+            vols = [{minute_of(b, tz): b.volume for b in day} for day in past]
+            prof = {m: st.mean(x.get(m, 0.0) for x in vols) for m in mins}
+        full.append(v)
         if skip_locked and max(b.high for b in v) == min(b.low for b in v):
             continue
         prev = [x for x in dlist if x < d]
         p = dmap[prev[-1]] if prev else None
+        iprev = [x for x in idlist if x < d]
         out.append(DayCtx(d, v, p.close if p else None, p.high if p else None, p.low if p else None, imap.get(d),
-                          [dmap[x] for x in prev[-60:]]))
+                          [dmap[x] for x in prev[-60:]], idmap[iprev[-1]].close if iprev else None, prof))
     return out
 
 
@@ -575,6 +945,7 @@ TREND_FILTERS: dict[str, Callable[[DayCtx], bool | None]] = {
     "F3 5日均<20日均": lambda c: None if _ma(c.hist, 20) is None else _ma(c.hist, 5) < _ma(c.hist, 20),
     "F4 昨天收黑": lambda c: None if not c.hist else c.hist[-1].close < c.hist[-1].open,
     "F5 昨收<前天收": lambda c: None if not c.hist or len(c.hist) < 2 else c.hist[-1].close < c.hist[-2].close,
+    "F6 昨天漲1%以上": lambda c: None if not c.hist or len(c.hist) < 2 else c.hist[-1].close >= c.hist[-2].close * 1.01,
 }
 
 
@@ -729,8 +1100,135 @@ def _short(args: argparse.Namespace) -> None:
                       _fmt(summarize(tr, costs[0])), "｜3折", f"{summarize(tr, costs[1]).get('avg_net_pct', 0):+.3%}")
 
 
+def cluster_mean_t(xs_by_date: dict) -> tuple[float, float, int, int]:
+    """每筆平均和「依日期分群」的 t 值（同一天很多檔一起急拉，彼此不獨立）。回傳（平均, t, 筆數, 天數）。"""
+    allx = [x for v in xs_by_date.values() for x in v]
+    n, g = len(allx), len(xs_by_date)
+    if n < 2 or g < 2:
+        return (st.mean(allx) if allx else float("nan")), 0.0, n, g
+    mu = st.mean(allx)
+    var = sum(sum(x - mu for x in v) ** 2 for v in xs_by_date.values()) / n ** 2 * g / (g - 1)
+    return mu, (mu / math.sqrt(var) if var > 0 else 0.0), n, g
+
+
+def _net_by_date(trades: list[Trade], costs: Costs) -> dict:
+    d: dict = {}
+    for t in trades:
+        d.setdefault(t.day, []).append(costs.short_net(t.entry, t.exit) / t.entry)
+    return d
+
+
+def _pool_ctxs(args: argparse.Namespace, min_last: int = CONT_END - 10) -> dict[str, list[DayCtx]]:
+    """rally / zone：單一檔（path＋--daily）或整個資料夾（--pool：<代號>_5m_60d.json 配 <代號>_1d_1y.json）。
+    zone 用 min_last=0：盤中還沒收的今天也算進去。"""
+    index = load(args.index) if args.index else None
+    idaily = load(args.index_daily) if args.index_daily else None
+    out: dict[str, list[DayCtx]] = {}
+    if args.path:
+        bars: dict[int, Bar] = {}
+        for p in args.path:
+            for b in load(p):
+                bars.setdefault(b.ts, b)
+        name = os.path.basename(args.path[0]).split("_")[0]
+        out[name] = build_ctxs([bars[k] for k in sorted(bars)], load(args.daily) if args.daily else None, index,
+                               min_last=min_last, index_daily=idaily)
+    if args.pool:
+        for f in sorted(os.listdir(args.pool)):
+            if f.endswith("_5m_60d.json"):
+                sym = f[:-len("_5m_60d.json")]
+                dpath = os.path.join(args.pool, f"{sym}_1d_1y.json")
+                if os.path.exists(dpath) and sym not in out:
+                    out[sym] = build_ctxs(load(os.path.join(args.pool, f)), load(dpath), index, min_last=min_last,
+                                          index_daily=idaily)
+    return out
+
+
+def _rally(args: argparse.Namespace) -> None:
+    pool = _pool_ctxs(args)
+    costs = [Costs(), Costs(discount=0.3)]
+    rows = []
+    for sym, cs in pool.items():
+        for r in rally_events(cs, args.thr, args.by_min):
+            r["sym"] = sym
+            rows.append(r)
+    if not rows:
+        print("沒有事件")
+        return
+    print(f"{len(pool)} 檔、{len(rows)} 個事件（{args.by_min // 60 + 9}:{args.by_min % 60:02d} 以前碰到昨收 +{args.thr:.0%}），"
+          f"{len({r['day'] for r in rows})} 個交易日")
+    if len(pool) == 1:
+        print(" 日期        跳空   觸發  均價距  昨漲跌 5日均<20日 | 最高時間  最高   收盤  回吐 反轉 觸發後空到收盤")
+        for r in rows:
+            print(f" {r['day']} {r['gap']:+6.2%} {r['t_trig']:4d}分 {r['vwap_dist']:+6.2%} {r['prev_ret'] or 0:+6.2%}"
+                  f" {'是' if r['f3'] else '否':>4}     | {r['t_high']:4d}分 {r['max_up']:+6.2%} {r['close_ret']:+6.2%}"
+                  f" {r['giveback']:4.0%} {'是' if r['rev'] else '－':>2} {r['drift'] or 0:+7.2%}")
+
+    def grp(label: str, rr: list[dict]) -> None:
+        if not rr:
+            print(f"  {label}：0")
+            return
+        d: dict = {}
+        for r in rr:
+            if r["drift"] is not None:
+                d.setdefault(r["day"], []).append(r["drift"] - (2 * 0.001425 + 0.0015))
+        mu, t, n, g = cluster_mean_t(d)
+        print(f"  {label}：{len(rr)} 個，高點在前半 {sum(r['early_high'] for r in rr) / len(rr):.0%}，"
+              f"反轉 {sum(r['rev'] for r in rr) / len(rr):.0%}；碰到就空抱到收盤 淨 {mu:+.2%}/筆（不打折，分群 t {t:+.2f}）")
+    early_up = lambda r: (r["prev_ret"] or 0) >= 0.01 and r["t_trig"] < 30
+    grp("全部", rows)
+    grp("昨天漲 1% 以上、09:30 前觸發", [r for r in rows if early_up(r)])
+    grp("其他", [r for r in rows if not early_up(r)])
+    grp("09:30 以後才觸發", [r for r in rows if r["t_trig"] >= 30])
+    for name, (fn, kw) in RALLY_SIGNALS.items():
+        tr = [t for cs in pool.values() for t in run_signal(cs, fn, name, thr=args.thr, by_min=args.by_min, **kw)]
+        if not tr:
+            print(" ", name, "0 筆")
+            continue
+        a = cluster_mean_t(_net_by_date(tr, costs[0]))
+        b = cluster_mean_t(_net_by_date(tr, costs[1]))
+        stop = sum(t.reason == "stop" for t in tr) / len(tr)
+        print(f"  {name}：{len(tr)} 筆，被停損 {stop:.0%}，淨 {a[0]:+.2%}/筆（分群 t {a[1]:+.2f}）｜3折 {b[0]:+.2%}（t {b[1]:+.2f}）")
+    if args.csv:
+        keys = list(rows[0])
+        with open(args.csv, "w", encoding="utf-8") as f:
+            f.write(",".join(keys) + "\n")
+            for r in rows:
+                f.write(",".join("" if r[k] is None else (f"{r[k]:.6g}" if isinstance(r[k], float) else str(r[k]))
+                                 for k in keys) + "\n")
+        print("事件表寫到", args.csv)
+
+
+def _zone(args: argparse.Namespace) -> None:
+    pool = _pool_ctxs(args, min_last=0)
+    if args.lo and args.hi:
+        for sym, cs in pool.items():
+            bars = [b for c in cs for b in resample_day(c.bars, args.tf)]
+            vs = zone_visits(bars, args.lo, args.hi)
+            print(f"{sym}：{args.tf} 分 K 碰 {args.lo:g}～{args.hi:g} 的每一次")
+            for v in vs:
+                print(f"  {bars[v['i']].time(TZ):%m/%d %H:%M} 測{v['side']} → {v['outcome']}"
+                      f"（{bars[v['j']].time(TZ):%m/%d %H:%M}；收在區間內 {v['closes_in']} 根）")
+            h, n, r = zone_hold_rate(vs)
+            w = args.hi - args.lo
+            ctrl = [zone_hold_rate(zone_visits(bars, args.lo + k * w / 2, args.hi + k * w / 2)) for k in range(-20, 21) if k]
+            ctrl = [x for x in ctrl if x[1] >= 3]
+            print(f"  擋住 {h}/{n}（{r:.0%}）；平移半個寬度的 {len(ctrl)} 個區間（至少 3 次有結果）："
+                  f"中位 {st.median(x[2] for x in ctrl):.0%}，比它高的 {sum(x[2] > r for x in ctrl)} 個" if ctrl else "")
+    if args.method:
+        agg: dict[str, list[dict]] = {"密集": [], "對照": []}
+        for cs in pool.values():
+            for k, v in zone_method_test(cs, args.tf).items():
+                agg[k] += v
+        for side in ("壓力", "支撐", None):
+            parts = []
+            for k in agg:
+                h, n, r = zone_hold_rate([v for v in agg[k] if side is None or v["side"] == side])
+                parts.append(f"{k} {h}/{n}＝{r:.1%}")
+            print(f"  {'全部' if side is None else side}：" + "；".join(parts))
+
+
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description="日內統計、做空訊號回測、等差格線檢定")
+    ap = argparse.ArgumentParser(description="日內統計、做空訊號回測、等差格線檢定、急拉反轉、區間（頸線）檢定")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, func in (("stats", _stats), ("grid", _grid), ("short", _short), ("scan", _scan)):
         p = sub.add_parser(name)
@@ -749,6 +1247,21 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--k", type=int, default=3, help="轉折點：左右各 k 根")
         p.add_argument("--min-step", type=int, default=6)
         p.add_argument("--max-step", type=int, default=30)
+        p.set_defaults(func=func)
+    for name, func in (("rally", _rally), ("zone", _zone)):
+        p = sub.add_parser(name)
+        p.add_argument("path", nargs="*", help="單一檔的 5 分 K（或 1 分 K 好幾個檔）")
+        p.add_argument("--daily", default=None, help="單一檔的日 K")
+        p.add_argument("--pool", default=None, help="資料夾：<代號>_5m_60d.json 配 <代號>_1d_1y.json，全部一起算")
+        p.add_argument("--index", default=None, help="加權的日內 K")
+        p.add_argument("--index-daily", default=None, help="加權日 K（算加權漲跌用）")
+        p.add_argument("--thr", type=float, default=0.03, help="rally：前半盤碰到昨收 +thr")
+        p.add_argument("--by-min", type=int, default=HALF, help="rally：開盤後幾分鐘以前（預設 135＝11:15）")
+        p.add_argument("--csv", default=None, help="rally：事件表輸出")
+        p.add_argument("--lo", type=float, default=0.0, help="zone：區間下緣")
+        p.add_argument("--hi", type=float, default=0.0, help="zone：區間上緣")
+        p.add_argument("--tf", type=int, default=15, help="zone：用幾分 K")
+        p.add_argument("--method", action="store_true", help="zone：檢定「密集轉折區」畫法（對照：沒有轉折的區間）")
         p.set_defaults(func=func)
     args = ap.parse_args(argv)
     args.func(args)

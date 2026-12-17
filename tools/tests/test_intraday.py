@@ -172,3 +172,163 @@ class TestBuild(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------- 急拉事件、反轉訊號、區間檢定
+
+from intraday import (cluster_mean_t, index_seen, pick_zones, rally_events, rally_features,  # noqa: E402
+                      rally_outcome, rally_trigger, resample_day, sig_rally_climax, sig_rally_giveback,
+                      sig_rally_neck, sig_rally_stall, sig_rally_touch, sig_rally_vwap, zone_hold_rate,
+                      zone_visits)
+
+
+def ctx_of(prices, prev_close=100.0, vol=100.0, **kw):
+    return DayCtx(dt.date(2026, 12, 1), day_of(prices, vol=vol), prev_close=prev_close, prev_high=101.0, **kw)
+
+
+# 昨收 100：09:00 開 101、09:10 碰到 103.5（+3%）、09:15 最高 104、之後回落
+RALLY = [(101, 101.5, 100.5, 101), (101, 102, 100.8, 101.8), (101.8, 103.5, 101.5, 103), (103, 104, 102.8, 103.2),
+         (103.2, 103.5, 102.5, 102.6), (102.6, 103, 102.2, 102.4), (102.4, 102.6, 101.6, 101.8),
+         (101.8, 102, 101, 101.2), (101.2, 101.5, 100.5, 100.8), (100.8, 101, 100.2, 100.5)]
+
+
+class TestRally(unittest.TestCase):
+    def test_trigger(self):
+        c = ctx_of(RALLY)
+        self.assertEqual(rally_trigger(c, 0.03), 2)
+        self.assertIsNone(rally_trigger(c, 0.05))
+        self.assertIsNone(rally_trigger(c, 0.03, by_min=10))     # 09:10 那根不在 by_min 以前
+        self.assertIsNone(rally_trigger(DayCtx(c.day, c.bars), 0.03))  # 沒有昨收
+
+    def test_outcome_and_features(self):
+        c = ctx_of(RALLY)
+        o = rally_outcome(c, 2)
+        self.assertEqual(o["t_high"], 15)
+        self.assertAlmostEqual(o["max_up"], 0.04)
+        self.assertAlmostEqual(o["giveback"], (104 - 100.5) / 4)
+        self.assertTrue(o["early_high"] and o["rev"])
+        self.assertAlmostEqual(o["drift"], (103 - 100.5) / 103)  # 下一根開盤 103 空、收盤 100.5
+        f = rally_features(c, 2)
+        self.assertAlmostEqual(f["gap"], 0.01)
+        self.assertEqual(f["t_trig"], 10)
+        self.assertAlmostEqual(f["run"], (103.5 - 101) / 100)
+        self.assertIsNone(f["rvol"])           # 沒有同時段均量
+        self.assertIsNone(f["f3"])             # 沒有日 K
+        self.assertEqual(len(rally_events([c])), 1)
+
+    def test_rvol_skips_first_bar_and_uses_profile(self):
+        prof = {m: 100.0 for m in range(0, 50, 5)}
+        c = ctx_of(RALLY, vol=200.0, vol_prof=prof)
+        self.assertAlmostEqual(rally_features(c, 2)["rvol"], 2.0)   # 09:05、09:10 兩根各 200 ÷ 平常 100
+
+    def test_index_seen_no_lookahead(self):
+        c = ctx_of(RALLY, index_bars=day_of([(1, 1, 1, 1)] * 4, every=15))
+        self.assertEqual(len(index_seen(c, 2)), 1)   # 個股 09:10 那根 09:15 收；加權 09:00～09:15 那根剛好收完
+        self.assertEqual(len(index_seen(c, 1)), 0)
+
+    def test_touch_short_and_stop(self):
+        c = ctx_of(RALLY)
+        s = sig_rally_touch(c)
+        self.assertEqual((s.i_sig, s.stop), (2, float("inf")))
+        self.assertEqual(sig_rally_touch(c, stop_pct=0.02).stop, ceil_tick(103 * 1.02))
+        tr = run_signal([c], sig_rally_touch, "R0")
+        self.assertEqual((tr[0].entry, tr[0].exit, tr[0].reason), (103, 100.5, "time"))
+
+    def test_vwap_signal(self):
+        s = sig_rally_vwap(ctx_of(RALLY))
+        vw = vwap(ctx_of(RALLY).bars)
+        self.assertEqual(s.i_sig, next(j for j in range(2, 10) if RALLY[j][3] < vw[j]))
+        self.assertEqual(s.stop, ceil_tick(104 + tick(104) * 0.5))
+
+    def test_neck_signal_waits_then_breaks(self):
+        s = sig_rally_neck(ctx_of(RALLY), wait=15)
+        # 最高 09:15（104）；09:30 那根滿 15 分鐘 → 頸線＝09:15～09:30 最低 101.6；09:35 收 101.2 跌破
+        self.assertEqual(s.i_sig, 7)
+        self.assertIn("101.6", s.note)
+
+    def test_neck_resets_on_new_high(self):
+        # 09:30 創新高 104.5 → 重新計時；09:45 滿 15 分鐘，頸線＝09:30～09:45 最低 100.5；09:55 收 100 跌破
+        p = RALLY[:6] + [(102.4, 104.5, 102, 102.2)] + RALLY[6:] + [(100.5, 100.6, 99.8, 100.0)]
+        s = sig_rally_neck(ctx_of(p), wait=15)
+        self.assertEqual(s.i_sig, 11)
+        self.assertIn("100.5", s.note)
+        self.assertEqual(s.stop, ceil_tick(104.5 + tick(104.5) * 0.5))
+
+    def test_stall_and_giveback(self):
+        s = sig_rally_stall(ctx_of(RALLY), wait=30, off=0.01)
+        self.assertEqual(s.i_sig, 9)              # 09:45：最高後 30 分、收 100.5 ≤ 104×0.99
+        g = sig_rally_giveback(ctx_of(RALLY), frac=1 / 3)
+        self.assertEqual(g.i_sig, 4)              # 104 − 4/3 = 102.67；09:20 收 102.6 第一次 ≤
+        self.assertTrue(all(RALLY[j][3] > 104 - 4 / 3 for j in range(2, 4)))
+
+    def test_climax_needs_profile_and_wick(self):
+        p = [(101, 101.5, 100.5, 101), (101, 102, 100.8, 101.8), (101.8, 105, 101.5, 102)] + RALLY[4:]
+        d = day_of(p)
+        d[2] = Bar(d[2].ts, 101.8, 105, 101.5, 102, 1000.0)
+        prof = {m: 100.0 for m in range(0, 50, 5)}
+        c = DayCtx(dt.date(2026, 12, 1), d, prev_close=100.0, vol_prof=prof)
+        self.assertEqual(sig_rally_climax(c).i_sig, 2)
+        self.assertEqual(sig_rally_climax(c).stop, 105.5)   # 100～500 元 tick 0.5
+        self.assertIsNone(sig_rally_climax(DayCtx(c.day, d, prev_close=100.0)))
+
+
+class TestBuildExtras(unittest.TestCase):
+    def test_vol_profile_and_index_prev_close(self):
+        bars, daily, idaily = [], [], []
+        for d in range(1, 9):
+            day = day_of([(10, 10, 10, 10)] * 3 + [(10, 11, 9, 10)] * 51, d=d, vol=float(d))
+            bars += day
+            daily.append(Bar(day[0].ts, 10, 11, 9, 10, 1))
+            idaily.append(Bar(day[0].ts, 1, 1, 1, 1000 + d, 1))
+        cs = build_ctxs(bars, daily, None, index_daily=idaily)
+        self.assertIsNone(cs[4].vol_prof)                 # 前面只有 4 天
+        self.assertAlmostEqual(cs[5].vol_prof[0], st_mean([1, 2, 3, 4, 5]))
+        self.assertEqual(cs[5].index_prev_close, 1005)
+
+    def test_f6_filter(self):
+        hist = [Bar(0, 1, 1, 1, 100), Bar(0, 1, 1, 1, 101)]
+        c = DayCtx(dt.date(2026, 12, 1), day_of([(1, 1, 1, 1)]), hist=hist)
+        self.assertEqual(len(filter_days([c], "F6 昨天漲1%以上")), 1)
+        c.hist = [Bar(0, 1, 1, 1, 100), Bar(0, 1, 1, 1, 100.5)]
+        self.assertEqual(len(filter_days([c], "F6 昨天漲1%以上")), 0)
+
+
+def st_mean(xs):
+    return sum(xs) / len(xs)
+
+
+class TestZone(unittest.TestCase):
+    def test_resample(self):
+        d = day_of([(1, 2, 0.5, 1.5), (1.5, 3, 1, 2), (2, 2.5, 1.8, 2.2), (2.2, 2.4, 2, 2.1)])
+        r = resample_day(d, 15)
+        self.assertEqual(len(r), 2)
+        self.assertEqual((r[0].open, r[0].high, r[0].low, r[0].close, r[0].volume), (1, 3, 0.5, 2.2, 300))
+        self.assertEqual(minute_of(r[1]), 15)
+
+    def test_visits_hold_break_and_polarity(self):
+        # 區間 694～706（寬 12）：從下面碰到 699 → 跌到 682 擋住；再上來收 708 穿過；回測 704 → 漲到 718 擋住
+        p = [(680, 685, 679, 684), (684, 699, 683, 690), (690, 691, 682, 683), (683, 700, 683, 700),
+             (700, 709, 699, 708), (708, 710, 703, 705), (705, 712, 704, 711), (711, 719, 710, 718)]
+        vs = zone_visits(day_of(p), 694, 706)
+        self.assertEqual([(v["side"], v["outcome"]) for v in vs], [("壓力", "擋住"), ("壓力", "穿過"), ("支撐", "擋住")])
+        self.assertEqual(zone_hold_rate(vs)[:2], (2, 3))
+
+    def test_arrival_bar_extreme_not_counted(self):
+        # 碰進區間那根的最低 680 發生在碰到之前，不能算擋住
+        p = [(684, 686, 683, 685), (685, 699, 680, 697), (697, 698, 690, 691)]
+        vs = zone_visits(day_of(p), 694, 706)
+        self.assertEqual(vs[0]["outcome"], "none")
+
+    def test_pick_zones(self):
+        prices = [100, 100.5, 101, 101.2, 110, 120]
+        z = pick_zones(prices, 2, 99, 121, lambda n: n >= 3)
+        self.assertEqual(len(z), 1)
+        self.assertEqual(z[0][2], 4)
+        ctrl = pick_zones(prices, 2, 99, 121, lambda n: n <= 1, taken=[(a, b) for a, b, _ in z])
+        self.assertTrue(all(not (a < z[0][1] and b > z[0][0]) for a, b, _ in ctrl))
+
+    def test_cluster_t(self):
+        mu, t, n, g = cluster_mean_t({1: [0.01, 0.02], 2: [0.0], 3: [0.03]})
+        self.assertAlmostEqual(mu, 0.015)
+        self.assertEqual((n, g), (4, 3))
+        self.assertGreater(t, 0)
