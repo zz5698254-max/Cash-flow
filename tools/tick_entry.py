@@ -96,6 +96,68 @@ def entries(m1: list[Bar], t0: int, lo: float, sig_close: float, stop: float,
     return out
 
 
+def second_push(m1: list[Bar], t0: int, lo: float, cap: float, stop: float, wait: int = 15) -> Fill:
+    """使用者說的「二攻不過」：訊號後 wait 分鐘內，價格反彈回區間（某根 1 分 K 最高 ≥ 下緣 lo，＝第二次攻），
+    但這段反彈的最高一直 < cap（cap＝區間上緣，或一攻的最高點），之後一根 1 分 K 收盤跌破反彈最高那根的低點
+    → 下一分鐘開盤空。反彈碰到 cap 以上 → 這次不做（已經過了，不算「不過」）；碰到停損 → 作廢。
+    停損不變（和原本一樣）。"""
+    end = min(t0 + wait, len(m1))
+    push = None
+    for j in range(t0, end):
+        b = m1[j]
+        if b.high >= stop:
+            return Fill("P", None, None, "void")
+        if b.high >= cap:
+            return Fill("P", None, None, "over")
+        if b.high >= lo and (push is None or b.high >= m1[push].high):
+            push = j
+            continue
+        if push is not None and b.close < m1[push].low and j + 1 < len(m1):
+            return Fill("P", m1[j + 1].open, j + 1)
+    return Fill("P", None, None, "miss")
+
+
+def study_cases(cases_json: str, m1_dir: str, wait: int = 15) -> list[tuple]:
+    """用 case_book 產生的案例（每天照標籤挑的現行打法）逐筆換進場：
+    B0＝訊號 5 分 K 收完下一分鐘開盤（原本）；P1＝二攻回到區間、沒過一攻高點；P2＝二攻回到區間、沒過區間上緣；
+    T＝舊的二攻反轉（反彈到訊號收盤和下緣中間就算）。停損、出場都不變。
+    回傳 (代號, 日期, 方式, 進場, 出場, 淨報酬, 原因)。"""
+    import json
+    d = json.load(open(cases_json, encoding="utf-8"))
+    rows = []
+    cache: dict = {}
+    for c in d["cases"]:
+        if c["kind"] != "main":
+            continue
+        ysym = next((os.path.basename(p).split("_")[0] for p in glob.glob(os.path.join(m1_dir, f"{c['sym']}.*_1m_*.json"))), None)
+        if ysym is None:
+            continue
+        if ysym not in cache:
+            cache[ysym] = day_m1(sorted(glob.glob(os.path.join(m1_dir, f"{ysym}_1m_*.json"))))
+        day = dt.date.fromisoformat(c["day"])
+        m1 = cache[ysym].get(day)
+        if not m1:
+            continue
+        hh, mm = map(int, c["bars"][c["i_e"]][0].split(":"))
+        t0 = next((k for k, b in enumerate(m1) if (b.time(TZ).hour, b.time(TZ).minute) >= (hh, mm)), None)
+        if t0 is None:
+            continue
+        lo, hi = c["zone"]
+        h1 = max(b[2] for b in c["bars"][c["i_arr"]:c["i_sig"] + 1])
+        sig_close = c["bars"][c["i_sig"]][4]
+        fs = {"B0": Fill("B0", m1[t0].open, t0),
+              "P1": second_push(m1, t0, lo, h1, c["stop"], wait),
+              "P2": second_push(m1, t0, lo, hi, c["stop"], wait),
+              "T": entries(m1, t0, lo, sig_close, c["stop"], wait)["T"]}
+        for how, f in fs.items():
+            if f.entry is None:
+                rows.append((ysym, day, how, None, None, None, f.why))
+                continue
+            ex, why = exit_1m(m1, f.i, f.entry, c["stop"], True)
+            rows.append((ysym, day, how, f.entry, ex, Z.net_ret(f.entry, ex, -1), why))
+    return rows
+
+
 def day_m1(paths: list[str]) -> dict[dt.date, list[Bar]]:
     m: dict[int, Bar] = {}
     for p in paths:

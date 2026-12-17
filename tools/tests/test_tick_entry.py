@@ -54,3 +54,21 @@ class TestEntries(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class TestSecondPush(unittest.TestCase):
+    # 區間 100～102，一攻高 101.5，停損 102.5；訊號後第 0 根開始看
+    def test_fail_below_cap(self):
+        m = bars([(99, 99.2, 98.5, 98.8), (98.8, 100.4, 99.8, 100.2), (100.2, 100.3, 99.5, 99.6), (99.6, 99.7, 99, 99.1)])
+        f = T.second_push(m, 0, 100, 101.5, 102.5)
+        self.assertEqual((f.entry, f.i), (99.6, 3))      # 第 1 根反彈回區間（二攻），第 2 根收破它的低點 99.8 → 第 3 根開盤空
+
+    def test_over_miss_void(self):
+        over = bars([(99, 99.2, 98.5, 98.8), (98.8, 101.6, 99.8, 101), (101, 101.1, 99, 99.2), (99.2, 99.3, 99, 99)])
+        self.assertEqual(T.second_push(over, 0, 100, 101.5, 102.5).why, "over")   # 二攻過了一攻高 101.5
+        self.assertEqual(T.second_push(over, 0, 100, 102, 102.5).i, 3)                   # cap 換成上緣 102 → 沒過，會進場
+        miss = bars([(99, 99.2, 98.5, 98.8), (98.8, 99.5, 98, 98.2), (98.2, 98.3, 97, 97.1)])
+        self.assertEqual(T.second_push(miss, 0, 100, 101.5, 102.5).why, "miss")   # 直接跌，沒有二攻
+        void = bars([(99, 102.6, 98.5, 102)])
+        self.assertEqual(T.second_push(void, 0, 100, 103, 102.5).why, "void")
