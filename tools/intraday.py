@@ -846,7 +846,28 @@ def zone_method_test(ctxs: list[DayCtx], minutes: int = 15, lookback: int = 20, 
     寬度＝前一天收盤×width_pct 的區間裡有 min_count 個以上轉折＝密集區；只有 0～1 個轉折的區間＝對照組。
     記錄當天第一次碰到每個區間之後（最多看 horizon 天）擋住還是穿過。"""
     days = [resample_day(c.bars, minutes) for c in ctxs]
+    zmap = daily_zones(ctxs, minutes, lookback, width_pct, min_count, k)
     out: dict[str, list[dict]] = {"密集": [], "對照": []}
+    for d in range(lookback, len(days)):
+        if ctxs[d].day not in zmap:
+            continue
+        fwd = [days[d - 1][-1]] + [b for x in days[d:d + horizon] for b in x]
+        n_today = len(days[d])
+        for kind, zones in zmap[ctxs[d].day].items():
+            for a, b_, n in zones:
+                vs = [v for v in zone_visits(fwd, a, b_) if v["i"] <= n_today]
+                if vs:
+                    v = dict(vs[0], day=ctxs[d].day, lo=a, hi=b_, count=n)
+                    out[kind].append(v)
+    return out
+
+
+def daily_zones(ctxs: list[DayCtx], minutes: int = 15, lookback: int = 20, width_pct: float = 0.017,
+                min_count: int = 4, k: int = 2) -> dict[dt.date, dict[str, list[tuple[float, float, int]]]]:
+    """每天開盤前（只用前 lookback 天）自動畫的區間：{日期: {"密集": [...], "對照": [...]}}。
+    密集＝寬度（前一天收盤×width_pct）裡有 min_count 個以上 minutes 分 K 轉折點；對照＝0～1 個、不和密集區重疊。"""
+    days = [resample_day(c.bars, minutes) for c in ctxs]
+    out: dict = {}
     for d in range(lookback, len(days)):
         past = [b for x in days[d - lookback:d] for b in x]
         piv = [p for _, p, _ in series_pivots(past, k)]
@@ -856,15 +877,52 @@ def zone_method_test(ctxs: list[DayCtx], minutes: int = 15, lookback: int = 20, 
         lo_b, hi_b = min(b.low for b in past), max(b.high for b in past)
         dense = pick_zones(piv, width, lo_b, hi_b, lambda n: n >= min_count)
         ctrl = pick_zones(piv, width, lo_b, hi_b, lambda n: n <= 1, taken=[(a, b) for a, b, _ in dense])
-        fwd = [past[-1]] + [b for x in days[d:d + horizon] for b in x]
-        n_today = len(days[d])
-        for kind, zones in (("密集", dense), ("對照", ctrl)):
-            for a, b_, n in zones:
-                vs = [v for v in zone_visits(fwd, a, b_) if v["i"] <= n_today]
-                if vs:
-                    v = dict(vs[0], day=ctxs[d].day, lo=a, hi=b_, count=n)
-                    out[kind].append(v)
+        out[ctxs[d].day] = {"密集": dense, "對照": ctrl}
     return out
+
+
+def sig_zone_reject(ctx: DayCtx, start_i: int = 0, zones: list | Callable[[DayCtx], list] = (),
+                    mode: str = "reject", stop_mode: str = "high", target_w: float | None = None,
+                    last_min: int = 210, fake_min: int = 60, stop_buf: float = 0.0) -> Signal | None:
+    """區間壓回放空（zones：[(下緣, 上緣[, …]), …]，或 callable(ctx) 回傳這個 list）。
+    從下面碰進區間＝前一根收盤（第一根用昨收）在下緣以下、這根最高 ≥ 下緣 → 這個區間「到了」。
+    mode="reject"：到了之後、還沒收在上緣以上，就收回下緣以下 → 空。收在上緣以上＝突破，這次不做。
+    mode="fake"：到了之後先收在上緣以上（突破），fake_min 分鐘內又收回下緣以下（假突破）→ 空。
+    stop_mode="high"：停損＝到了以來的最高＋1 tick；"zone"：再至少放到上緣＋1 tick。
+    stop_buf：停損再往上加 stop_buf×區間寬（只用在 stop_mode="zone"）。
+    target_w：停利＝下緣−target_w×區間寬（None＝13:20 收盤出場）。訊號要在 last_min 以前。"""
+    zs = zones(ctx) if callable(zones) else zones
+    if not zs:
+        return None
+    d = ctx.bars
+    state: dict[int, dict] = {}
+    for i, b in enumerate(d):
+        if minute_of(b) >= last_min:
+            return None
+        ref = d[i - 1].close if i else (ctx.prev_close if ctx.prev_close is not None else b.open)
+        for z, zone in enumerate(zs):
+            lo, hi = zone[0], zone[1]
+            stt = state.get(z)
+            if stt is None:
+                if ref < lo <= b.high:
+                    stt = state[z] = {"i": i, "high": b.high, "broke": None}
+                else:
+                    continue
+            stt["high"] = max(stt["high"], b.high)
+            if b.close > hi and stt["broke"] is None:
+                stt["broke"] = i
+                if mode == "reject":
+                    continue
+            if b.close < lo:
+                ok = (mode == "reject" and stt["broke"] is None) or \
+                     (mode == "fake" and stt["broke"] is not None and minute_of(b) - minute_of(d[stt["broke"]]) <= fake_min)
+                if ok and i >= start_i:
+                    ref_stop = stt["high"] if stop_mode == "high" else max(stt["high"], hi + stop_buf * (hi - lo))
+                    tgt = None if target_w is None else round(lo - target_w * (hi - lo), 6)
+                    return Signal(i, ceil_tick(ref_stop + tick(ref_stop) * 0.5), tgt,
+                                  f"區間{lo:g}～{hi:g}{'假突破' if mode == 'fake' else '壓回'}")
+                del state[z]       # 收回下緣以下：這次結束，要再從下面碰進來才重新算
+    return None
 
 
 RALLY_SIGNALS: dict[str, tuple[SignalFn, dict]] = {
@@ -1214,6 +1272,8 @@ def _zone(args: argparse.Namespace) -> None:
             ctrl = [x for x in ctrl if x[1] >= 3]
             print(f"  擋住 {h}/{n}（{r:.0%}）；平移半個寬度的 {len(ctrl)} 個區間（至少 3 次有結果）："
                   f"中位 {st.median(x[2] for x in ctrl):.0%}，比它高的 {sum(x[2] > r for x in ctrl)} 個" if ctrl else "")
+    if args.signal or args.zones:
+        _zone_signal(args, pool)
     if args.method:
         agg: dict[str, list[dict]] = {"密集": [], "對照": []}
         for cs in pool.values():
@@ -1225,6 +1285,68 @@ def _zone(args: argparse.Namespace) -> None:
                 h, n, r = zone_hold_rate([v for v in agg[k] if side is None or v["side"] == side])
                 parts.append(f"{k} {h}/{n}＝{r:.1%}")
             print(f"  {'全部' if side is None else side}：" + "；".join(parts))
+
+
+def _parse_zones(text: str) -> list[tuple[float, float]]:
+    """「680-686,694-706」→ [(680, 686), (694, 706)]。"""
+    out = []
+    for part in text.split(","):
+        lo, hi = part.split("-")
+        out.append((float(lo), float(hi)))
+    return out
+
+
+def _zone_signal(args: argparse.Namespace, pool: dict[str, list[DayCtx]]) -> None:
+    """區間壓回空單：從下面碰進區間、收不上上緣、收回下緣以下 → 下一根開盤空；停損區間上緣＋1 檔，抱到最後一根。
+    有 --zones：用手畫的區間，逐筆列出；沒有：用 daily_zones 自動畫（密集 vs 對照），並列「09:05 直接空」基準。"""
+    costs = [Costs(), Costs(discount=0.3)]
+    up = TREND_FILTERS["F6 昨天漲1%以上"]
+
+    def line(label: str, tr: list[Trade]) -> None:
+        if not tr:
+            print(f"  {label}：0 筆")
+            return
+        a = cluster_mean_t(_net_by_date(tr, costs[0]))
+        b = cluster_mean_t(_net_by_date(tr, costs[1]))
+        win = sum(costs[0].short_net(t.entry, t.exit) > 0 for t in tr) / len(tr)
+        stop = sum(t.reason == "stop" for t in tr) / len(tr)
+        print(f"  {label}：{len(tr)} 筆（{a[3]} 天），勝率 {win:.0%}，被停損 {stop:.0%}，"
+              f"淨 {a[0]:+.3%}/筆（分群 t {a[1]:+.1f}）｜3折 {b[0]:+.3%}（t {b[1]:+.1f}）")
+
+    if args.zones:
+        zones = _parse_zones(args.zones)
+        for sym, cs in pool.items():
+            tr = run_signal(cs, sig_zone_reject, "Z", zones=zones, stop_mode="zone")
+            print(f"{sym}：區間 {args.zones} 壓回空（停損區間上緣＋1 檔、抱到最後一根）")
+            for t in tr:
+                c = next(x for x in cs if x.day == t.day)
+                prev = c.hist[-1].close / c.hist[-2].close - 1 if c.hist and len(c.hist) >= 2 else 0.0
+                print(f"  {t.day} 昨{prev:+.1%} {t.note} 進 {t.t_entry} {t.entry:g} 停損 {t.stop:g}"
+                      f" → {t.reason} {t.t_exit} {t.exit:g}  {t.points:+.0f} 點")
+            line("全部", tr)
+            line("昨天漲 1% 以上", [t for t in tr if up(next(x for x in cs if x.day == t.day))])
+        return
+    groups = {f"{kind}區間｜{lab}": [] for kind in ("密集", "對照") for lab in ("全部", "昨天漲 1% 以上", "昨天沒漲 1%")}
+    base: dict = {}
+    for cs in pool.values():
+        zm = daily_zones(cs)
+        for kind in ("密集", "對照"):
+            tr = run_signal(cs, sig_zone_reject, "Z", zones=lambda c, zm=zm, kind=kind: zm.get(c.day, {}).get(kind, []),
+                            stop_mode="zone")
+            day_up = {c.day: bool(up(c)) for c in cs}
+            groups[f"{kind}區間｜全部"] += tr
+            groups[f"{kind}區間｜昨天漲 1% 以上"] += [t for t in tr if day_up[t.day]]
+            groups[f"{kind}區間｜昨天沒漲 1%"] += [t for t in tr if not day_up[t.day]]
+        for c in cs:                                   # 基準：同期、昨天漲 1% 以上的每一檔，09:05 開盤空到最後一根
+            if c.day in zm and up(c) and minute_of(c.bars[-1]) >= CONT_END - 10:
+                b0 = next((b for b in c.bars if minute_of(b) >= 5), None)
+                if b0:
+                    base.setdefault(c.day, []).append(costs[0].short_net(b0.open, c.bars[-1].close) / b0.open)
+    for label, tr in groups.items():
+        line(label, tr)
+    mu, t, n, _ = cluster_mean_t(base)
+    print(f"  基準：同期、昨天漲 1% 以上的每一檔，09:05 開盤直接空、不設停損抱到最後一根：{n} 筆，"
+          f"淨 {mu:+.3%}/筆（分群 t {t:+.1f}）")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -1262,6 +1384,8 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--hi", type=float, default=0.0, help="zone：區間上緣")
         p.add_argument("--tf", type=int, default=15, help="zone：用幾分 K")
         p.add_argument("--method", action="store_true", help="zone：檢定「密集轉折區」畫法（對照：沒有轉折的區間）")
+        p.add_argument("--signal", action="store_true", help="zone：自動畫的密集區壓回空單回測（對照區間＋09:05 基準）")
+        p.add_argument("--zones", default=None, help="zone：手畫區間壓回空單逐筆，例如 680-686,694-706,716-725")
         p.set_defaults(func=func)
     args = ap.parse_args(argv)
     args.func(args)

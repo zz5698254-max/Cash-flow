@@ -332,3 +332,47 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(mu, 0.015)
         self.assertEqual((n, g), (4, 3))
         self.assertGreater(t, 0)
+
+
+from intraday import daily_zones, sig_zone_reject  # noqa: E402
+
+
+class TestZoneReject(unittest.TestCase):
+    # 區間 694～706：從下面碰進來、收回 694 以下 → 空
+    P = [(690, 692, 688, 691), (691, 699, 690, 697), (697, 700, 692, 693), (693, 694, 685, 686), (686, 688, 680, 682)]
+
+    def ctx(self, p, prev=689.0):
+        return DayCtx(dt.date(2026, 12, 1), day_of(p), prev_close=prev)
+
+    def test_reject_signal_and_stops(self):
+        s = sig_zone_reject(self.ctx(self.P), zones=[(694, 706)])
+        self.assertEqual(s.i_sig, 2)                        # 09:10 收 693 < 694
+        self.assertEqual(s.stop, 701)                       # 到了以來最高 700＋1
+        self.assertEqual(sig_zone_reject(self.ctx(self.P), zones=[(694, 706)], stop_mode="zone").stop, 707)
+        self.assertEqual(sig_zone_reject(self.ctx(self.P), zones=[(694, 706)], target_w=1.0).target, 682)
+        # 停損再往上加半個區間寬：706＋6＝712 → 713
+        self.assertEqual(sig_zone_reject(self.ctx(self.P), zones=[(694, 706)], stop_mode="zone", stop_buf=0.5).stop, 713)
+
+    def test_breakout_is_not_reject_but_fake(self):
+        p = [(690, 692, 688, 691), (691, 708, 690, 707), (707, 709, 700, 702), (702, 703, 690, 692)]
+        self.assertIsNone(sig_zone_reject(self.ctx(p), zones=[(694, 706)]))
+        f = sig_zone_reject(self.ctx(p), zones=[(694, 706)], mode="fake")
+        self.assertEqual(f.i_sig, 3)
+        self.assertEqual(f.stop, 710)
+
+    def test_must_come_from_below(self):
+        p = [(700, 701, 695, 696), (696, 697, 690, 691)]     # 開在區間裡（昨收 698 也在區間裡）
+        self.assertIsNone(sig_zone_reject(self.ctx(p, prev=698.0), zones=[(694, 706)]))
+        self.assertIsNotNone(sig_zone_reject(self.ctx(p, prev=690.0), zones=[(694, 706)]))  # 跳空進區間算從下面來
+
+    def test_parse_zones(self):
+        from intraday import _parse_zones
+        self.assertEqual(_parse_zones("680-686,694-706"), [(680.0, 686.0), (694.0, 706.0)])
+
+    def test_callable_zones_and_daily_zones(self):
+        self.assertIsNone(sig_zone_reject(self.ctx(self.P), zones=lambda c: []))
+        days = [DayCtx(dt.date(2026, 11, d), day_of([(100, 101, 99, 100), (100, 101.2, 99.5, 100.5)] * 27, d=d))
+                for d in range(1, 26)]
+        z = daily_zones(days, lookback=20)
+        self.assertEqual(sorted(z), [c.day for c in days[20:]])
+        self.assertTrue(z[days[20].day]["密集"])
