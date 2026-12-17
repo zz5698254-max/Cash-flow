@@ -334,7 +334,7 @@ class TestZone(unittest.TestCase):
         self.assertGreater(t, 0)
 
 
-from intraday import daily_zones, sig_zone_reject  # noqa: E402
+from intraday import daily_zones, sig_zone_mtop, sig_zone_reject  # noqa: E402
 
 
 class TestZoneReject(unittest.TestCase):
@@ -364,6 +364,26 @@ class TestZoneReject(unittest.TestCase):
         p = [(700, 701, 695, 696), (696, 697, 690, 691)]     # 開在區間裡（昨收 698 也在區間裡）
         self.assertIsNone(sig_zone_reject(self.ctx(p, prev=698.0), zones=[(694, 706)]))
         self.assertIsNotNone(sig_zone_reject(self.ctx(p, prev=690.0), zones=[(694, 706)]))  # 跳空進區間算從下面來
+
+    def test_nth_and_inside_filters(self):
+        p = self.P[:3] + [(693, 693, 685, 686), self.P[4], (682, 696, 681, 695), (695, 697, 690, 691)]
+        self.assertEqual(sig_zone_reject(self.ctx(p), zones=[(694, 706)]).i_sig, 2)
+        s2 = sig_zone_reject(self.ctx(p), zones=[(694, 706)], nth=2)
+        self.assertEqual((s2.i_sig, s2.stop), (6, 698))          # 第二次碰進來又收回 694 以下
+        self.assertIsNone(sig_zone_reject(self.ctx(self.P), zones=[(694, 706)], max_inside=0))  # 區間裡收了 1 根
+        self.assertIsNone(sig_zone_reject(self.ctx(self.P), zones=[(694, 706)], min_inside=2))
+
+    def test_mtop(self):
+        p = [(690, 692, 688, 691), (691, 702, 690, 700), (700, 701, 696, 697), (697, 698, 695, 696),
+             (696, 701, 696, 700), (700, 700, 693, 694)]
+        s = sig_zone_mtop(self.ctx(p), zones=[(694, 706)])
+        self.assertEqual((s.i_sig, s.stop), (5, 703))            # 頸線 695 跌破；停損兩衝最高 702＋1
+        self.assertEqual(sig_zone_mtop(self.ctx(p), zones=[(694, 706)], stop_mode="zone").stop, 707)
+        q = p[:4] + [(696, 703, 696, 700), (700, 700, 693, 694)]
+        self.assertIsNone(sig_zone_mtop(self.ctx(q), zones=[(694, 706)]))            # 第二衝過了 H1：重來
+        self.assertIsNotNone(sig_zone_mtop(self.ctx(q), zones=[(694, 706)], strict=False))
+        r = p[:5] + [(700, 708, 699, 707), (707, 707, 690, 691)]
+        self.assertIsNone(sig_zone_mtop(self.ctx(r), zones=[(694, 706)]))            # 收上上緣＝突破作廢
 
     def test_parse_zones(self):
         from intraday import _parse_zones

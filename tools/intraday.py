@@ -883,14 +883,69 @@ def daily_zones(ctxs: list[DayCtx], minutes: int = 15, lookback: int = 20, width
 
 def sig_zone_reject(ctx: DayCtx, start_i: int = 0, zones: list | Callable[[DayCtx], list] = (),
                     mode: str = "reject", stop_mode: str = "high", target_w: float | None = None,
-                    last_min: int = 210, fake_min: int = 60, stop_buf: float = 0.0) -> Signal | None:
+                    last_min: int = 210, fake_min: int = 60, stop_buf: float = 0.0,
+                    nth: int = 1, max_inside: int | None = None, min_inside: int = 0) -> Signal | None:
     """區間壓回放空（zones：[(下緣, 上緣[, …]), …]，或 callable(ctx) 回傳這個 list）。
     從下面碰進區間＝前一根收盤（第一根用昨收）在下緣以下、這根最高 ≥ 下緣 → 這個區間「到了」。
     mode="reject"：到了之後、還沒收在上緣以上，就收回下緣以下 → 空。收在上緣以上＝突破，這次不做。
     mode="fake"：到了之後先收在上緣以上（突破），fake_min 分鐘內又收回下緣以下（假突破）→ 空。
     stop_mode="high"：停損＝到了以來的最高＋1 tick；"zone"：再至少放到上緣＋1 tick。
     stop_buf：停損再往上加 stop_buf×區間寬（只用在 stop_mode="zone"）。
-    target_w：停利＝下緣−target_w×區間寬（None＝13:20 收盤出場）。訊號要在 last_min 以前。"""
+    target_w：停利＝下緣−target_w×區間寬（None＝13:20 收盤出場）。訊號要在 last_min 以前。
+    nth：同一個區間當天第 nth 次壓回才空（2＝「二衝不過」：第一次壓回之後又從下面碰進來、又收回下緣以下）。
+    max_inside／min_inside：這一次碰進來以後收在區間裡的 K 棒數要 ≤ max_inside、≥ min_inside 才做
+    （「盤整超過幾根就觀望」）；不符合的這一次照樣算進 nth 的次數。"""
+    zs = zones(ctx) if callable(zones) else zones
+    if not zs:
+        return None
+    d = ctx.bars
+    state: dict[int, dict] = {}
+    count: dict[int, int] = {}
+    for i, b in enumerate(d):
+        if minute_of(b) >= last_min:
+            return None
+        ref = d[i - 1].close if i else (ctx.prev_close if ctx.prev_close is not None else b.open)
+        for z, zone in enumerate(zs):
+            lo, hi = zone[0], zone[1]
+            stt = state.get(z)
+            if stt is None:
+                if ref < lo <= b.high:
+                    stt = state[z] = {"i": i, "high": b.high, "broke": None, "inside": 0}
+                else:
+                    continue
+            stt["high"] = max(stt["high"], b.high)
+            if lo <= b.close <= hi:
+                stt["inside"] += 1
+            if b.close > hi and stt["broke"] is None:
+                stt["broke"] = i
+                if mode == "reject":
+                    continue
+            if b.close < lo:
+                ok = (mode == "reject" and stt["broke"] is None) or \
+                     (mode == "fake" and stt["broke"] is not None and minute_of(b) - minute_of(d[stt["broke"]]) <= fake_min)
+                if ok and mode == "reject":
+                    count[z] = count.get(z, 0) + 1
+                    ok = count[z] == nth
+                if ok and (max_inside is not None and stt["inside"] > max_inside or stt["inside"] < min_inside):
+                    ok = False
+                if ok and i >= start_i:
+                    ref_stop = stt["high"] if stop_mode == "high" else max(stt["high"], hi + stop_buf * (hi - lo))
+                    tgt = None if target_w is None else round(lo - target_w * (hi - lo), 6)
+                    return Signal(i, ceil_tick(ref_stop + tick(ref_stop) * 0.5), tgt,
+                                  f"區間{lo:g}～{hi:g}{'假突破' if mode == 'fake' else '壓回'}")
+                del state[z]       # 收回下緣以下：這次結束，要再從下面碰進來才重新算
+    return None
+
+
+def sig_zone_mtop(ctx: DayCtx, start_i: int = 0, zones: list | Callable[[DayCtx], list] = (),
+                  pull_w: float = 0.3, near_w: float = 0.25, strict: bool = True, stop_mode: str = "high",
+                  last_min: int = 210, max_inside: int | None = None) -> Signal | None:
+    """區間裡的「二衝不過」（M 頭）放空。從下面碰進區間以後：
+    1. 第一衝：到了以來的最高＝H1。
+    2. 拉回：收盤 ≤ H1−pull_w×寬 → 記下拉回的最低（頸線）。
+    3. 第二衝：最高回到 H1−near_w×寬 以上。strict=True 時第二衝的最高不能超過 H1（超過就把它當新的第一衝重來）。
+    4. 第二衝之後收盤跌破頸線 → 下一根開盤空。停損＝兩衝最高＋1 tick（stop_mode="zone"：至少上緣＋1 tick）。
+    任何時候收在上緣以上＝突破，這一次作廢；收在下緣−1 個寬度以下也作廢。max_inside：收在區間裡的根數上限。"""
     zs = zones(ctx) if callable(zones) else zones
     if not zs:
         return None
@@ -902,26 +957,39 @@ def sig_zone_reject(ctx: DayCtx, start_i: int = 0, zones: list | Callable[[DayCt
         ref = d[i - 1].close if i else (ctx.prev_close if ctx.prev_close is not None else b.open)
         for z, zone in enumerate(zs):
             lo, hi = zone[0], zone[1]
+            w = hi - lo
             stt = state.get(z)
             if stt is None:
                 if ref < lo <= b.high:
-                    stt = state[z] = {"i": i, "high": b.high, "broke": None}
+                    stt = state[z] = {"ph": 0, "h1": b.high, "top": b.high, "neck": None, "inside": 0}
                 else:
                     continue
-            stt["high"] = max(stt["high"], b.high)
-            if b.close > hi and stt["broke"] is None:
-                stt["broke"] = i
-                if mode == "reject":
-                    continue
-            if b.close < lo:
-                ok = (mode == "reject" and stt["broke"] is None) or \
-                     (mode == "fake" and stt["broke"] is not None and minute_of(b) - minute_of(d[stt["broke"]]) <= fake_min)
-                if ok and i >= start_i:
-                    ref_stop = stt["high"] if stop_mode == "high" else max(stt["high"], hi + stop_buf * (hi - lo))
-                    tgt = None if target_w is None else round(lo - target_w * (hi - lo), 6)
-                    return Signal(i, ceil_tick(ref_stop + tick(ref_stop) * 0.5), tgt,
-                                  f"區間{lo:g}～{hi:g}{'假突破' if mode == 'fake' else '壓回'}")
-                del state[z]       # 收回下緣以下：這次結束，要再從下面碰進來才重新算
+            if b.close > hi or b.close < lo - w:
+                del state[z]
+                continue
+            if lo <= b.close <= hi:
+                stt["inside"] += 1
+            stt["top"] = max(stt["top"], b.high)
+            if stt["ph"] == 0:
+                stt["h1"] = max(stt["h1"], b.high)
+                if b.close <= stt["h1"] - pull_w * w:
+                    stt["ph"], stt["neck"] = 1, b.low
+            elif stt["ph"] == 1:
+                if strict and b.high > stt["h1"]:
+                    stt.update(ph=0, h1=b.high, neck=None)
+                elif b.high >= stt["h1"] - near_w * w:
+                    stt["ph"] = 2
+                else:
+                    stt["neck"] = min(stt["neck"], b.low)
+            elif stt["ph"] == 2:
+                if strict and b.high > stt["h1"]:
+                    stt.update(ph=0, h1=b.high, neck=None)
+                elif b.close < stt["neck"]:
+                    if i >= start_i and (max_inside is None or stt["inside"] <= max_inside):
+                        ref_stop = stt["top"] if stop_mode == "high" else max(stt["top"], hi)
+                        return Signal(i, ceil_tick(ref_stop + tick(ref_stop) * 0.5), None,
+                                      f"區間{lo:g}～{hi:g}二衝不過")
+                    del state[z]
     return None
 
 
@@ -1298,7 +1366,8 @@ def _parse_zones(text: str) -> list[tuple[float, float]]:
 
 def _zone_signal(args: argparse.Namespace, pool: dict[str, list[DayCtx]]) -> None:
     """區間壓回空單：從下面碰進區間、收不上上緣、收回下緣以下 → 下一根開盤空；停損區間上緣＋1 檔，抱到最後一根。
-    有 --zones：用手畫的區間，逐筆列出；沒有：用 daily_zones 自動畫（密集 vs 對照），並列「09:05 直接空」基準。"""
+    有 --zones：用手畫的區間，逐筆列出；沒有：用 daily_zones 自動畫（密集 vs 對照），
+    跑第一次壓回、第二次壓回、二衝不過（M 頭）三種，並列「09:05 直接空」基準。"""
     costs = [Costs(), Costs(discount=0.3)]
     up = TREND_FILTERS["F6 昨天漲1%以上"]
 
@@ -1326,17 +1395,21 @@ def _zone_signal(args: argparse.Namespace, pool: dict[str, list[DayCtx]]) -> Non
             line("全部", tr)
             line("昨天漲 1% 以上", [t for t in tr if up(next(x for x in cs if x.day == t.day))])
         return
-    groups = {f"{kind}區間｜{lab}": [] for kind in ("密集", "對照") for lab in ("全部", "昨天漲 1% 以上", "昨天沒漲 1%")}
+    variants = {"第一次壓回": (sig_zone_reject, {}), "第二次壓回": (sig_zone_reject, {"nth": 2}),
+                "二衝不過（M 頭）": (sig_zone_mtop, {})}
+    groups = {f"{kind}區間｜{v}｜{lab}": [] for kind in ("密集", "對照") for v in variants
+              for lab in ("全部", "昨天漲 1% 以上", "昨天沒漲 1%")}
     base: dict = {}
     for cs in pool.values():
         zm = daily_zones(cs)
+        day_up = {c.day: bool(up(c)) for c in cs}
         for kind in ("密集", "對照"):
-            tr = run_signal(cs, sig_zone_reject, "Z", zones=lambda c, zm=zm, kind=kind: zm.get(c.day, {}).get(kind, []),
-                            stop_mode="zone")
-            day_up = {c.day: bool(up(c)) for c in cs}
-            groups[f"{kind}區間｜全部"] += tr
-            groups[f"{kind}區間｜昨天漲 1% 以上"] += [t for t in tr if day_up[t.day]]
-            groups[f"{kind}區間｜昨天沒漲 1%"] += [t for t in tr if not day_up[t.day]]
+            for v, (fn, kw) in variants.items():
+                tr = run_signal(cs, fn, "Z", zones=lambda c, zm=zm, kind=kind: zm.get(c.day, {}).get(kind, []),
+                                stop_mode="zone", **kw)
+                groups[f"{kind}區間｜{v}｜全部"] += tr
+                groups[f"{kind}區間｜{v}｜昨天漲 1% 以上"] += [t for t in tr if day_up[t.day]]
+                groups[f"{kind}區間｜{v}｜昨天沒漲 1%"] += [t for t in tr if not day_up[t.day]]
         for c in cs:                                   # 基準：同期、昨天漲 1% 以上的每一檔，09:05 開盤空到最後一根
             if c.day in zm and up(c) and minute_of(c.bars[-1]) >= CONT_END - 10:
                 b0 = next((b for b in c.bars if minute_of(b) >= 5), None)
