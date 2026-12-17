@@ -11,7 +11,7 @@
 - `knowledge/market_context.md` —— 已查證的事件時間線（每條都要有來源）
 - `knowledge/levels_registry.csv` —— 他喊過的每一個價位（回測用）
 - `knowledge/positions_ledger.csv` —— 他本人的持倉記帳（一筆一列；看他怎麼進場、停損、出場）
-- `tools/` —— `range_grid.py`（格線）、`market_data.py`（Yahoo K 線）、`validate_grid.py`（驗證）、`chart_reader.py`（K 線截圖讀值）
+- `tools/` —— `range_grid.py`（格線）、`market_data.py`（Yahoo K 線）、`validate_grid.py`（驗證）、`chart_reader.py`（K 線截圖讀值）、`intraday.py`（個股日內統計、當沖做空回測、等差格線檢定）
 - `validation/` —— 驗證報告
 - `data/raw/` —— 下載的 K 線 JSON
 
