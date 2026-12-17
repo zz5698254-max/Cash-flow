@@ -17,6 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import intraday as I  # noqa: E402
+from intraday import ceil_tick  # noqa: E402
 import zone_tactics as T  # noqa: E402
 import zone_tool as ZT  # noqa: E402
 from market_data import load  # noqa: E402
@@ -40,14 +41,34 @@ def arrival(ctx, i_sig: int, zone) -> int:
     return i_sig
 
 
-def alt_exits(ctx, e, zones, px: float) -> dict:
-    """同一筆換別的出場：到下一個（下方）區間上緣停利、走 1 個區間寬先出一半、走 1 個寬以後停損移到進場價。"""
+STOPS = {   # 換停損（空單）：ref＝max(碰進來以來最高, 上緣)，w＝區間寬，px＝進場價
+    "w05": lambda ref, w, px: ceil_tick(ref + w * 0.5),
+    "w1": lambda ref, w, px: ceil_tick(ref + w),
+    "w2": lambda ref, w, px: ceil_tick(ref + w * 2),
+    "p3": lambda ref, w, px: ceil_tick(px * 1.03),
+    "p5": lambda ref, w, px: ceil_tick(px * 1.05),
+    "none": lambda ref, w, px: None,
+}
+
+
+def alt_exits(ctx, e, zones, px: float, i_arr: int | None = None) -> dict:
+    """同一筆換別的出場：到下一個（下方）區間上緣停利、走 1 個區間寬先出一半、走 1 個寬以後停損移到進場價；
+    以及換停損（STOPS，都抱到收盤）。回傳 {名稱: 淨報酬}；換停損的另外回傳 stop_<名稱>＝停損價。"""
     below = [z[1] for z in zones if z[1] < px]
     tgt = max(below) if below else None
     out = {}
     for k, target, mode in (("zone", tgt, "hold"), ("half", None, "half"), ("be", None, "be")):
         ex, _, _ = run_exit(ctx.bars, e.i_sig + 1, e.side, e.stop, target, mode, width=e.width)
         out[k] = round(net_ret(px, ex, e.side), 5)
+    if e.side < 0 and e.level is not None:
+        hi = e.level + e.width if e.setup == "Z" else e.level
+        a = e.i_sig if i_arr is None else i_arr
+        ref = max(hi, max(b.high for b in ctx.bars[a:e.i_sig + 1]))
+        for k, f in STOPS.items():
+            st = f(ref, e.width, px)
+            ex, _, _ = run_exit(ctx.bars, e.i_sig + 1, -1, st, None, "hold")
+            out[k] = round(net_ret(px, ex, -1), 5)
+            out["stop_" + k] = st
     return out
 
 
@@ -68,12 +89,41 @@ def case(sym: str, name: str, ctx, e, zones, kind: str, hist: list) -> dict | No
         "i_sig": e.i_sig, "i_e": t["i_e"], "i_x": t["j"],
         "entry": t["entry"], "stop": t["stop"], "exit": t["exit"], "why": t["why"], "ret": round(t["ret"], 5),
         "base": round(T.baseline(ctx, -1) or 0, 5),
-        "alt": alt_exits(ctx, e, zones, t["entry"]),
+        "alt": alt_exits(ctx, e, zones, t["entry"], arrival(ctx, e.i_sig, (lo, hi)) if kind == "main" else e.i_sig),
         "dd": round(ov["dd"], 3) if ov else None, "above": round(ov["above"], 3) if ov else None,
     }
 
 
-def collect(pool_dir: str, long_dir: str, names: dict) -> list[dict]:
+def tag_table(dailies: dict, shares: dict, top: int = 100, min_lots: int = 5000) -> dict:
+    """每天收盤後的兩個標籤（和 nightly 名單同一套）：成交量 ≥ min_lots 張、週轉率（量÷已發行股數）在整個股票池裡前 top 名。
+    回傳 {日期: {代號: (週轉率, 名次, 量夠不夠)}}；沒有股數的股票不排。"""
+    by: dict = {}
+    for s, d in dailies.items():
+        sh = shares.get(s)
+        if not sh:
+            continue
+        for b in d:
+            by.setdefault(b.time(8).date(), {})[s] = (b.volume / sh, b.volume)
+    out = {}
+    for day, t in by.items():
+        order = sorted(t, key=lambda x: -t[x][0])
+        out[day] = {x: (t[x][0], i + 1, t[x][1] >= min_lots * 1000) for i, x in enumerate(order) if i < top}
+    return out
+
+
+def tagged(tab: dict, sym: str, daily: list, day) -> bool:
+    """day 的前一個交易日收盤後，sym 兩個標籤都有（週轉率前 100 且量 ≥ 5,000 張）。"""
+    prev = [b for b in daily if b.time(8).date() < day]
+    if not prev:
+        return False
+    r = tab.get(prev[-1].time(8).date(), {}).get(sym)
+    return bool(r and r[2])
+
+
+def collect(pool_dir: str, long_dir: str, names: dict, tags: dict | None = None,
+            today: set | None = None) -> list[dict]:
+    """tags 有給＝每一天只做「前一天收盤兩個標籤都有」的股票（時點正確，和每晚名單一樣）。
+    today＝今天名單上的代號（標出來給頁面篩選）。"""
     pool = load_pool(pool_dir)
     out = []
     for sym, (ctxs, _) in sorted(pool.items()):
@@ -84,6 +134,8 @@ def collect(pool_dir: str, long_dir: str, names: dict) -> list[dict]:
         daily = load(os.path.join(pool_dir, f"{sym}_1d_1y.json"))
         for c in ctxs:
             if c.day not in zm or not T.quality_ok(daily, c.day):
+                continue
+            if tags is not None and not tagged(tags, sym, daily, c.day):
                 continue
             h = [b for b in daily if b.time(8).date() < c.day][-120:]
             z20 = zm[c.day]["密集"]
@@ -101,6 +153,8 @@ def collect(pool_dir: str, long_dir: str, names: dict) -> list[dict]:
                 r = case(sym, nm, c, e, [(a, b, n, "20天") for a, b, n in z20], "G", h)
                 if r:
                     out.append(r)
+    for r in out:
+        r["today"] = bool(today) and any(r["sym"] == t.split(".")[0] for t in today)
     out.sort(key=lambda r: (r["day"], r["sym"]))
     return out
 
@@ -119,14 +173,28 @@ def summary(cases: list[dict], kind: str) -> dict:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="產生實戰案例頁")
-    ap.add_argument("--pool", default=f"{ROOT}/data/raw/2026-12-17/xsec")
+    ap.add_argument("--pool", default=f"{ROOT}/data/raw/2026-12-17/pit",
+                    help="<代號>_1d_1y.json（全部，用來排週轉率）＋要回測的 <代號>_5m_60d.json")
+    ap.add_argument("--no-tags", action="store_true", help="不套每天的標籤（舊版：固定股票池）")
+    ap.add_argument("--today", default=f"{ROOT}/validation/page/playbook_data.json", help="今天名單（標出來）")
     ap.add_argument("--long", default=f"{ROOT}/data/raw/2026-12-17/long")
     ap.add_argument("--tactics", default=f"{ROOT}/validation/cases/tactics.json", help="zone_tactics 結果（可省）")
     ap.add_argument("--out", default=f"{ROOT}/validation/cases")
     a = ap.parse_args(argv)
     names = json.load(open(f"{ROOT}/data/tw_profiles.json", encoding="utf-8"))
-    cases = collect(a.pool, a.long, names)
-    data = {"cases": cases, "sum": {k: summary(cases, k) for k in ("main", "G")},
+    tags = None
+    if not a.no_tags:
+        ds = {f[:-len("_1d_1y.json")]: load(os.path.join(a.pool, f)) for f in os.listdir(a.pool) if f.endswith("_1d_1y.json")}
+        tags = tag_table(ds, {k: v.get("shares") for k, v in names.items()})
+    today = set()
+    if os.path.exists(a.today):
+        pd_ = json.load(open(a.today, encoding="utf-8"))
+        today = {w["ysym"] for w in pd_.get("watch", [])}
+        asof = pd_.get("meta", {}).get("asof")
+    cases = collect(a.pool, a.long, names, tags, today)
+    data = {"cases": cases, "mode": "tags" if tags is not None else "pool",
+            "today": sorted(today), "asof": asof if today else None,
+            "n_universe": len(ds) if tags is not None else None, "sum": {k: summary(cases, k) for k in ("main", "G")},
             "tactics": json.load(open(a.tactics, encoding="utf-8")) if os.path.exists(a.tactics) else None}
     os.makedirs(a.out, exist_ok=True)
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":"))

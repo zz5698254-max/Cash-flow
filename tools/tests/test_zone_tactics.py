@@ -80,8 +80,25 @@ class TestCaseBook(unittest.TestCase):
         e = setup_zone(c, Z, -1)
         self.assertEqual(arrival(c, e.i_sig, Z[0]), 1)       # 第 1 根從 692 碰進 694
         alt = alt_exits(c, e, Z + [(680, 685)], c.bars[e.i_sig + 1].open)
-        self.assertEqual(set(alt), {"zone", "half", "be"})
+        self.assertTrue({"zone", "half", "be", "w1", "p3", "none"} <= set(alt))
+        self.assertEqual(alt["stop_w1"], 718)                 # 碰進以來最高 699 < 上緣 706 → 706＋寬 12＝718
+        self.assertGreaterEqual(alt["none"], alt["zone"])
         self.assertGreater(alt["zone"], 0)                    # 到下一個區間上緣 685 停利
+
+
+    def test_tag_table(self):
+        from case_book import tag_table, tagged
+        from market_data import Bar
+        ts = int(dt.datetime(2026, 12, 1, 9, tzinfo=dt.timezone(dt.timedelta(hours=8))).timestamp())
+        d = {s: [Bar(ts, 1, 1, 1, 100, v)] for s, v in (("A", 6e6), ("B", 4e6), ("C", 9e6))}
+        tab = tag_table(d, {"A": 1e8, "B": 1e7, "C": 1e9}, top=2)
+        day = dt.date(2026, 12, 1)
+        self.assertEqual({k: v[1] for k, v in tab[day].items()}, {"B": 1, "A": 2})   # 週轉 B 40%、A 6%、C 0.9%
+        nxt = dt.date(2026, 12, 2)
+        self.assertTrue(tagged(tab, "A", d["A"], nxt))
+        self.assertFalse(tagged(tab, "B", d["B"], nxt))     # 週轉率第一但量不到 5,000 張
+        self.assertFalse(tagged(tab, "C", d["C"], nxt))     # 量夠但週轉率不在前 2
+        self.assertFalse(tagged(tab, "A", d["A"], day))     # 當天的量不能用
 
 
 if __name__ == "__main__":

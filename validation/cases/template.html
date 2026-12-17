@@ -64,7 +64,7 @@ footer{color:var(--mute);font-size:14px}
 <section class="band hero">
 <div class="wrap">
 <h1>區間反壓空：實戰案例</h1>
-<p>回測裡符合條件的每一筆單都在這裡，不挑。每張圖是那天真實的 5 分 K，標出開盤前就畫好的密集區、碰進區間、收回訊號、進場、停損、出場。</p>
+<p>股票照每晚名單的方式挑：每一天只看「前一天收盤成交量 ≥5,000 張、週轉率前 100」的股票（只用當時知道的資料）。符合條件的每一筆單都在這裡，不挑。每張圖是那天真實的 5 分 K，標出開盤前就畫好的密集區、碰進區間、收回訊號、進場、停損、出場。</p>
 <div class="figs" id="figs"></div>
 <p style="font-size:14px" id="rule"></p>
 </div>
@@ -98,6 +98,16 @@ footer{color:var(--mute);font-size:14px}
 
 <section class="band" style="padding-top:0">
 <div class="wrap">
+<h2>停損怎麼設</h2>
+<p><b>現行的停損</b>＝碰進區間以來的最高價和區間上緣，取比較高的那個，再加 1 檔。意思是：價格回到區間上面、而且創了這次碰區間的新高，就代表「壓不住」，這筆的理由不在了。它的好處是很近、虧損小；壞處是高週轉的股票一根 5 分 K 的影線就可能掃到。</p>
+<p>下面是同樣 <span id="n-stop"></span> 筆進場，只換停損（其他一樣抱到收盤）：</p>
+<div class="scroll"><table class="t" id="stops"></table></div>
+<p style="font-size:14px;color:var(--mute)">區間寬＝前一天收盤 ×1.7%。這是事後在同一批資料上比較 7 種停損，最好的那一個一定偏高；差距在 0.5% 以內的不要當真。</p>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
 <h2>同一批單，換出場方式</h2>
 <p>同樣 <span id="n-main"></span> 筆現行打法的進場，只換出場。抱到收盤還是最好，提早停利都在砍掉獲利。</p>
 <div class="scroll"><table class="t" id="exits"></table></div>
@@ -107,7 +117,7 @@ footer{color:var(--mute);font-size:14px}
 <section class="band" style="padding-top:0">
 <div class="wrap">
 <h2>區間的其他打法：回測結果</h2>
-<p>同一批股票（收盤 ≥50 元、非嚴重套牢）、同一套自動區間、09:00～10:00 的訊號，停損後抱到收盤。「比盲做」＝同一檔同一天 09:05 直接進同方向、抱到收盤，配對相減；正的才代表訊號本身有加分。</p>
+<p>（這張表是上一版的固定股票池 54＋1 檔，還沒換成每天照標籤挑。）同一批股票（收盤 ≥50 元、非嚴重套牢）、同一套自動區間、09:00～10:00 的訊號，停損後抱到收盤。「比盲做」＝同一檔同一天 09:05 直接進同方向、抱到收盤，配對相減；正的才代表訊號本身有加分。</p>
 <div class="flt" id="f-tf"><span>昨日</span></div>
 <div class="scroll"><table class="t" id="tactics"></table></div>
 <p style="font-size:14px;color:var(--mute)">期間 2026-10-20～12-17（約 39 個交易日），這段加權跌了大約 19%，波動很大：做多的打法全部虧，不代表多頭時也一樣。試了 7 種打法 × 3 種昨日濾網 × 2 種時段 × 2 種股票池，挑最好看的一格一定會偏高，t 值要打折看。表裡的 Z 只用 20 天區間（所以筆數比上面的案例少）；上面的案例另外加了 250 天的長期區間。</p>
@@ -131,7 +141,7 @@ document.getElementById("figs").innerHTML = [
   [Math.round(S.stop * 100) + "%", "被停損"], [pct(Math.min(...C.filter(c => c.kind === "main").map(c => c.ret)), 1), "最差一筆"]
 ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
 document.getElementById("rule").textContent =
-  "條件：昨天漲 ≥1%、昨收 ≥50 元、非嚴重套牢（離 120 日高沒跌超過 25%、半年量沒有一半以上套在上面）；09:00～10:00 的訊號才做；每檔每天只做第一個訊號。";
+  (DATA.mode === "tags" ? `股票池 ${DATA.n_universe} 檔（12/17 名單的候選池），每天依前一天收盤排週轉率。` : "") + "條件：前一天兩個標籤都有、昨天漲 ≥1%、昨收 ≥50 元、非嚴重套牢（離 120 日高沒跌超過 25%、半年量沒有一半以上套在上面）；09:00～10:00 的訊號才做；每檔每天只做第一個訊號。";
 document.getElementById("honest").innerHTML =
   `<b>老實說：</b>同樣這 ${S.n} 個股票日，09:05 開盤直接空、抱到收盤，平均是 ${pct(S.base)}，比照訊號做的 ${pct(S.mean)} 還多。這段期間「昨天漲、今天早上回」本身就很賺；訊號的價值主要在<b>有一個明確的停損</b>（最差一筆 ${pct(Math.min(...C.filter(c => c.kind === "main").map(c => c.ret)), 1)}，盲做的最差是 ${pct(Math.min(...C.filter(c => c.kind === "main").map(c => c.base)), 1)}），不是更高的報酬。`;
 document.getElementById("n-main").textContent = S.n;
@@ -191,6 +201,7 @@ function steps(c) {
   const risk = (c.stop - c.entry) / c.entry;
   rows.push(["③", b[c.i_e][0], `開盤空 <b>${num(c.entry)}</b>；停損 ${num(c.stop)}（風險 ${(risk * 100).toFixed(1)}%）`]);
   rows.push(["④", b[c.i_x][0], c.why === "stop" ? `碰到停損，出 <b>${num(c.exit)}</b>` : `抱到最後一根收盤，出 <b>${num(c.exit)}</b>`]);
+  if (c.alt && c.alt.w1 !== undefined) rows.push(["換停損", "", `停損放寬到上緣＋1 個區間寬（${num(c.alt.stop_w1)}）：淨 ${pct(c.alt.w1)}`]);
   rows.push(["結果", "", `淨 <b class="${c.ret >= 0 ? "pos" : "neg"}">${pct(c.ret)}</b>（約 ${(c.ret / risk >= 0 ? "+" : "") + (c.ret / risk).toFixed(1)}R）；對照：09:05 直接空抱到收盤 ${pct(c.base)}`]);
   return `<table class="steps">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>`;
 }
@@ -208,7 +219,7 @@ function card(c) {
 const st = {kind: "main", res: "all", sort: "day", shown: 10};
 const groups = {
   kind: [["main", `現行打法（${S.n}）`], ["G", `跳空進壓力區失敗（${SG.n}，對照）`]],
-  res: [["all", "全部"], ["win", "賺的"], ["loss", "賠的"], ["stop", "被停損"], ["long", "長期區間"]],
+  res: [["all", "全部"], ["today", "今天名單的股票"], ["win", "賺的"], ["loss", "賠的"], ["stop", "被停損"], ["long", "長期區間"]],
   sort: [["day", "日期"], ["best", "賺最多"], ["worst", "賠最多"]],
 };
 for (const [g, opts] of Object.entries(groups)) {
@@ -223,6 +234,7 @@ for (const [g, opts] of Object.entries(groups)) {
 }
 function list() {
   let xs = C.filter(c => c.kind === st.kind);
+  if (st.res === "today") xs = xs.filter(c => c.today);
   if (st.res === "win") xs = xs.filter(c => c.ret > 0);
   if (st.res === "loss") xs = xs.filter(c => c.ret <= 0);
   if (st.res === "stop") xs = xs.filter(c => c.why === "stop");
@@ -245,6 +257,22 @@ document.getElementById("more").onclick = () => { st.shown += 10; render(); };
 let rw = innerWidth;
 addEventListener("resize", () => { if (Math.abs(innerWidth - rw) > 80) { rw = innerWidth; render(); } });
 render();
+
+// ---- 停損比較
+{
+  const m = C.filter(c => c.kind === "main");
+  document.getElementById("n-stop").textContent = m.length;
+  const ks = [["cur", "現行：max(最高, 上緣)＋1 檔"], ["w05", "上緣（或最高）＋0.5 個區間寬"], ["w1", "上緣（或最高）＋1 個區間寬"], ["w2", "上緣（或最高）＋2 個區間寬"],
+              ["p3", "進場價＋3%"], ["p5", "進場價＋5%"], ["none", "不設停損（抱到收盤）"]];
+  const rows = ks.map(([k, name]) => {
+    const r = m.map(c => k === "cur" ? c.ret : c.alt[k]);
+    const stp = m.map(c => k === "cur" ? c.why === "stop" : (k !== "none" && c.alt[k] !== undefined && (() => { const b = c.bars.slice(c.i_e); return b.some(x => x[2] >= c.alt["stop_" + k]); })()));
+    const risk = k === "none" ? null : m.map(c => ((k === "cur" ? c.stop : c.alt["stop_" + k]) - c.entry) / c.entry);
+    const mu = r.reduce((a, x) => a + x, 0) / r.length;
+    return `<tr${k === "cur" ? ' class="hl"' : ""}><td>${name}</td><td class="${mu >= 0 ? "pos" : "neg"}">${pct(mu)}</td><td>${Math.round(r.filter(x => x > 0).length / r.length * 100)}%</td><td>${Math.round(stp.filter(Boolean).length / r.length * 100)}%</td><td>${risk ? (risk.reduce((a, x) => a + x, 0) / risk.length * 100).toFixed(1) + "%" : "—"}</td><td>${pct(Math.min(...r), 1)}</td></tr>`;
+  });
+  document.getElementById("stops").innerHTML = `<tr><th>停損</th><th>每筆淨</th><th>勝率</th><th>被停損</th><th>平均風險</th><th>最差一筆</th></tr>` + rows.join("");
+}
 
 // ---- 出場比較
 {
