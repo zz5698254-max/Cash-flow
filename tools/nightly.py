@@ -7,6 +7,7 @@
      套牢重的（離 120 日高跌超過 25%，或 120 日成交量一半以上在收盤上方；zone_tool.trapped）。
   4. 加標籤（量 ≥5,000 張、候選池內週轉率前 100），**只留兩個標籤都有的**；這些再抓 60 分 K（2 年），
      區間＝20 天 15 分 K 的密集區＋250 天 60 分 K 的長期密集區（不重疊才加），上方 3 個寬度內（含收盤所在）有區的才列。
+  4b. 備選名單（validation/page/pins.txt）一定列出，標出沒通過的條件（--pins-only 只重算這部分）。
   5. 寫 validation/page/playbook_data.json（2395 範例、區間示範保留原樣），重建 validation/page/index.html。
 
 最後一個完整交易日跟上次一樣（假日、還沒收盤）就不更新，結束碼 3。
@@ -83,6 +84,62 @@ def next_weekday(d: dt.date) -> dt.date:
     return d
 
 
+def attach_zones(r: dict, b5, b60) -> bool:
+    """區間＝20 天 15 分 K＋250 天 60 分 K 長期（§7.6）。寫進 r；上方 3 個寬度內（含收盤所在）有區就回 True。"""
+    tz = ZT.build_zones(b5, r["close"], bars60=b60)
+    w = tz["width"]
+    above = [z for z in tz["zones"] if z["side"] == "上方" and z["lo"] - r["close"] <= 3 * w]
+    inside = [z for z in tz["zones"] if z["side"] == "收盤所在"]
+    za = min(above, key=lambda z: z["lo"]) if above else None
+    r.update({"zone": [za["lo"], za["hi"]] if za else None, "stop": za["stop"] if za else None,
+              "dist": za["dist"] if za else None, "zsrc": za["src"] if za else None,
+              "inside": [inside[0]["lo"], inside[0]["hi"]] if inside else None,
+              "tz": [{k: (round(v, 4) if k == "dist" else v) for k, v in z.items()} for z in tz["zones"]]})
+    return bool(above or inside)
+
+
+def pin_rows(asof: dt.date, rank_path: str, skip: set[str] = frozenset()) -> list[dict]:
+    """備選名單（validation/page/pins.txt）：照樣算標籤、套牢、區間，但不篩掉，列出沒通過的條件（miss）。"""
+    out = []
+    for s in load_pool(f"{PAGE}/pins.txt"):
+        if s in skip:
+            continue
+        try:
+            b5 = load(fetch(s, "60d", "5m", RAW, tries=3, base_wait=15))
+            d1 = load(fetch(s, "1y", "1d", RAW, tries=3, base_wait=15))
+            b60 = load(fetch(s, "2y", "60m", RAW, tries=3, base_wait=15))
+        except Exception as e:  # noqa: BLE001
+            print(f"備選 {s} 抓不到：{e}")
+            continue
+        r = Z.scan_next_day(s, b5, d1, min_up=-1.0)
+        if not r or r["day"] != asof:
+            print(f"備選 {s}：沒有 {asof} 的完整資料")
+            continue
+        ov = ZT.overhead([b for b in d1 if b.time(8).date() <= asof])
+        row = {"sym": s.split(".")[0], "ysym": s, "close": round(r["close"], 2), "chg": r["chg"],
+               "lots": r["vol_lots"], "dd120": ov["dd"] if ov else None, "above120": ov["above"] if ov else None,
+               "pin": True}
+        P.tag_rows([row], rank_path)
+        has_zone = attach_zones(row, b5, b60)
+        miss = []
+        if r["chg"] < 0.01:
+            miss.append("昨天沒漲 1%")
+        if r["close"] < MIN_PRICE:
+            miss.append("低於 50 元")
+        if ZT.trapped(ov):
+            miss.append("套牢重")
+        if not row["vol5k"]:
+            miss.append("量不到 5 千張")
+        if not row["top100"]:
+            miss.append("週轉率不在前 100")
+        if not has_zone:
+            miss.append("上方 3 個寬度內沒有區")
+        row["miss"] = miss
+        out.append(row)
+        time.sleep(0.3)
+    return out
+
+
 def build_page(data: dict) -> None:
     with open(f"{PAGE}/playbook_data.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
@@ -95,10 +152,27 @@ def build_page(data: dict) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--pins-only", action="store_true", help="只重算備選名單（用現有名單與排行），不重跑整個選股池")
     a = ap.parse_args(argv)
     today = dt.datetime.now(TZ).date()
     with open(f"{PAGE}/playbook_data.json", encoding="utf-8") as f:
         data = json.load(f)
+    if a.pins_only:
+        asof = dt.date.fromisoformat(data["meta"]["asof"])
+        main_rows = [r for r in data["watch"] if not r.get("miss")]
+        pins = set(load_pool(f"{PAGE}/pins.txt"))
+        for r in main_rows:
+            if r["ysym"] in pins:
+                r["pin"], r["miss"] = True, []
+        os.makedirs(RAW, exist_ok=True)
+        data["watch"] = main_rows + pin_rows(asof, f"data/raw/{asof.isoformat()}/tw_rank/tw_rank.json",
+                                             {r["ysym"] for r in main_rows})
+        build_page(data)
+        for r in data["watch"]:
+            if r.get("pin"):
+                print(r["sym"], r.get("name"), f"{r['chg']:+.1%}", r["close"], r["zone"], r["stop"],
+                      "沒通過：" + ("、".join(r["miss"]) or "無"))
+        return 0
 
     # 先看加權：最後一個交易日是哪天
     os.makedirs(RAW, exist_ok=True)
@@ -158,19 +232,15 @@ def main(argv=None) -> int:
             fails.append(f"{r['ysym']} 60 分 K（{e}）")
             b60 = None
         time.sleep(0.3)
-        tz = ZT.build_zones(cache[r["ysym"]], r["close"], bars60=b60)
-        w = tz["width"]
-        above = [z for z in tz["zones"] if z["side"] == "上方" and z["lo"] - r["close"] <= 3 * w]
-        inside = [z for z in tz["zones"] if z["side"] == "收盤所在"]
-        if not above and not inside:        # 上方 3 個寬度內（含收盤所在）沒有密集區，這個打法用不到
+        if not attach_zones(r, cache[r["ysym"]], b60):   # 上方 3 個寬度內（含收盤所在）沒有密集區，這個打法用不到
             continue
-        za = min(above, key=lambda z: z["lo"]) if above else None
-        r.update({"zone": [za["lo"], za["hi"]] if za else None, "stop": za["stop"] if za else None,
-                  "dist": za["dist"] if za else None, "zsrc": za["src"] if za else None,
-                  "inside": [inside[0]["lo"], inside[0]["hi"]] if inside else None,
-                  "tz": [{k: (round(v, 4) if k == "dist" else v) for k, v in z.items()} for z in tz["zones"]]})
         kept.append(r)
     data["watch"] = sorted(kept, key=lambda r: -r["chg"])
+    pins = set(load_pool(f"{PAGE}/pins.txt"))
+    for r in data["watch"]:
+        if r["ysym"] in pins:
+            r["pin"], r["miss"] = True, []
+    data["watch"] += pin_rows(asof, f"{rk_dir}/tw_rank.json", {r["ysym"] for r in kept})
     prev = idx[-2].close if len(idx) > 1 else None
     nxt = next_weekday(asof)
     data["meta"] = {"asof": asof.isoformat(), "next": nxt.isoformat(), "next_wd": WEEK[nxt.weekday()],
