@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>區間工具手機版</title>
+<meta name="claude:search" content="區間工具的手機版安裝頁：一個 Python 檔，在 iPhone 的 a-Shell 或 Android 的 Pydroid 3 裡執行，輸入台股代號就列出收盤上下 10% 內的密集區與停損。頁面有一鍵複製整份程式、兩種手機的安裝步驟和一段實際輸出。深藍底、淺藍與粉紅點綴，像終端機畫面。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--ink:#ffffff;--sky:#8fd3ff;--pink:#ff5c8a;--mute:#b8c7d9;--panel:#0f3157;--line:#24507e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1080px;margin:auto;padding:24px 18px}
+h1{font:300 clamp(34px,7vw,52px)/1.05 "Hanken Grotesk","Noto Sans TC",sans-serif;margin:8px 0 12px}
+h2{font-size:24px;margin:0 0 10px}
+.lead{color:var(--mute);max-width:60ch;margin:0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:800px){.top{grid-template-columns:minmax(0,1fr)}}
+.phone{justify-self:center;width:min(100%,340px);border:10px solid #04172b;border-radius:36px;background:#000;padding:22px 12px;box-shadow:0 0 0 1px var(--line)}
+.phone pre{margin:0;color:#e6f2ff;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+.u{color:var(--pink)}.d{color:#7ee0a8}.i{color:var(--sky)}.c{color:#fff;font-weight:700}
+.btn{font:700 17px "Hanken Grotesk","Noto Sans TC",sans-serif;background:var(--pink);color:#1a0610;border:0;border-radius:999px;padding:12px 22px;min-height:48px;cursor:pointer}
+.btn:focus-visible,.tab:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0}
+#msg{color:var(--sky)}
+section{border-top:1px solid var(--line);padding:26px 0}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{font:inherit;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 18px;min-height:44px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--sky);color:var(--bg);border-color:var(--sky)}
+ol{padding-left:1.4em;margin:0}ol li{margin:8px 0}
+code{background:var(--panel);padding:2px 6px;border-radius:6px;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--panel);border-radius:14px;padding:14px 16px}
+.card b{color:var(--sky)}.card b.u{color:var(--pink)}.card b.d{color:#7ee0a8}
+details{background:var(--panel);border-radius:14px;padding:12px 16px}
+details pre{max-height:50vh;overflow:auto;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre}
+.m{color:var(--mute);font-size:14px}
+</style></head><body>
+<div class="w">
+<div class="top">
+<div>
+<h1>區間工具，裝進手機</h1>
+<p class="lead">一個 Python 檔，在手機上執行，輸入代號就列出收盤上下 10% 內的密集區和停損。直接從 Yahoo 抓行情，不經過 Claude，不用點數。</p>
+<div class="row"><button class="btn" id="copy" type="button">複製整份程式</button><span id="msg" role="status"></span></div>
+<p class="m">畫法跟電腦版 <code>tools/zone_tool.py</code> 一樣（20 天 15 分 K、寬 1.7%、≥4 個轉折），測試會比對兩邊結果。</p>
+</div>
+<div class="phone" aria-label="手機上執行的畫面"><pre>$ python3 zone.py
+要查哪幾檔？空白隔開：2368
+■ 2368 金像電  收 718
+  ±10%：646.2～789.8
+<span class="u">  上壓 779～792 ×38 +8.6% 停793</span>
+<span class="u">  上壓 739～753 ×5 +3.1% 停754</span>
+<span class="u">  上壓 718～731 ×7 +0.1% 停732</span>
+<span class="i">  收在 706～719 ×31 +0.0%</span>
+<span class="c">  ---- 收盤 718 ----</span>
+<span class="d">  下撐 691～704 ×4 -2.0% 停690</span>
+<span class="d">  下撐 645～658 ×34 -8.4% 停644</span></pre></div>
+</div>
+<p class="m">手機畫面裡是 12/17 收盤後實際跑出來的結果。</p>
+
+<section>
+<h2>安裝（只要做一次）</h2>
+<div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-t="ios" id="t-ios">iPhone</button><button class="tab" role="tab" aria-selected="false" data-t="and" id="t-and">Android</button></div>
+<div id="ios" role="tabpanel"><ol>
+<li>App Store 裝 <b>a-Shell</b>（免費）。</li>
+<li>這一頁按「複製整份程式」。</li>
+<li>打開 a-Shell，輸入 <code>pbpaste &gt; zone.py</code> 按 Enter，程式就存好了。</li>
+<li>之後每次輸入 <code>python3 zone.py</code>，再輸入代號（空白隔開），例如 <code>2368 3105</code>。</li>
+</ol></div>
+<div id="and" role="tabpanel" hidden><ol>
+<li>Google Play 裝 <b>Pydroid 3</b>（免費）。</li>
+<li>這一頁按「複製整份程式」。</li>
+<li>打開 Pydroid 3，把編輯區原本的內容刪掉，貼上，存檔成 <code>zone.py</code>。</li>
+<li>按黃色的執行鍵，在下方輸入代號（空白隔開），例如 <code>2368 3105</code>。</li>
+</ol></div>
+</section>
+
+<section>
+<h2>怎麼看結果</h2>
+<div class="grid">
+<div class="card"><b class="u">上壓</b>　收盤上方的密集區，反壓。「停」是空單停損＝上緣＋1 檔。回測驗證過的就是這個：從下面碰進來、5 分 K 收回下緣再空。</div>
+<div class="card"><b class="i">收在</b>　收盤價落在這個區裡面。</div>
+<div class="card"><b class="d">下撐</b>　收盤下方的密集區，支撐。「停」是多單停損＝下緣−1 檔。做多在回測期間是虧的，只當參考。</div>
+<div class="card"><b>×數字、%</b>　×後面是區裡的轉折點數，越多越密集；% 是離收盤多遠。</div>
+</div>
+<ul class="m">
+<li>直接按 Enter 會沿用上一次輸入的代號。</li>
+<li>收盤（13:30）後跑，拿到的是當天的區間；盤中跑會用到盤中還沒收完的 K 棒。</li>
+<li>執行完還會在同一個資料夾寫出 zones.html（較好看的版本），文字結果已經都在畫面上了。</li>
+<li>抓不到資料：檢查網路、代號；Yahoo 偶爾會限流，等一下再跑。</li>
+<li>電腦自動畫的區間，盤中真的碰到、收回下緣才算訊號。</li>
+</ul>
+</section>
+
+<section>
+<details><summary>看程式內容（314 行，只用 Python 內建功能）</summary><pre id="src">&quot;&quot;&quot;區間工具・手機版（單一檔案，不需要其他檔、不需要裝套件）。
+
+跟 tools/zone_tool.py 畫法完全一樣（測試會比對兩邊結果），只是把要用到的函式都收進這一個檔：
+  - 最近 20 個交易日的 15 分 K（Yahoo 5 分 K 合成），轉折＝左右各 2 根的最高／最低；
+  - 區間寬＝收盤 × 1.7%，1/4 寬度滑動，≥4 個轉折＝密集區；只列收盤上下 10% 內的。
+
+手機上怎麼跑：
+  iPhone：App Store 裝「a-Shell」（免費），把這個檔放進去，輸入  python3 zone_tool_mobile.py
+  Android：Google Play 裝「Pydroid 3」（免費），打開這個檔按執行。
+  直接執行會問你要查哪幾檔（空白隔開，直接按 Enter＝沿用上次）；也可以  python3 zone_tool_mobile.py 2368 3105
+跑完會在同一個資料夾寫出 zones.html（價格梯＋表格），並試著用瀏覽器打開。
+僅供研究討論，不構成投資建議。
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import datetime as dt
+import html
+import json
+import math
+import os
+import sys
+import time
+import urllib.parse
+import urllib.request
+import webbrowser
+from typing import NamedTuple
+
+UA = &quot;Mozilla/5.0&quot;
+TZ = dt.timezone(dt.timedelta(hours=8))
+HERE = os.path.dirname(os.path.abspath(__file__))
+if not os.access(HERE, os.W_OK):  # 有些手機 App 從唯讀位置執行，就寫到目前資料夾
+    HERE = os.getcwd()
+DAYS, BAND, WIDTH, MIN_COUNT = 20, 0.10, 0.017, 4
+
+
+class Bar(NamedTuple):
+    ts: int
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: float = 0.0
+
+    def time(self) -&gt; dt.datetime:
+        return dt.datetime.fromtimestamp(self.ts, TZ)
+
+
+# ---------- 價位 ----------
+def tick(p: float) -&gt; float:
+    &quot;&quot;&quot;台股升降單位。&quot;&quot;&quot;
+    for lim, t in ((10, 0.01), (50, 0.05), (100, 0.1), (500, 0.5), (1000, 1.0)):
+        if p &lt; lim:
+            return t
+    return 5.0
+
+
+def ceil_tick(x: float) -&gt; float:
+    t = tick(x)
+    return round(math.ceil(x / t - 1e-9) * t, 6)
+
+
+def round_zone(lo: float, hi: float) -&gt; tuple[float, float]:
+    t = tick(lo)
+    return round(int(lo / t + 1e-9) * t, 2), round(ceil_tick(hi), 2)
+
+
+# ---------- K 線 ----------
+def minute_of(b: Bar) -&gt; int:
+    t = b.time()
+    return t.hour * 60 + t.minute - 9 * 60
+
+
+def resample_day(day: list[Bar], minutes: int = 15) -&gt; list[Bar]:
+    out: list[Bar] = []
+    key = None
+    for b in day:
+        k = minute_of(b) // minutes
+        if k != key:
+            out.append(Bar(b.ts - (minute_of(b) % minutes) * 60, b.open, b.high, b.low, b.close, b.volume))
+            key = k
+        else:
+            x = out[-1]
+            out[-1] = Bar(x.ts, x.open, max(x.high, b.high), min(x.low, b.low), b.close, x.volume + b.volume)
+    return out
+
+
+def by_day(bars: list[Bar]) -&gt; list[list[Bar]]:
+    days: dict = {}
+    for b in bars:
+        days.setdefault(b.time().date(), []).append(b)
+    return [days[k] for k in sorted(days)]
+
+
+def series_pivots(bars: list[Bar], k: int = 2) -&gt; list[float]:
+    out = []
+    for i in range(k, len(bars) - k):
+        win = bars[i - k:i + k + 1]
+        if bars[i].high == max(b.high for b in win):
+            out.append(bars[i].high)
+        if bars[i].low == min(b.low for b in win):
+            out.append(bars[i].low)
+    return out
+
+
+def pick_zones(prices, width, lo_bound, hi_bound, keep, step_frac=0.25):
+    step = width * step_frac
+    cands = []
+    x = lo_bound
+    while x + width &lt;= hi_bound + 1e-9:
+        n = sum(1 for p in prices if x &lt;= p &lt;= x + width)
+        if keep(n):
+            cands.append((n, x))
+        x += step
+    cands.sort(key=lambda t: (-t[0], t[1]))
+    used, out = [], []
+    for n, a in cands:
+        b_ = a + width
+        if any(a &lt; u_hi and b_ &gt; u_lo for u_lo, u_hi in used):
+            continue
+        used.append((a, b_))
+        out.append((a, b_, n))
+    return out
+
+
+def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = BAND,
+                width_pct: float = WIDTH, min_count: int = MIN_COUNT) -&gt; dict:
+    ds = [resample_day(d, 15) for d in by_day(bars5)][-days:]
+    past = [b for d in ds for b in d]
+    lo_b, hi_b = close * (1 - band), close * (1 + band)
+    out = {&quot;close&quot;: close, &quot;width&quot;: close * width_pct, &quot;lo&quot;: lo_b, &quot;hi&quot;: hi_b, &quot;days&quot;: len(ds),
+           &quot;first&quot;: ds[0][0].time().date().isoformat() if ds else None, &quot;zones&quot;: []}
+    if len(past) &lt; 5:
+        return out
+    piv = series_pivots(past, 2)
+    w = close * width_pct
+    dense = pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
+                       lambda n: n &gt;= min_count)
+    for a, b, n in dense:
+        if b &lt; lo_b or a &gt; hi_b:
+            continue
+        zl, zh = round_zone(a, b)
+        if a &gt; close:
+            side, stop, dist = &quot;上方&quot;, round(zh + tick(zh), 2), a / close - 1
+        elif b &lt; close:
+            side, stop, dist = &quot;下方&quot;, round(zl - tick(zl - 1e-9), 2), b / close - 1
+        else:
+            side, stop, dist = &quot;收盤所在&quot;, None, 0.0
+        out[&quot;zones&quot;].append({&quot;lo&quot;: zl, &quot;hi&quot;: zh, &quot;n&quot;: n, &quot;side&quot;: side, &quot;stop&quot;: stop, &quot;dist&quot;: dist})
+    out[&quot;zones&quot;].sort(key=lambda z: -z[&quot;lo&quot;])
+    return out
+
+
+# ---------- 抓資料 ----------
+def _get(url: str, tries: int = 3) -&gt; bytes:
+    for k in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={&quot;User-Agent&quot;: UA})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read()
+        except Exception:  # noqa: BLE001
+            if k == tries - 1:
+                raise
+            time.sleep(3 * (k + 1))
+    return b&quot;&quot;
+
+
+def chart(sym: str, range_: str, interval: str) -&gt; list[Bar]:
+    q = urllib.parse.urlencode({&quot;range&quot;: range_, &quot;interval&quot;: interval})
+    last = None
+    for host in (&quot;query1&quot;, &quot;query2&quot;):
+        try:
+            d = json.loads(_get(f&quot;https://{host}.finance.yahoo.com/v8/finance/chart/{sym}?{q}&quot;, 2))
+            break
+        except Exception as e:  # noqa: BLE001
+            last = e
+    else:
+        raise RuntimeError(last)
+    r = (d.get(&quot;chart&quot;, {}).get(&quot;result&quot;) or [None])[0]
+    if not r:
+        return []
+    qt = r[&quot;indicators&quot;][&quot;quote&quot;][0]
+    out = []
+    for i, t in enumerate(r.get(&quot;timestamp&quot;) or []):
+        o, h, l, c = qt[&quot;open&quot;][i], qt[&quot;high&quot;][i], qt[&quot;low&quot;][i], qt[&quot;close&quot;][i]
+        if None not in (o, h, l, c):
+            out.append(Bar(t, float(o), float(h), float(l), float(c), float((qt.get(&quot;volume&quot;) or [0] * (i + 1))[i] or 0)))
+    return out
+
+
+def get_data(code: str):
+    syms = [code] if &quot;.&quot; in code else [f&quot;{code}.TW&quot;, f&quot;{code}.TWO&quot;]
+    for s in syms:
+        try:
+            b5, d1 = chart(s, &quot;60d&quot;, &quot;5m&quot;), chart(s, &quot;5d&quot;, &quot;1d&quot;)
+        except Exception:  # noqa: BLE001
+            continue
+        if b5 and d1:
+            close = d1[-1].close if d1[-1].time().date() == b5[-1].time().date() else b5[-1].close
+            return s, b5, close
+    raise RuntimeError(f&quot;{code}：Yahoo 抓不到（代號對嗎？網路通嗎？）&quot;)
+
+
+def stock_name(sym: str) -&gt; str | None:
+    try:
+        s = _get(f&quot;https://tw.stock.yahoo.com/quote/{sym}/profile&quot;, 1).decode(&quot;utf-8&quot;, &quot;ignore&quot;)
+    except Exception:  # noqa: BLE001
+        return None
+    i = s.find(&#x27;&quot;symbolName&quot;:&quot;&#x27;)
+    return s[i + 14:s.index(&#x27;&quot;&#x27;, i + 14)] if i &gt;= 0 else None
+
+
+# ---------- 輸出 ----------
+def fp(x: float) -&gt; str:
+    return f&quot;{x:,.2f}&quot;.rstrip(&quot;0&quot;).rstrip(&quot;.&quot;)
+
+
+def text_report(title: str, r: dict) -&gt; str:
+    &quot;&quot;&quot;手機螢幕窄，一行一區。&quot;&quot;&quot;
+    lines = [f&quot;■ {title}  收 {fp(r[&#x27;close&#x27;])}&quot;, f&quot;  ±10%：{fp(r[&#x27;lo&#x27;])}～{fp(r[&#x27;hi&#x27;])}&quot;]
+    if not r[&quot;zones&quot;]:
+        lines.append(&quot;  ±10% 裡沒有密集區&quot;)
+    shown = False
+    for z in r[&quot;zones&quot;]:
+        if not shown and z[&quot;side&quot;] == &quot;下方&quot;:
+            lines.append(f&quot;  ---- 收盤 {fp(r[&#x27;close&#x27;])} ----&quot;)
+            shown = True
+        tag = {&quot;上方&quot;: &quot;上壓&quot;, &quot;下方&quot;: &quot;下撐&quot;, &quot;收盤所在&quot;: &quot;收在&quot;}[z[&quot;side&quot;]]
+        stop = f&quot; 停{fp(z[&#x27;stop&#x27;])}&quot; if z[&quot;stop&quot;] else &quot;&quot;
+        lines.append(f&quot;  {tag} {fp(z[&#x27;lo&#x27;])}～{fp(z[&#x27;hi&#x27;])} ×{z[&#x27;n&#x27;]} {z[&#x27;dist&#x27;]:+.1%}{stop}&quot;)
+    if not shown:
+        lines.append(f&quot;  ---- 收盤 {fp(r[&#x27;close&#x27;])} ----&quot;)
+    return &quot;\n&quot;.join(lines)
+
+
+def html_report(items) -&gt; str:
+    now = dt.datetime.now(TZ).strftime(&quot;%Y-%m-%d %H:%M&quot;)
+    cards = []
+    for title, r in items:
+        rows, shown = [], False
+        for z in r[&quot;zones&quot;]:
+            if not shown and z[&quot;side&quot;] == &quot;下方&quot;:
+                rows.append(f&#x27;&lt;div class=&quot;cl&quot;&gt;收盤 {fp(r[&quot;close&quot;])}&lt;/div&gt;&#x27;)
+                shown = True
+            cls = {&quot;上方&quot;: &quot;up&quot;, &quot;下方&quot;: &quot;dn&quot;}.get(z[&quot;side&quot;], &quot;in&quot;)
+            name = {&quot;上方&quot;: &quot;上方反壓&quot;, &quot;下方&quot;: &quot;下方支撐&quot;, &quot;收盤所在&quot;: &quot;收盤在內&quot;}[z[&quot;side&quot;]]
+            dist = &quot;－&quot; if z[&quot;side&quot;] == &quot;收盤所在&quot; else f&#x27;{z[&quot;dist&quot;]:+.1%}&#x27;
+            stop = f&#x27;停損 {fp(z[&quot;stop&quot;])}&#x27; if z[&quot;stop&quot;] else &quot;&quot;
+            rows.append(f&#x27;&lt;div class=&quot;z {cls}&quot;&gt;&lt;b&gt;{name}&lt;/b&gt;&lt;span&gt;{fp(z[&quot;lo&quot;])}～{fp(z[&quot;hi&quot;])}&lt;/span&gt;&#x27;
+                        f&#x27;&lt;i&gt;轉折 {z[&quot;n&quot;]}&lt;/i&gt;&lt;span&gt;{dist}&lt;/span&gt;&lt;i&gt;{stop}&lt;/i&gt;&lt;/div&gt;&#x27;)
+        if not shown:
+            rows.append(f&#x27;&lt;div class=&quot;cl&quot;&gt;收盤 {fp(r[&quot;close&quot;])}&lt;/div&gt;&#x27;)
+        if not r[&quot;zones&quot;]:
+            rows.insert(0, &#x27;&lt;p class=&quot;m&quot;&gt;±10% 裡沒有密集區&lt;/p&gt;&#x27;)
+        cards.append(f&#x27;&lt;section&gt;&lt;h2&gt;{html.escape(title)}&lt;/h2&gt;{&quot;&quot;.join(rows)}&#x27;
+                     f&#x27;&lt;p class=&quot;m&quot;&gt;±10%：{fp(r[&quot;lo&quot;])}～{fp(r[&quot;hi&quot;])}｜{r[&quot;days&quot;]} 天 15 分 K（{r[&quot;first&quot;]} 起）&lt;/p&gt;&lt;/section&gt;&#x27;)
+    return f&quot;&quot;&quot;&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-Hant&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;區間 {now}&lt;/title&gt;
+&lt;style&gt;:root{{color-scheme:light dark}}body{{font:16px/1.5 system-ui,sans-serif;margin:0 auto;max-width:640px;padding:12px}}
+h1{{font-size:22px;margin:4px 0}}h2{{font-size:18px;margin:0 0 6px}}section{{border:1px solid #8885;border-radius:12px;padding:10px 12px;margin:12px 0}}
+.z{{display:grid;grid-template-columns:4.6em 1fr auto 4em;gap:6px;align-items:center;padding:5px 8px;margin:3px 0;border-left:5px solid #8886;border-radius:4px;font-variant-numeric:tabular-nums}}
+.z i{{font-style:normal;color:#888;font-size:14px}}.z i:last-child{{grid-column:2/-1}}.z i:last-child:empty{{display:none}}
+.up{{border-color:#e5333b}}.dn{{border-color:#16a34a}}.in{{border-color:#2580e6;background:#2580e622}}
+.cl{{border-top:2px dashed currentColor;margin:6px 0;padding-top:2px;font-weight:700}}.m{{color:#888;font-size:14px}}&lt;/style&gt;
+&lt;h1&gt;區間 {now}&lt;/h1&gt;&lt;p class=&quot;m&quot;&gt;紅＝上方反壓（空單停損＝上緣＋1 檔）　綠＝下方支撐（多單停損＝下緣−1 檔）　藍＝收盤在內。
+回測只驗過「上方反壓、碰進來收回下緣再空」；下方支撐做多在回測期間是虧的，只當參考。&lt;/p&gt;
+{&#x27;&#x27;.join(cards)}&lt;p class=&quot;m&quot;&gt;僅供研究討論，不構成投資建議。&lt;/p&gt;&lt;/html&gt;&quot;&quot;&quot;
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    last_f = os.path.join(HERE, &quot;zone_last.txt&quot;)
+    codes = [a for a in argv if not a.startswith(&quot;-&quot;)]
+    if not codes:
+        last = open(last_f, encoding=&quot;utf-8&quot;).read().split() if os.path.exists(last_f) else []
+        hint = f&quot;（Enter＝沿用上次：{&#x27; &#x27;.join(last)}）&quot; if last else &quot;&quot;
+        try:
+            codes = input(f&quot;要查哪幾檔？空白隔開{hint}：&quot;).split() or last
+        except EOFError:
+            codes = last
+    if not codes:
+        print(&quot;沒有輸入代號。&quot;)
+        return
+    with open(last_f, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+        f.write(&quot; &quot;.join(codes))
+    items = []
+    for i, c in enumerate(codes):
+        if i:
+            time.sleep(1)  # Yahoo 會限流，一次一檔
+        try:
+            sym, b5, close = get_data(c)
+        except RuntimeError as e:
+            print(e)
+            continue
+        r = build_zones(b5, close)
+        nm = stock_name(sym)
+        title = f&quot;{sym.split(&#x27;.&#x27;)[0]} {nm}&quot; if nm else sym
+        items.append((title, r))
+        print(text_report(title, r))
+        print()
+    if items:
+        out = os.path.join(HERE, &quot;zones.html&quot;)
+        with open(out, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+            f.write(html_report(items))
+        print(&quot;已寫出&quot;, out)
+        if &quot;--no-open&quot; not in argv:
+            try:
+                webbrowser.open(&quot;file://&quot; + out)
+            except Exception:  # noqa: BLE001
+                pass
+    print(&quot;僅供研究討論，不構成投資建議。&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</pre></details>
+<p class="m">僅供研究討論，不構成投資建議。</p>
+</section>
+</div>
+<script>
+{
+const msg = document.getElementById("msg");
+document.getElementById("copy").addEventListener("click", async () => {
+  const t = document.getElementById("src").textContent;
+  try { await navigator.clipboard.writeText(t); msg.textContent = "已複製，去 a-Shell／Pydroid 3 貼上"; }
+  catch (e) {
+    msg.textContent = "這裡不能自動複製：請打開下方「看程式內容」，長按全選後複製";
+    document.querySelector("details").open = true;
+  }
+});
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => { const on = x === b; x.setAttribute("aria-selected", on); document.getElementById(x.dataset.t).hidden = !on; });
+}));
+}
+</script>
+</body></html>

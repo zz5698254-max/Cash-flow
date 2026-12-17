@@ -11,7 +11,7 @@
 - `knowledge/market_context.md` —— 已查證的事件時間線（每條都要有來源）
 - `knowledge/levels_registry.csv` —— 他喊過的每一個價位（回測用）
 - `knowledge/positions_ledger.csv` —— 他本人的持倉記帳（一筆一列；看他怎麼進場、停損、出場）
-- `tools/` —— `range_grid.py`（格線）、`market_data.py`（Yahoo K 線）、`validate_grid.py`（驗證）、`chart_reader.py`（K 線截圖讀值）、`intraday.py`（個股日內統計、當沖做空回測、等差格線檢定、前半盤急拉反轉、手畫區間／頸線檢定、區間壓回空單）、`zone_playbook.py`（使用者的區間＋5 分 K 打法：規則化回測、出場比較）、`tw_rank.py`（Yahoo 奇摩股名、已發行股數、週轉率）、`zone_tool.py`（輸入代號畫收盤上下 10% 內的密集區）
+- `tools/` —— `range_grid.py`（格線）、`market_data.py`（Yahoo K 線）、`validate_grid.py`（驗證）、`chart_reader.py`（K 線截圖讀值）、`intraday.py`（個股日內統計、當沖做空回測、等差格線檢定、前半盤急拉反轉、手畫區間／頸線檢定、區間壓回空單）、`zone_playbook.py`（使用者的區間＋5 分 K 打法：規則化回測、出場比較）、`tw_rank.py`（Yahoo 奇摩股名、已發行股數、週轉率）、`zone_tool.py`（輸入代號畫收盤上下 10% 內的密集區；`zone_tool_mobile.py` 是手機單檔版，改畫法要兩邊一起改）
 - `validation/` —— 驗證報告
 - `data/raw/` —— 下載的 K 線 JSON
 

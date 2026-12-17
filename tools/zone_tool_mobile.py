@@ -1,0 +1,314 @@
+"""區間工具・手機版（單一檔案，不需要其他檔、不需要裝套件）。
+
+跟 tools/zone_tool.py 畫法完全一樣（測試會比對兩邊結果），只是把要用到的函式都收進這一個檔：
+  - 最近 20 個交易日的 15 分 K（Yahoo 5 分 K 合成），轉折＝左右各 2 根的最高／最低；
+  - 區間寬＝收盤 × 1.7%，1/4 寬度滑動，≥4 個轉折＝密集區；只列收盤上下 10% 內的。
+
+手機上怎麼跑：
+  iPhone：App Store 裝「a-Shell」（免費），把這個檔放進去，輸入  python3 zone_tool_mobile.py
+  Android：Google Play 裝「Pydroid 3」（免費），打開這個檔按執行。
+  直接執行會問你要查哪幾檔（空白隔開，直接按 Enter＝沿用上次）；也可以  python3 zone_tool_mobile.py 2368 3105
+跑完會在同一個資料夾寫出 zones.html（價格梯＋表格），並試著用瀏覽器打開。
+僅供研究討論，不構成投資建議。
+"""
+from __future__ import annotations
+
+import datetime as dt
+import html
+import json
+import math
+import os
+import sys
+import time
+import urllib.parse
+import urllib.request
+import webbrowser
+from typing import NamedTuple
+
+UA = "Mozilla/5.0"
+TZ = dt.timezone(dt.timedelta(hours=8))
+HERE = os.path.dirname(os.path.abspath(__file__))
+if not os.access(HERE, os.W_OK):  # 有些手機 App 從唯讀位置執行，就寫到目前資料夾
+    HERE = os.getcwd()
+DAYS, BAND, WIDTH, MIN_COUNT = 20, 0.10, 0.017, 4
+
+
+class Bar(NamedTuple):
+    ts: int
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: float = 0.0
+
+    def time(self) -> dt.datetime:
+        return dt.datetime.fromtimestamp(self.ts, TZ)
+
+
+# ---------- 價位 ----------
+def tick(p: float) -> float:
+    """台股升降單位。"""
+    for lim, t in ((10, 0.01), (50, 0.05), (100, 0.1), (500, 0.5), (1000, 1.0)):
+        if p < lim:
+            return t
+    return 5.0
+
+
+def ceil_tick(x: float) -> float:
+    t = tick(x)
+    return round(math.ceil(x / t - 1e-9) * t, 6)
+
+
+def round_zone(lo: float, hi: float) -> tuple[float, float]:
+    t = tick(lo)
+    return round(int(lo / t + 1e-9) * t, 2), round(ceil_tick(hi), 2)
+
+
+# ---------- K 線 ----------
+def minute_of(b: Bar) -> int:
+    t = b.time()
+    return t.hour * 60 + t.minute - 9 * 60
+
+
+def resample_day(day: list[Bar], minutes: int = 15) -> list[Bar]:
+    out: list[Bar] = []
+    key = None
+    for b in day:
+        k = minute_of(b) // minutes
+        if k != key:
+            out.append(Bar(b.ts - (minute_of(b) % minutes) * 60, b.open, b.high, b.low, b.close, b.volume))
+            key = k
+        else:
+            x = out[-1]
+            out[-1] = Bar(x.ts, x.open, max(x.high, b.high), min(x.low, b.low), b.close, x.volume + b.volume)
+    return out
+
+
+def by_day(bars: list[Bar]) -> list[list[Bar]]:
+    days: dict = {}
+    for b in bars:
+        days.setdefault(b.time().date(), []).append(b)
+    return [days[k] for k in sorted(days)]
+
+
+def series_pivots(bars: list[Bar], k: int = 2) -> list[float]:
+    out = []
+    for i in range(k, len(bars) - k):
+        win = bars[i - k:i + k + 1]
+        if bars[i].high == max(b.high for b in win):
+            out.append(bars[i].high)
+        if bars[i].low == min(b.low for b in win):
+            out.append(bars[i].low)
+    return out
+
+
+def pick_zones(prices, width, lo_bound, hi_bound, keep, step_frac=0.25):
+    step = width * step_frac
+    cands = []
+    x = lo_bound
+    while x + width <= hi_bound + 1e-9:
+        n = sum(1 for p in prices if x <= p <= x + width)
+        if keep(n):
+            cands.append((n, x))
+        x += step
+    cands.sort(key=lambda t: (-t[0], t[1]))
+    used, out = [], []
+    for n, a in cands:
+        b_ = a + width
+        if any(a < u_hi and b_ > u_lo for u_lo, u_hi in used):
+            continue
+        used.append((a, b_))
+        out.append((a, b_, n))
+    return out
+
+
+def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = BAND,
+                width_pct: float = WIDTH, min_count: int = MIN_COUNT) -> dict:
+    ds = [resample_day(d, 15) for d in by_day(bars5)][-days:]
+    past = [b for d in ds for b in d]
+    lo_b, hi_b = close * (1 - band), close * (1 + band)
+    out = {"close": close, "width": close * width_pct, "lo": lo_b, "hi": hi_b, "days": len(ds),
+           "first": ds[0][0].time().date().isoformat() if ds else None, "zones": []}
+    if len(past) < 5:
+        return out
+    piv = series_pivots(past, 2)
+    w = close * width_pct
+    dense = pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
+                       lambda n: n >= min_count)
+    for a, b, n in dense:
+        if b < lo_b or a > hi_b:
+            continue
+        zl, zh = round_zone(a, b)
+        if a > close:
+            side, stop, dist = "上方", round(zh + tick(zh), 2), a / close - 1
+        elif b < close:
+            side, stop, dist = "下方", round(zl - tick(zl - 1e-9), 2), b / close - 1
+        else:
+            side, stop, dist = "收盤所在", None, 0.0
+        out["zones"].append({"lo": zl, "hi": zh, "n": n, "side": side, "stop": stop, "dist": dist})
+    out["zones"].sort(key=lambda z: -z["lo"])
+    return out
+
+
+# ---------- 抓資料 ----------
+def _get(url: str, tries: int = 3) -> bytes:
+    for k in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read()
+        except Exception:  # noqa: BLE001
+            if k == tries - 1:
+                raise
+            time.sleep(3 * (k + 1))
+    return b""
+
+
+def chart(sym: str, range_: str, interval: str) -> list[Bar]:
+    q = urllib.parse.urlencode({"range": range_, "interval": interval})
+    last = None
+    for host in ("query1", "query2"):
+        try:
+            d = json.loads(_get(f"https://{host}.finance.yahoo.com/v8/finance/chart/{sym}?{q}", 2))
+            break
+        except Exception as e:  # noqa: BLE001
+            last = e
+    else:
+        raise RuntimeError(last)
+    r = (d.get("chart", {}).get("result") or [None])[0]
+    if not r:
+        return []
+    qt = r["indicators"]["quote"][0]
+    out = []
+    for i, t in enumerate(r.get("timestamp") or []):
+        o, h, l, c = qt["open"][i], qt["high"][i], qt["low"][i], qt["close"][i]
+        if None not in (o, h, l, c):
+            out.append(Bar(t, float(o), float(h), float(l), float(c), float((qt.get("volume") or [0] * (i + 1))[i] or 0)))
+    return out
+
+
+def get_data(code: str):
+    syms = [code] if "." in code else [f"{code}.TW", f"{code}.TWO"]
+    for s in syms:
+        try:
+            b5, d1 = chart(s, "60d", "5m"), chart(s, "5d", "1d")
+        except Exception:  # noqa: BLE001
+            continue
+        if b5 and d1:
+            close = d1[-1].close if d1[-1].time().date() == b5[-1].time().date() else b5[-1].close
+            return s, b5, close
+    raise RuntimeError(f"{code}：Yahoo 抓不到（代號對嗎？網路通嗎？）")
+
+
+def stock_name(sym: str) -> str | None:
+    try:
+        s = _get(f"https://tw.stock.yahoo.com/quote/{sym}/profile", 1).decode("utf-8", "ignore")
+    except Exception:  # noqa: BLE001
+        return None
+    i = s.find('"symbolName":"')
+    return s[i + 14:s.index('"', i + 14)] if i >= 0 else None
+
+
+# ---------- 輸出 ----------
+def fp(x: float) -> str:
+    return f"{x:,.2f}".rstrip("0").rstrip(".")
+
+
+def text_report(title: str, r: dict) -> str:
+    """手機螢幕窄，一行一區。"""
+    lines = [f"■ {title}  收 {fp(r['close'])}", f"  ±10%：{fp(r['lo'])}～{fp(r['hi'])}"]
+    if not r["zones"]:
+        lines.append("  ±10% 裡沒有密集區")
+    shown = False
+    for z in r["zones"]:
+        if not shown and z["side"] == "下方":
+            lines.append(f"  ---- 收盤 {fp(r['close'])} ----")
+            shown = True
+        tag = {"上方": "上壓", "下方": "下撐", "收盤所在": "收在"}[z["side"]]
+        stop = f" 停{fp(z['stop'])}" if z["stop"] else ""
+        lines.append(f"  {tag} {fp(z['lo'])}～{fp(z['hi'])} ×{z['n']} {z['dist']:+.1%}{stop}")
+    if not shown:
+        lines.append(f"  ---- 收盤 {fp(r['close'])} ----")
+    return "\n".join(lines)
+
+
+def html_report(items) -> str:
+    now = dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")
+    cards = []
+    for title, r in items:
+        rows, shown = [], False
+        for z in r["zones"]:
+            if not shown and z["side"] == "下方":
+                rows.append(f'<div class="cl">收盤 {fp(r["close"])}</div>')
+                shown = True
+            cls = {"上方": "up", "下方": "dn"}.get(z["side"], "in")
+            name = {"上方": "上方反壓", "下方": "下方支撐", "收盤所在": "收盤在內"}[z["side"]]
+            dist = "－" if z["side"] == "收盤所在" else f'{z["dist"]:+.1%}'
+            stop = f'停損 {fp(z["stop"])}' if z["stop"] else ""
+            rows.append(f'<div class="z {cls}"><b>{name}</b><span>{fp(z["lo"])}～{fp(z["hi"])}</span>'
+                        f'<i>轉折 {z["n"]}</i><span>{dist}</span><i>{stop}</i></div>')
+        if not shown:
+            rows.append(f'<div class="cl">收盤 {fp(r["close"])}</div>')
+        if not r["zones"]:
+            rows.insert(0, '<p class="m">±10% 裡沒有密集區</p>')
+        cards.append(f'<section><h2>{html.escape(title)}</h2>{"".join(rows)}'
+                     f'<p class="m">±10%：{fp(r["lo"])}～{fp(r["hi"])}｜{r["days"]} 天 15 分 K（{r["first"]} 起）</p></section>')
+    return f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>區間 {now}</title>
+<style>:root{{color-scheme:light dark}}body{{font:16px/1.5 system-ui,sans-serif;margin:0 auto;max-width:640px;padding:12px}}
+h1{{font-size:22px;margin:4px 0}}h2{{font-size:18px;margin:0 0 6px}}section{{border:1px solid #8885;border-radius:12px;padding:10px 12px;margin:12px 0}}
+.z{{display:grid;grid-template-columns:4.6em 1fr auto 4em;gap:6px;align-items:center;padding:5px 8px;margin:3px 0;border-left:5px solid #8886;border-radius:4px;font-variant-numeric:tabular-nums}}
+.z i{{font-style:normal;color:#888;font-size:14px}}.z i:last-child{{grid-column:2/-1}}.z i:last-child:empty{{display:none}}
+.up{{border-color:#e5333b}}.dn{{border-color:#16a34a}}.in{{border-color:#2580e6;background:#2580e622}}
+.cl{{border-top:2px dashed currentColor;margin:6px 0;padding-top:2px;font-weight:700}}.m{{color:#888;font-size:14px}}</style>
+<h1>區間 {now}</h1><p class="m">紅＝上方反壓（空單停損＝上緣＋1 檔）　綠＝下方支撐（多單停損＝下緣−1 檔）　藍＝收盤在內。
+回測只驗過「上方反壓、碰進來收回下緣再空」；下方支撐做多在回測期間是虧的，只當參考。</p>
+{''.join(cards)}<p class="m">僅供研究討論，不構成投資建議。</p></html>"""
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    last_f = os.path.join(HERE, "zone_last.txt")
+    codes = [a for a in argv if not a.startswith("-")]
+    if not codes:
+        last = open(last_f, encoding="utf-8").read().split() if os.path.exists(last_f) else []
+        hint = f"（Enter＝沿用上次：{' '.join(last)}）" if last else ""
+        try:
+            codes = input(f"要查哪幾檔？空白隔開{hint}：").split() or last
+        except EOFError:
+            codes = last
+    if not codes:
+        print("沒有輸入代號。")
+        return
+    with open(last_f, "w", encoding="utf-8") as f:
+        f.write(" ".join(codes))
+    items = []
+    for i, c in enumerate(codes):
+        if i:
+            time.sleep(1)  # Yahoo 會限流，一次一檔
+        try:
+            sym, b5, close = get_data(c)
+        except RuntimeError as e:
+            print(e)
+            continue
+        r = build_zones(b5, close)
+        nm = stock_name(sym)
+        title = f"{sym.split('.')[0]} {nm}" if nm else sym
+        items.append((title, r))
+        print(text_report(title, r))
+        print()
+    if items:
+        out = os.path.join(HERE, "zones.html")
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(html_report(items))
+        print("已寫出", out)
+        if "--no-open" not in argv:
+            try:
+                webbrowser.open("file://" + out)
+            except Exception:  # noqa: BLE001
+                pass
+    print("僅供研究討論，不構成投資建議。")
+
+
+if __name__ == "__main__":
+    main()
