@@ -21,7 +21,7 @@ from dataclasses import dataclass
 
 sys.path.insert(0, os.path.dirname(__file__))
 from intraday import (CONT_END, Costs, DayCtx, build_ctxs, ceil_tick, cluster_mean_t, daily_zones,  # noqa: E402
-                      index_seen, minute_of, tick)
+                      index_seen, minute_of, resample_day, sessions, tick, zones_from_bars)
 from market_data import Bar, load  # noqa: E402
 
 TZ = 8
@@ -342,6 +342,40 @@ def fmt(s: dict) -> str:
             f"扣成本勝率 {s['win']:.0%}、淨 {s['net']:+.2%}/筆（分群 t {s['t']:+.1f}），被停損 {s['stop']:.0%}")
 
 
+# ---------------------------------------------------------------- 明天的名單
+
+def scan_next_day(sym: str, bars5: list[Bar], daily: list[Bar], min_up: float = 0.01, max_w: float = 3.0,
+                  lookback: int = 20) -> dict | None:
+    """策略一的盤前名單：最後一個完整交易日收漲 ≥ min_up，就用到那天為止的 lookback 天 15 分 K 畫明天的密集區，
+    列出收盤價上方 max_w 個寬度以內的密集區（明天要「從下面碰進來」才會有訊號），附停損價（上緣＋1 檔）。"""
+    days = sessions(bars5)
+    full = [d for d, v in days.items() if minute_of(v[-1]) >= CONT_END - 10]
+    if len(full) < lookback:
+        return None
+    last = full[-1]
+    dmap = {b.time(TZ).date(): b for b in daily}
+    prev = [d for d in sorted(dmap) if d < last]
+    if last not in dmap or not prev:
+        return None
+    close, pclose = dmap[last].close, dmap[prev[-1]].close
+    chg = close / pclose - 1
+    if chg < min_up:
+        return None
+    past = [b for d in full[-lookback:] for b in resample_day(days[d], 15)]
+    z = zones_from_bars(past)
+    if not z:
+        return None
+    width = past[-1].close * 0.017
+    above = []
+    for lo, hi, n in sorted(z["密集"]):
+        if hi > close and lo - close <= max_w * width:
+            stop = ceil_tick(hi + tick(hi) * 0.5)
+            above.append({"lo": lo, "hi": hi, "n": n, "stop": stop, "dist": max(lo - close, 0) / close,
+                          "risk": (stop - lo) / lo, "inside": lo <= close})
+    return {"sym": sym, "day": last, "close": close, "chg": chg, "vol_lots": dmap[last].volume / 1000,
+            "zones": above, "width": width}
+
+
 # ---------------------------------------------------------------- 資料
 
 def load_pool(pool_dir: str, index5: str | None = None, index_daily: str | None = None,
@@ -364,14 +398,53 @@ def load_pool(pool_dir: str, index5: str | None = None, index_daily: str | None 
     return out
 
 
+def _scan(args: argparse.Namespace) -> None:
+    rows = []
+    for f in sorted(os.listdir(args.pool)):
+        if not f.endswith("_5m_60d.json"):
+            continue
+        sym = f[:-len("_5m_60d.json")]
+        bars = {b.ts: b for b in load(os.path.join(args.pool, f))}
+        new5 = os.path.join(args.scan, f"{sym}_5m_5d.json")
+        if os.path.exists(new5):
+            bars.update({b.ts: b for b in load(new5)})
+        daily = {b.ts: b for b in load(os.path.join(args.pool, f"{sym}_1d_1y.json"))}
+        new1 = os.path.join(args.scan, f"{sym}_1d_5d.json")
+        if os.path.exists(new1):
+            daily.update({b.ts: b for b in load(new1)})
+        r = scan_next_day(sym, [bars[k] for k in sorted(bars)], [daily[k] for k in sorted(daily)])
+        if r:
+            rows.append(r)
+    for sym, m5, d1 in args.extra:          # --extra 代號 5分K[,5分K…] 日K[,日K…]
+        bars = {b.ts: b for p in m5.split(",") for b in load(p)}
+        daily = {b.ts: b for p in d1.split(",") for b in load(p)}
+        r = scan_next_day(sym, [bars[k] for k in sorted(bars)], [daily[k] for k in sorted(daily)])
+        if r:
+            rows.append(r)
+    if not rows:
+        print("沒有符合「收漲 1% 以上」的股票")
+        return
+    print(f"資料日 {rows[0]['day']}，收漲 ≥ 1%：{len(rows)} 檔（下一個交易日的候選）")
+    for r in sorted(rows, key=lambda r: -r["chg"]):
+        zs = "；".join(f"{z['lo']:.1f}～{z['hi']:.1f}（{z['n']} 個轉折，停損 {z['stop']:g}，"
+                       f"{'收盤在區間裡' if z['inside'] else '離下緣 +' + format(z['dist'], '.1%')}）"
+                       for z in r["zones"]) or "上方 3 個寬度內沒有密集區"
+        print(f"  {r['sym']:8s} 收 {r['close']:g}（{r['chg']:+.1%}，{r['vol_lots']:,.0f} 張）｜{zs}")
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="使用者的區間＋5 分 K 打法回測（54 檔）")
     ap.add_argument("--pool", required=True, help="資料夾：<代號>_5m_60d.json 配 <代號>_1d_1y.json")
     ap.add_argument("--index", default=None, help="加權 5 分 K")
     ap.add_argument("--index-daily", default=None, help="加權日 K")
-    ap.add_argument("--extra", nargs=3, action="append", default=[], metavar=("SYM", "M5", "D1"))
+    ap.add_argument("--extra", nargs=3, action="append", default=[], metavar=("SYM", "M5", "D1"),
+                    help="另外加一檔；--scan 時 M5、D1 可以用逗號接好幾個檔")
     ap.add_argument("--universe", action="store_true", help="套用選股濾網 U")
+    ap.add_argument("--scan", default=None, help="資料夾：<代號>_5m_5d.json＋<代號>_1d_5d.json（最新的完整一天）→ 列出明天的名單")
     args = ap.parse_args(argv)
+    if args.scan:
+        _scan(args)
+        return
     pool = load_pool(args.pool, args.index, args.index_daily, [tuple(x) for x in args.extra])
     exits = ("hold", "close", "trail", "half", "be")
     up1 = lambda c: (prev_ret(c) or 0) >= 0.01  # noqa: E731

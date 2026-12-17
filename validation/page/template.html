@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>區間反壓空圖解</title>
+<meta name="claude:search" content="台股當沖策略「區間反壓空」的圖解頁：用真實 5 分 K 標出區間、進場、停損、出場，說明回測時區間怎麼自動畫、出場方式比較，並附下一個交易日依規則篩出的觀察名單。深色看盤風格，紅漲綠跌的 K 線圖。也可稱為交易策略說明、回測報告、盤前名單。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f6,#0c0f0e);--panel:light-dark(#ffffff,#121715);--ink:light-dark(#121614,#e7ece9);--mute:light-dark(#5b645f,#9aa59f);--line:light-dark(#dfe4e1,#26302c);--up:#e5333b;--down:#16a34a;--zone:light-dark(rgba(37,128,230,.16),rgba(74,163,255,.2));--zoneb:light-dark(#2580e6,#4aa3ff);--acc:light-dark(#0a8f9b,#38d6e0);--bad:#ff6f59;--hero:light-dark(#00463c,#00352d);--heroink:#f2f8f1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Inter",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight","Noto Sans TC",sans-serif;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.6vw,48px)}
+h2{font-size:clamp(24px,3vw,34px)}
+p{max-width:70ch}
+.hero{background:var(--hero);color:var(--heroink)}
+.hero p{color:#cfe3d8}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin:18px 0 22px}
+.figs div{display:flex;flex-direction:column}
+.figs b{font:700 clamp(26px,3.4vw,38px)/1.05 "Inter Tight",sans-serif;color:#e6f5c8}
+.figs span{font-size:14px;color:#cfe3d8}
+.chart{background:var(--panel);border-radius:14px;padding:12px;color:var(--ink)}
+.chart svg{display:block;width:100%;height:auto}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.hero figcaption{color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-top:18px;counter-reset:s}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.step h3{margin:0 0 6px;font-size:18px}
+.step h3::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--bg);font:700 15px "Inter Tight";margin-right:8px}
+.step p{margin:0;font-size:15px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+ul{padding-left:1.2em;margin:.4em 0}
+li{margin:.25em 0}
+.bars{display:grid;gap:8px;margin-top:14px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:22px;border-radius:4px;background:var(--acc)}
+.bar i.neg{background:var(--bad)}
+.bar em{font-style:normal;font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 5em}.bar span{grid-column:1/-1}}
+.note{border-left:4px solid var(--bad);padding:10px 14px;background:var(--panel);border-radius:0 10px 10px 0;margin:16px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute)}
+td.up{color:var(--up)}
+.muted{color:var(--mute);font-size:14px}
+.nav{display:flex;gap:18px;flex-wrap:nowrap;font-size:15px;padding-bottom:4px}
+.nav a{color:#e6f5c8;flex:none}
+a{color:var(--acc)}
+.disc{font-size:15px;color:var(--mute)}
+</style>
+</head>
+<body>
+<section class="band hero">
+<div class="wrap">
+<nav class="nav scroll"><a href="#steps">五個步驟</a><a href="#zones">區間怎麼畫</a><a href="#loss">輸的樣子</a><a href="#exit">出場</a><a href="#watch">12/18 名單</a><a href="#limits">限制</a></nav>
+<h1>昨天漲、碰區間收不上去，5 分 K 收回下緣就空</h1>
+<p>這是回測裡唯一扣完成本還賺錢的打法：54 檔大型股、2026-10-22～12-16 共 39 個交易日。</p>
+<div class="figs">
+<div><b>498 筆</b><span>只做昨天收漲 1% 以上</span></div>
+<div><b>+1.06%</b><span>每筆淨報酬（扣不打折成本，分群 t 2.3）</span></div>
+<div><b>61%</b><span>扣成本後勝率</span></div>
+<div><b>20%</b><span>被停損的比例</span></div>
+</div>
+<figure class="chart"><svg id="win" role="img" aria-label="2395 研華 2026-12-15 的 5 分 K：從下面碰進 673.5～685 區間、收回下緣後在 670 放空，停損 686，13:20 在 660 出場"></svg>
+<figcaption id="wincap"></figcaption></figure>
+</div>
+</section>
+
+<section class="band" id="steps">
+<div class="wrap">
+<h2>五個步驟，每一步都是 5 分 K 收盤才算</h2>
+<div class="steps">
+<div class="step"><h3>選日子</h3><p>昨天收漲 1% 以上。昨天沒漲 1% 的日子，同樣的打法每筆是虧的（−0.17%）。</p></div>
+<div class="step"><h3>盤前畫區間</h3><p>前 20 天 15 分 K 轉折最密的區（下一節）。盤中不改。</p></div>
+<div class="step"><h3>等它從下面碰進來</h3><p>前一根收在下緣以下，這根最高碰到下緣，才算「到了」。開盤就在區間裡不算。</p></div>
+<div class="step"><h3>收不上去、收回下緣</h3><p>還沒有一根收在上緣以上，就出現一根收在下緣以下 → 下一根開盤空。收上上緣＝突破，這次不做。12:30 以後不做。</p></div>
+<div class="step"><h3>停損上緣＋1 檔，抱到 13:20</h3><p>停損中位數離進場約 2.4%。抱不住就用「跌了 1 個區間寬度以後，停損移到進場價」。</p></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="zones">
+<div class="wrap">
+<h2>回測裡的區間：每天盤前，用前 20 天的轉折點自動畫</h2>
+<div class="two">
+<figure class="chart"><svg id="build" role="img" aria-label="2395 在 12/15 開盤前 20 天的 15 分 K 收盤線、轉折點和自動畫出的密集區，右邊是每個價位的轉折點數量"></svg>
+<figcaption id="buildcap"></figcaption></figure>
+<div>
+<ul>
+<li><b>轉折點</b>：15 分 K 左右各 2 根裡的最高或最低（圖上的點）。</li>
+<li><b>區間寬</b>：昨天收盤的 1.7%（2395 約 11～12 元）。</li>
+<li><b>數轉折</b>：拿這個寬度從最低滑到最高，每次移 1/4 寬，數裡面有幾個轉折點（右邊的長條）。</li>
+<li><b>密集區</b>：4 個以上。數量多的先挑，彼此不重疊（藍色帶）。</li>
+<li><b>對照區</b>：0～1 個轉折、不跟密集區重疊（虛線）。回測裡同樣的打法用對照區是虧的（−0.32%），表示是「轉折密集」在起作用，不是隨便一條線。</li>
+<li><b>不偷看</b>：每天只用前一天以前的資料重畫一次。</li>
+</ul>
+<p class="muted">怎麼用：只用「價格從下面碰進來」的那個區。上方 1 個寬度內還有另一個區時，停損放到上面那個區的上緣，不然就不做（12/09 就是 680～686 被穿過、一路拉到 694～706 才被擋）。</p>
+<div class="note">電腦只看 20 天。2395 的 716～725 是 9～10 月留下的密集區，20 天的視窗看不到，所以 12/17 電腦版在 706 上方畫不出區間。你手畫時看的歷史比較長，這種區用手畫的比較準：事先畫好、盤中不改就可以。</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="loss">
+<div class="wrap">
+<h2>輸的時候長這樣：被掃一次，常常又跌回來</h2>
+<div class="two">
+<figure class="chart"><svg id="losschart" role="img" aria-label="2395 研華 2026-11-27 的 5 分 K：開盤就碰進 589.8～599.9 又收回下緣，587 放空，11:25 在 601 被停損"></svg>
+<figcaption id="losscap"></figcaption></figure>
+<div>
+<p>498 筆裡有 20% 被停損。停損放在上緣＋1 檔，一次大約虧 2%～3%（含成本）。</p>
+<p>12/17 的 2395 也是：716～725（手畫）10:15 空 711，11:50 被最高 727 掃到 726 停損，之後跌回 713，收盤 706。</p>
+<p>停損不能拿掉：不設停損時最差一筆 −14%。停損往上多放半個寬度，被停損的比例從 21% 降到 12%，但最差一筆會變大。</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="exit">
+<div class="wrap">
+<h2>出場：抱到 13:20 最好，均線移動停利最差</h2>
+<p>同一批 498 筆進場，只換出場方式，每筆淨報酬：</p>
+<div class="bars" id="exitbars"></div>
+<p class="muted">放空之後價格常先反彈碰一下 5 分 K 均線再往下，均線停利剛好在那裡出場。「先出一半」勝率最高（72%），但期望值砍半。</p>
+</div>
+</section>
+
+<section class="band" id="watch">
+<div class="wrap">
+<h2>12/18 觀察名單：12/17 收漲 1% 以上、上方有密集區的</h2>
+<div class="note">12/17 加權大漲 3.8%（36,867 → 38,267），54 檔裡有 46 檔收漲 1% 以上，很多漲停。回測裡「加權前一天漲 1.5% 以上」的日子只有 9 天，這個打法每筆 +0.69%（t 1.1），比平常弱、也不穩定。漲停股隔天可能跳空，實際能不能先賣、有沒有券，請跟券商確認。</div>
+<div class="scroll"><table id="wt"><thead><tr><th>代號</th><th>12/17 收</th><th>漲幅</th><th>上方最近的密集區</th><th>停損</th><th>離下緣</th><th>收盤所在的區</th></tr></thead><tbody></tbody></table></div>
+<p class="muted">電腦自動畫（前 20 天 15 分 K），區間往外取到合法檔位，停損＝上緣＋1 檔。上方最近的區如果離「收盤所在的區」不到 1 個寬度，停損改放到更上面那個區的上緣。這是照規則篩出來的觀察名單，要等盤中真的出現「從下面碰進來、收回下緣」才算訊號，不是推薦。2395 用手畫的 716～725，停損 726。</p>
+</div>
+</section>
+
+<section class="band" id="limits">
+<div class="wrap">
+<h2>限制</h2>
+<ul>
+<li>只有 39 個交易日，而且大部分是空頭（加權 10/06 49,969 → 12/16 34,848）。12/16～12/17 開始急彈，盤勢如果翻多，這個打法要重驗。</li>
+<li>同一段期間、同樣昨天漲 1% 的日子，09:05 開盤直接空（不設停損）也有 +1.41%：優勢大多來自「昨天漲多」這個盤型，區間給的是停損位置和進場時機。</li>
+<li>區間是電腦版；你的 tick 吃單、K 棒形狀判斷沒有放進回測。</li>
+<li>成本用手續費不打折＋當沖證交稅 0.15%；沒算滑價、券源、處置股。</li>
+</ul>
+<p class="disc">資料：Yahoo Finance 5 分 K／日 K。報告：validation/2026-12-17_user_zone_5m_playbook.md、validation/2026-12-17_2395_early_high_reversal.md。僅供研究討論，不構成投資建議。</p>
+</div>
+</section>
+
+<script>
+{
+const DATA = __DATA__;
+const NS = "http://www.w3.org/2000/svg";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const fmt = (x, d) => Number(x).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = x => (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
+
+function candle(svg, e, opt) {
+  const W = svg.clientWidth || 800, H = Math.max(260, Math.min(460, W * 0.55));
+  const L = 8, R = 54, T = 16, B = 26;
+  const n = e.bars.length;
+  const xs = i => L + (i + 0.5) * (W - L - R) / n;
+  let lo = Math.min(...e.bars.map(b => b[3]), e.zone[0]), hi = Math.max(...e.bars.map(b => b[2]), e.stop, e.zone[1]);
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const ys = p => T + (hi - p) * (H - T - B) / (hi - lo);
+  const bw = Math.max(1.5, (W - L - R) / n * 0.62);
+  let s = "";
+  const step = (hi - lo) > 60 ? 10 : 5;
+  for (let p = Math.ceil(lo / step) * step; p <= hi; p += step)
+    s += `<line x1="${L}" x2="${W - R}" y1="${ys(p)}" y2="${ys(p)}" stroke="currentColor" stroke-opacity=".08"/><text x="${W - R + 6}" y="${ys(p) + 4}" font-size="12" fill="currentColor" fill-opacity=".55">${p}</text>`;
+  s += `<rect x="${L}" width="${W - L - R}" y="${ys(e.zone[1])}" height="${ys(e.zone[0]) - ys(e.zone[1])}" fill="var(--zone)"/>`;
+  s += `<line x1="${L}" x2="${W - R}" y1="${ys(e.zone[0])}" y2="${ys(e.zone[0])}" stroke="var(--zoneb)" stroke-width="1.5"/><line x1="${L}" x2="${W - R}" y1="${ys(e.zone[1])}" y2="${ys(e.zone[1])}" stroke="var(--zoneb)" stroke-width="1"/>`;
+  s += `<text x="${W - R - 6}" y="${ys(e.zone[1]) - 6}" text-anchor="end" font-size="13" fill="var(--zoneb)">密集區 ${e.zone[0]}～${e.zone[1]}</text>`;
+  e.bars.forEach((b, i) => {
+    const up = b[4] >= b[1], c = up ? "var(--up)" : "var(--down)";
+    s += `<line x1="${xs(i)}" x2="${xs(i)}" y1="${ys(b[2])}" y2="${ys(b[3])}" stroke="${c}"/>`;
+    s += `<rect x="${xs(i) - bw / 2}" width="${bw}" y="${ys(Math.max(b[1], b[4]))}" height="${Math.max(1, Math.abs(ys(b[1]) - ys(b[4])))}" fill="${c}"/>`;
+  });
+  const xe = xs(e.i_entry), xx = xs(e.i_exit);
+  s += `<line x1="${xe}" x2="${xx}" y1="${ys(e.stop)}" y2="${ys(e.stop)}" stroke="var(--bad)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  s += `<text x="${xe + 4}" y="${ys(e.stop) - 6}" font-size="13" fill="var(--bad)">停損 ${e.stop}＝上緣＋1 檔</text>`;
+  s += `<line x1="${xe}" x2="${xx}" y1="${ys(e.entry)}" y2="${ys(e.exit)}" stroke="var(--acc)" stroke-width="2"/>`;
+  s += `<circle cx="${xe}" cy="${ys(e.entry)}" r="6" fill="var(--acc)"/><circle cx="${xx}" cy="${ys(e.exit)}" r="6" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+  const lab = (x, y, t, anchor, col) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="${col || "currentColor"}">${esc(t)}</text>`;
+  const ia = e.i_arr, isg = e.i_sig;
+  if (ia !== isg) s += lab(xs(ia), ys(e.bars[ia][2]) - 10, "① 從下面碰進來", "start");
+  s += `<line x1="${xs(isg)}" x2="${xs(isg)}" y1="${T}" y2="${H - B}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+  s += lab(xs(isg) + 6, H - B - 26, ia === isg ? "①② 碰進來、同一根就收回下緣" : "② 收回下緣以下＝訊號", "start");
+  s += lab(xe + 10, ys(e.entry) + 20, `③ ${e.bars[e.i_entry][0]} 開盤空 ${e.entry}`, "start", "var(--acc)");
+  const xr = Math.min(xx, W - R - 4);
+  s += lab(xr, ys(e.exit) + (e.reason === "stop" ? -14 : 22), e.reason === "stop" ? `${e.bars[e.i_exit][0]} 停損 ${e.exit}` : `④ 13:20 出 ${e.exit}`, "end", e.reason === "stop" ? "var(--bad)" : "var(--acc)");
+  [0, Math.floor(n / 4), Math.floor(n / 2), Math.floor(3 * n / 4), n - 1].forEach(i => s += `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".55">${e.bars[i][0]}</text>`);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+
+function build(svg, z) {
+  const W = svg.clientWidth || 800, H = Math.max(280, Math.min(480, W * 0.62));
+  const L = 8, R = 52, T = 12, B = 24, HW = Math.max(70, W * 0.2);
+  const n = z.closes.length, x1 = W - R - HW - 10;
+  const xs = i => L + i * (x1 - L) / (n - 1);
+  let lo = Math.min(...z.lows), hi = Math.max(...z.highs);
+  const ys = p => T + (hi - p) * (H - T - B) / (hi - lo);
+  let s = "";
+  for (let p = Math.ceil(lo / 20) * 20; p <= hi; p += 20)
+    s += `<line x1="${L}" x2="${W - R}" y1="${ys(p)}" y2="${ys(p)}" stroke="currentColor" stroke-opacity=".08"/><text x="${W - R + 6}" y="${ys(p) + 4}" font-size="12" fill="currentColor" fill-opacity=".55">${p}</text>`;
+  z.ctrl.forEach(([a, b]) => s += `<rect x="${L}" width="${W - R - L}" y="${ys(b)}" height="${ys(a) - ys(b)}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="4 4"/>`);
+  z.dense.forEach(([a, b, m]) => {
+    s += `<rect x="${L}" width="${W - R - L}" y="${ys(b)}" height="${ys(a) - ys(b)}" fill="var(--zone)" stroke="var(--zoneb)" stroke-width=".8"/>`;
+    s += `<text x="${x1 - 4}" y="${ys(b) + 13}" text-anchor="end" font-size="12" fill="var(--zoneb)">${m} 個</text>`;
+  });
+  s += `<polyline fill="none" stroke="currentColor" stroke-opacity=".8" stroke-width="1.2" points="${z.closes.map((c, i) => xs(i).toFixed(1) + "," + ys(c).toFixed(1)).join(" ")}"/>`;
+  z.pivots.forEach(([i, p, t]) => s += `<circle cx="${xs(i)}" cy="${ys(p)}" r="2.6" fill="${t === "H" ? "var(--up)" : "var(--down)"}"/>`);
+  const bins = [], step = z.width / 4;
+  for (let a = lo; a < hi; a += step) bins.push([a, z.pivots.filter(([, p]) => p >= a && p < a + step).length]);
+  const mx = Math.max(...bins.map(b => b[1]));
+  bins.forEach(([a, c]) => s += `<rect x="${x1 + 10}" y="${ys(a + step)}" height="${Math.max(1, ys(a) - ys(a + step) - 1)}" width="${c / mx * (HW - 10)}" fill="var(--acc)" fill-opacity=".75"/>`);
+  s += `<text x="${x1 + 10}" y="${H - 6}" font-size="12" fill="currentColor" fill-opacity=".6">轉折點數</text>`;
+  z.starts.filter((_, k) => k % 5 === 0).forEach(([i, d]) => s += `<text x="${xs(i)}" y="${H - 6}" font-size="12" fill="currentColor" fill-opacity=".55">${d}</text>`);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+
+const w = DATA.win, l = DATA.loss, z = DATA.build;
+document.getElementById("wincap").textContent = `2395 研華 ${w.day}（昨天 ${pct(w.prev_ret)}）。電腦自動畫的密集區 ${w.zone[0]}～${w.zone[1]}：${w.bars[w.i_arr][0]} 從下面碰進來，${w.bars[w.i_sig][0]} 那根收回下緣以下，下一根開盤空 ${w.entry}，13:20 出 ${w.exit}，扣成本 ${pct(w.net)}。`;
+document.getElementById("losscap").textContent = `2395 研華 ${l.day}（昨天 ${pct(l.prev_ret)}）。${l.bars[l.i_sig][0]} 那根跳進 ${l.zone[0]}～${l.zone[1]} 又收回下緣，下一根空 ${l.entry}，${l.bars[l.i_exit][0]} 停損 ${l.exit}，扣成本 ${pct(l.net)}。`;
+document.getElementById("buildcap").textContent = `2395 在 ${z.day} 開盤前的 20 天 15 分 K（線）和轉折點（紅＝高點、綠＝低點）。藍色帶＝密集區（數字是裡面的轉折點數），虛線＝對照區。當天用到的是 ${w.zone[0]}～${w.zone[1]}。`;
+
+const EX = [["抱到 13:20", 1.06], ["抱到收盤（收盤競價）", 0.95], ["到 1 個寬度後保本", 0.83], ["到 1 個寬度先出一半＋保本", 0.51], ["11:00 時間出場", 0.50], ["12:00 時間出場", 0.44], ["收回區間下緣以上就出", 0.40], ["收上 40 均出場", 0.05], ["收上 20 均出場", -0.07], ["收上 10 均出場", -0.12]];
+const mxe = Math.max(...EX.map(e => Math.abs(e[1])));
+document.getElementById("exitbars").innerHTML = EX.map(([t, v]) => `<div class="bar"><span>${t}</span><i class="${v < 0 ? "neg" : ""}" style="width:${Math.max(2, Math.abs(v) / mxe * 100)}%"></i><em>${v >= 0 ? "+" : ""}${v.toFixed(2)}%</em></div>`).join("");
+
+const dec = x => x < 100 ? 2 : (x < 1000 ? 1 : 0);
+document.querySelector("#wt tbody").innerHTML = DATA.watch.map(r => `<tr><td>${esc(r.sym)}</td><td>${fmt(r.close, dec(r.close))}</td><td class="up">${pct(r.chg)}</td><td>${r.zone ? fmt(r.zone[0], dec(r.close)) + "～" + fmt(r.zone[1], dec(r.close)) : "上方 3 個寬度內沒有"}</td><td>${r.stop ? fmt(r.stop, dec(r.close)) : "－"}</td><td>${r.dist != null ? "+" + (r.dist * 100).toFixed(1) + "%" : "－"}</td><td>${r.inside ? fmt(r.inside[0], dec(r.close)) + "～" + fmt(r.inside[1], dec(r.close)) : "－"}</td></tr>`).join("");
+
+const draw = () => { candle(document.getElementById("win"), w); candle(document.getElementById("losschart"), l); build(document.getElementById("build"), z); };
+const ro = new ResizeObserver(draw);
+["win", "losschart", "build"].forEach(id => ro.observe(document.getElementById(id)));
+draw();
+}
+</script>
+</body>
+</html>

@@ -869,16 +869,24 @@ def daily_zones(ctxs: list[DayCtx], minutes: int = 15, lookback: int = 20, width
     days = [resample_day(c.bars, minutes) for c in ctxs]
     out: dict = {}
     for d in range(lookback, len(days)):
-        past = [b for x in days[d - lookback:d] for b in x]
-        piv = [p for _, p, _ in series_pivots(past, k)]
-        if not piv:
-            continue
-        width = past[-1].close * width_pct
-        lo_b, hi_b = min(b.low for b in past), max(b.high for b in past)
-        dense = pick_zones(piv, width, lo_b, hi_b, lambda n: n >= min_count)
-        ctrl = pick_zones(piv, width, lo_b, hi_b, lambda n: n <= 1, taken=[(a, b) for a, b, _ in dense])
-        out[ctxs[d].day] = {"密集": dense, "對照": ctrl}
+        z = zones_from_bars([b for x in days[d - lookback:d] for b in x], width_pct, min_count, k)
+        if z:
+            out[ctxs[d].day] = z
     return out
+
+
+def zones_from_bars(past: list[Bar], width_pct: float = 0.017, min_count: int = 4,
+                    k: int = 2) -> dict[str, list[tuple[float, float, int]]] | None:
+    """用一段 K 棒（例如前 20 天的 15 分 K）畫區間：{"密集": [...], "對照": [...]}。daily_zones 每天呼叫一次；
+    要畫「明天」的區間，就把到今天為止的 20 天丟進來。"""
+    piv = [p for _, p, _ in series_pivots(past, k)]
+    if not piv:
+        return None
+    width = past[-1].close * width_pct
+    lo_b, hi_b = min(b.low for b in past), max(b.high for b in past)
+    dense = pick_zones(piv, width, lo_b, hi_b, lambda n: n >= min_count)
+    ctrl = pick_zones(piv, width, lo_b, hi_b, lambda n: n <= 1, taken=[(a, b) for a, b, _ in dense])
+    return {"密集": dense, "對照": ctrl}
 
 
 def sig_zone_reject(ctx: DayCtx, start_i: int = 0, zones: list | Callable[[DayCtx], list] = (),
