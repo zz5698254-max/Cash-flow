@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>區間反壓空實戰案例</title>
+<meta name="claude:search" content="台股當沖「區間反壓空」的實戰案例集：回測裡每一筆成交都畫成 5 分 K，標出區間、訊號、進場、停損、出場與淨報酬，附其他區間打法的回測比較。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f6,#0c0f0e);--panel:light-dark(#ffffff,#121715);--ink:light-dark(#121614,#e7ece9);--mute:light-dark(#5b645f,#9aa59f);--line:light-dark(#dfe4e1,#26302c);--up:#e5333b;--down:#16a34a;--zone:light-dark(rgba(37,128,230,.16),rgba(74,163,255,.2));--zone2:light-dark(rgba(120,120,120,.10),rgba(160,160,160,.10));--zoneb:light-dark(#2580e6,#4aa3ff);--acc:light-dark(#0a8f9b,#38d6e0);--bad:#ff6f59;--hero:light-dark(#00463c,#00352d);--heroink:#f2f8f1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Inter Tight","Noto Sans TC",sans-serif;line-height:1.15;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.6vw,48px)}
+h2{font-size:clamp(24px,3vw,34px)}
+p{max-width:72ch}
+.hero{background:var(--hero);color:var(--heroink)}
+.hero p{color:#cfe3d8}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin:18px 0 6px}
+.figs div{display:flex;flex-direction:column}
+.figs b{font:700 clamp(26px,3.4vw,38px)/1.05 "Inter Tight",sans-serif;color:#e6f5c8;font-variant-numeric:tabular-nums}
+.figs span{font-size:14px;color:#cfe3d8}
+.note{border-left:4px solid var(--bad);padding:10px 14px;background:var(--panel);border-radius:0 10px 10px 0;margin:16px 0;color:var(--ink)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:14px}
+.legend div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+.legend b{display:block}
+.flt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.flt span{color:var(--mute);font-size:14px;margin-right:2px}
+.flt button{font:inherit;font-size:15px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:40px}
+.flt button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+#count{color:var(--mute);font-size:15px;margin:4px 0 14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.card header h3{font-size:20px;margin:0}
+.card header .d{color:var(--mute);font-size:15px}
+.card header .r{margin-left:auto;font:700 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.pos{color:var(--up)}.neg{color:var(--down)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tg{display:inline-block;font-size:13px;line-height:1;padding:4px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.tg.s{border-color:var(--bad);color:var(--bad)}
+.tg.l{border-color:var(--zoneb);color:var(--zoneb)}
+.card svg{display:block;width:100%;height:auto}
+.steps{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
+.steps td{padding:5px 6px;border-top:1px solid var(--line);vertical-align:top}
+.steps td:first-child{white-space:nowrap;color:var(--mute);width:3.6em}
+.steps td:nth-child(2){white-space:nowrap;width:5.5em}
+.more{display:flex;justify-content:center;margin-top:18px}
+.more button{font:inherit;padding:10px 22px;border-radius:999px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer;min-height:44px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+table.t th,table.t td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.t th:first-child,table.t td:first-child,table.t td.v,table.t th:last-child{text-align:left}
+table.t td.v{white-space:normal;min-width:16em;color:var(--mute)}
+table.t th{font-weight:500;color:var(--mute)}
+table.t tr.hl td{background:light-dark(rgba(10,143,155,.08),rgba(56,214,224,.08))}
+footer{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<section class="band hero">
+<div class="wrap">
+<h1>區間反壓空：實戰案例</h1>
+<p>回測裡符合條件的每一筆單都在這裡，不挑。每張圖是那天真實的 5 分 K，標出開盤前就畫好的密集區、碰進區間、收回訊號、進場、停損、出場。</p>
+<div class="figs" id="figs"></div>
+<p style="font-size:14px" id="rule"></p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>先看懂一張圖</h2>
+<div class="legend">
+<div><b>藍色帶＝這筆用的區間</b>開盤前用前 20 天 15 分 K（或 250 天 60 分 K「長期」）的轉折點自動畫的；灰色帶是當天其他區間。</div>
+<div><b>① 碰進來</b>前一根收在下緣以下，這根最高碰到下緣。</div>
+<div><b>② 訊號</b>還沒收過上緣，就有一根收回下緣以下（虛線那根）。</div>
+<div><b>③ 進場</b>訊號下一根開盤空。紅色虛線＝停損：碰進來以來最高（或上緣）再加一檔。</div>
+<div><b>④ 出場</b>碰到停損就出，不然抱到 13:20 那根收盤。報酬已扣當沖來回成本約 0.435%。</div>
+</div>
+<div class="note" id="honest"></div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2 id="h-list">全部案例</h2>
+<div class="flt" id="f-kind"><span>打法</span></div>
+<div class="flt" id="f-res"><span>結果</span></div>
+<div class="flt" id="f-sort"><span>排序</span></div>
+<div id="count"></div>
+<div class="cards" id="cards"></div>
+<div class="more"><button id="more" type="button">再多 10 筆</button></div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>同一批單，換出場方式</h2>
+<p>同樣 <span id="n-main"></span> 筆現行打法的進場，只換出場。抱到收盤還是最好，提早停利都在砍掉獲利。</p>
+<div class="scroll"><table class="t" id="exits"></table></div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>區間的其他打法：回測結果</h2>
+<p>同一批股票（收盤 ≥50 元、非嚴重套牢）、同一套自動區間、09:00～10:00 的訊號，停損後抱到收盤。「比盲做」＝同一檔同一天 09:05 直接進同方向、抱到收盤，配對相減；正的才代表訊號本身有加分。</p>
+<div class="flt" id="f-tf"><span>昨日</span></div>
+<div class="scroll"><table class="t" id="tactics"></table></div>
+<p style="font-size:14px;color:var(--mute)">期間 2026-10-20～12-17（約 39 個交易日），這段加權跌了大約 19%，波動很大：做多的打法全部虧，不代表多頭時也一樣。試了 7 種打法 × 3 種昨日濾網 × 2 種時段 × 2 種股票池，挑最好看的一格一定會偏高，t 值要打折看。表裡的 Z 只用 20 天區間（所以筆數比上面的案例少）；上面的案例另外加了 250 天的長期區間。</p>
+</div>
+</section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">
+資料：Yahoo Finance 5 分 K、日 K、60 分 K（2026-12-17 下載）。回測與產生這一頁的程式：<code>tools/case_book.py</code>、<code>tools/zone_tactics.py</code>。僅供研究討論，不構成投資建議。
+</div></footer>
+
+<script>
+{
+const DATA = __DATA__;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const pct = (x, d = 2) => (x >= 0 ? "+" : "") + (x * 100).toFixed(d) + "%";
+const num = x => { const v = Math.round(x * 100) / 100; return String(v); };
+const C = DATA.cases, S = DATA.sum.main, SG = DATA.sum.G;
+
+document.getElementById("figs").innerHTML = [
+  [S.n, "筆（" + S.days + " 個交易日）"], [Math.round(S.win * 100) + "%", "勝率"], [pct(S.mean), "每筆淨報酬"],
+  [Math.round(S.stop * 100) + "%", "被停損"], [pct(Math.min(...C.filter(c => c.kind === "main").map(c => c.ret)), 1), "最差一筆"]
+].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+document.getElementById("rule").textContent =
+  "條件：昨天漲 ≥1%、昨收 ≥50 元、非嚴重套牢（離 120 日高沒跌超過 25%、半年量沒有一半以上套在上面）；09:00～10:00 的訊號才做；每檔每天只做第一個訊號。";
+document.getElementById("honest").innerHTML =
+  `<b>老實說：</b>同樣這 ${S.n} 個股票日，09:05 開盤直接空、抱到收盤，平均是 ${pct(S.base)}，比照訊號做的 ${pct(S.mean)} 還多。這段期間「昨天漲、今天早上回」本身就很賺；訊號的價值主要在<b>有一個明確的停損</b>（最差一筆 ${pct(Math.min(...C.filter(c => c.kind === "main").map(c => c.ret)), 1)}，盲做的最差是 ${pct(Math.min(...C.filter(c => c.kind === "main").map(c => c.base)), 1)}），不是更高的報酬。`;
+document.getElementById("n-main").textContent = S.n;
+
+// ---- 圖
+function chart(c) {
+  const W = Math.round(Math.min(600, Math.max(330, Math.min(innerWidth, 1240) - 70))), H = Math.round(Math.max(240, W * 0.52)), L = 6, R = 50, T = 14, B = 24;
+  const n = c.bars.length;
+  const xs = i => L + (i + 0.5) * (W - L - R) / n;
+  let lo = Math.min(...c.bars.map(b => b[3])), hi = Math.max(...c.bars.map(b => b[2]), c.stop);
+  lo = Math.min(lo, c.zone[0]); hi = Math.max(hi, c.zone[1]);
+  const pad = (hi - lo) * 0.07; lo -= pad; hi += pad;
+  const ys = p => T + (hi - p) * (H - T - B) / (hi - lo);
+  const bw = Math.max(1.5, (W - L - R) / n * 0.62);
+  const rng = hi - lo, raw = rng / 5, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw);
+  let s = "";
+  for (let p = Math.ceil(lo / step) * step; p <= hi; p += step)
+    s += `<line x1="${L}" x2="${W - R}" y1="${ys(p)}" y2="${ys(p)}" stroke="currentColor" stroke-opacity=".08"/><text x="${W - R + 5}" y="${ys(p) + 4}" font-size="11" fill="currentColor" fill-opacity=".55">${num(p)}</text>`;
+  c.zones.forEach(z => {
+    if (z[1] < lo || z[0] > hi || (z[0] === c.zone[0] && z[1] === c.zone[1])) return;
+    const a = Math.max(z[0], lo), b = Math.min(z[1], hi);
+    s += `<rect x="${L}" width="${W - L - R}" y="${ys(b)}" height="${ys(a) - ys(b)}" fill="var(--zone2)"/>`;
+  });
+  s += `<rect x="${L}" width="${W - L - R}" y="${ys(c.zone[1])}" height="${ys(c.zone[0]) - ys(c.zone[1])}" fill="var(--zone)"/>`;
+  s += `<line x1="${L}" x2="${W - R}" y1="${ys(c.zone[0])}" y2="${ys(c.zone[0])}" stroke="var(--zoneb)" stroke-width="1.4"/>`;
+  s += `<line x1="${L}" x2="${W - R}" y1="${ys(c.zone[1])}" y2="${ys(c.zone[1])}" stroke="var(--zoneb)" stroke-width="1"/>`;
+  if (c.pc >= lo && c.pc <= hi) s += `<line x1="${L}" x2="${W - R}" y1="${ys(c.pc)}" y2="${ys(c.pc)}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 4"/><text x="${L + 2}" y="${ys(c.pc) - 4}" font-size="11" fill="currentColor" fill-opacity=".6">昨收 ${num(c.pc)}</text>`;
+  c.bars.forEach((b, i) => {
+    const col = b[4] >= b[1] ? "var(--up)" : "var(--down)";
+    s += `<line x1="${xs(i)}" x2="${xs(i)}" y1="${ys(b[2])}" y2="${ys(b[3])}" stroke="${col}"/>`;
+    s += `<rect x="${xs(i) - bw / 2}" width="${bw}" y="${ys(Math.max(b[1], b[4]))}" height="${Math.max(1, Math.abs(ys(b[1]) - ys(b[4])))}" fill="${col}"/>`;
+  });
+  const xe = xs(c.i_e), xx = xs(c.i_x);
+  s += `<line x1="${xs(c.i_sig)}" x2="${xs(c.i_sig)}" y1="${T}" y2="${H - B}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="3 3"/>`;
+  s += `<line x1="${xe}" x2="${Math.max(xx, xe + 8)}" y1="${ys(c.stop)}" y2="${ys(c.stop)}" stroke="var(--bad)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  s += `<line x1="${xe}" x2="${xx}" y1="${ys(c.entry)}" y2="${ys(c.exit)}" stroke="var(--acc)" stroke-width="2"/>`;
+  s += `<circle cx="${xe}" cy="${ys(c.entry)}" r="5.5" fill="var(--acc)"/><circle cx="${xx}" cy="${ys(c.exit)}" r="5.5" fill="none" stroke="${c.why === "stop" ? "var(--bad)" : "var(--acc)"}" stroke-width="2.5"/>`;
+  const tag = (x, y, t, col) => `<g font-size="12" font-weight="700"><circle cx="${x}" cy="${y}" r="8" fill="${col}"/><text x="${x}" y="${y + 4}" text-anchor="middle" fill="var(--panel)">${t}</text></g>`;
+  if (c.kind === "main" && c.i_arr !== c.i_sig) s += tag(xs(c.i_arr), Math.max(T + 8, ys(c.bars[c.i_arr][2]) - 12), "1", "var(--zoneb)");
+  s += tag(xs(c.i_sig), Math.max(T + 8, ys(c.bars[c.i_sig][2]) - 12), "2", "currentColor");
+  s += tag(xe, Math.min(H - B - 8, ys(c.entry) + 16), "3", "var(--acc)");
+  s += tag(xx, ys(c.exit) + (c.why === "stop" ? -16 : 16), "4", c.why === "stop" ? "var(--bad)" : "var(--acc)");
+  [0, Math.floor(n / 4), Math.floor(n / 2), Math.floor(3 * n / 4), n - 1].forEach(i => s += `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".55">${c.bars[i][0]}</text>`);
+  const lbl = `${c.sym} ${c.name} ${c.day} 5 分 K：區間 ${num(c.zone[0])}～${num(c.zone[1])}，${c.bars[c.i_e][0]} 空 ${num(c.entry)}，停損 ${num(c.stop)}，${c.bars[c.i_x][0]} ${c.why === "stop" ? "停損" : "出場"} ${num(c.exit)}，淨 ${pct(c.ret)}`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(lbl)}">${s}</svg>`;
+}
+
+function steps(c) {
+  const b = c.bars, rows = [];
+  if (c.kind === "main") {
+    if (c.i_arr !== c.i_sig) rows.push(["①", b[c.i_arr][0], `最高 ${num(b[c.i_arr][2])} 碰到下緣 ${num(c.zone[0])}（前一根收 ${num(c.i_arr ? b[c.i_arr - 1][4] : c.pc)}）`]);
+    rows.push([c.i_arr === c.i_sig ? "①②" : "②", b[c.i_sig][0], `收 ${num(b[c.i_sig][4])}，回到下緣 ${num(c.zone[0])} 以下${c.i_arr === c.i_sig ? "（同一根碰進來又收回）" : ""}`]);
+  } else {
+    rows.push(["①②", b[0][0], `開盤 ${num(b[0][1])} 跳進昨收上方的區間，第一根收黑 ${num(b[0][4])}`]);
+  }
+  const risk = (c.stop - c.entry) / c.entry;
+  rows.push(["③", b[c.i_e][0], `開盤空 <b>${num(c.entry)}</b>；停損 ${num(c.stop)}（風險 ${(risk * 100).toFixed(1)}%）`]);
+  rows.push(["④", b[c.i_x][0], c.why === "stop" ? `碰到停損，出 <b>${num(c.exit)}</b>` : `抱到最後一根收盤，出 <b>${num(c.exit)}</b>`]);
+  rows.push(["結果", "", `淨 <b class="${c.ret >= 0 ? "pos" : "neg"}">${pct(c.ret)}</b>（約 ${(c.ret / risk >= 0 ? "+" : "") + (c.ret / risk).toFixed(1)}R）；對照：09:05 直接空抱到收盤 ${pct(c.base)}`]);
+  return `<table class="steps">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>`;
+}
+
+function card(c) {
+  const ch = [`<span class="tg">昨漲 ${pct(c.prev, 1)}</span>`];
+  if (c.zsrc === "長期") ch.push(`<span class="tg l">長期區間</span>`);
+  if (c.why === "stop") ch.push(`<span class="tg s">停損</span>`);
+  if (c.dd != null) ch.push(`<span class="tg">離 120 日高 ${pct(c.dd, 0)}</span>`);
+  return `<article class="card"><header><h3>${esc(c.sym)} ${esc(c.name)}</h3><span class="d">${c.day}</span><span class="r ${c.ret >= 0 ? "pos" : "neg"}">${pct(c.ret)}</span></header>
+<div class="chips">${ch.join("")}</div>${chart(c)}${steps(c)}</article>`;
+}
+
+// ---- 篩選
+const st = {kind: "main", res: "all", sort: "day", shown: 10};
+const groups = {
+  kind: [["main", `現行打法（${S.n}）`], ["G", `跳空進壓力區失敗（${SG.n}，對照）`]],
+  res: [["all", "全部"], ["win", "賺的"], ["loss", "賠的"], ["stop", "被停損"], ["long", "長期區間"]],
+  sort: [["day", "日期"], ["best", "賺最多"], ["worst", "賠最多"]],
+};
+for (const [g, opts] of Object.entries(groups)) {
+  const box = document.getElementById("f-" + g);
+  opts.forEach(([v, t]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = t; b.dataset.v = v;
+    b.setAttribute("aria-pressed", String(st[g] === v));
+    b.onclick = () => { st[g] = v; st.shown = 10; box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === v))); render(); };
+    box.appendChild(b);
+  });
+}
+function list() {
+  let xs = C.filter(c => c.kind === st.kind);
+  if (st.res === "win") xs = xs.filter(c => c.ret > 0);
+  if (st.res === "loss") xs = xs.filter(c => c.ret <= 0);
+  if (st.res === "stop") xs = xs.filter(c => c.why === "stop");
+  if (st.res === "long") xs = xs.filter(c => c.zsrc === "長期");
+  if (st.sort === "best") xs = [...xs].sort((a, b) => b.ret - a.ret);
+  else if (st.sort === "worst") xs = [...xs].sort((a, b) => a.ret - b.ret);
+  else xs = [...xs].sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : a.sym.localeCompare(b.sym));
+  return xs;
+}
+function render() {
+  const xs = list();
+  const avg = xs.length ? xs.reduce((a, c) => a + c.ret, 0) / xs.length : 0;
+  document.getElementById("count").textContent = `${xs.length} 筆，平均淨 ${pct(avg)}，勝率 ${xs.length ? Math.round(xs.filter(c => c.ret > 0).length / xs.length * 100) : 0}%`;
+  document.getElementById("cards").innerHTML = xs.slice(0, st.shown).map(card).join("");
+  const m = document.getElementById("more");
+  m.hidden = st.shown >= xs.length;
+  m.textContent = `再多 10 筆（還有 ${Math.max(0, xs.length - st.shown)} 筆）`;
+}
+document.getElementById("more").onclick = () => { st.shown += 10; render(); };
+let rw = innerWidth;
+addEventListener("resize", () => { if (Math.abs(innerWidth - rw) > 80) { rw = innerWidth; render(); } });
+render();
+
+// ---- 出場比較
+{
+  const m = C.filter(c => c.kind === "main");
+  const row = (name, f, desc) => {
+    const r = m.map(f), mu = r.reduce((a, x) => a + x, 0) / r.length;
+    return `<tr${name.startsWith("抱") ? ' class="hl"' : ""}><td>${name}</td><td>${pct(mu)}</td><td>${Math.round(r.filter(x => x > 0).length / r.length * 100)}%</td><td class="v">${desc}</td></tr>`;
+  };
+  document.getElementById("exits").innerHTML = `<tr><th>出場方式</th><th>每筆淨</th><th>勝率</th><th>說明</th></tr>` +
+    row("抱到收盤（現行）", c => c.ret, "停損或 13:20 那根收盤") +
+    row("走 1 個區間寬後停損移到進場價", c => c.alt.be, "保本：少數回頭的單變 0，但也洗掉一些後來大跌的") +
+    row("走 1 個區間寬先出一半", c => c.alt.half, "勝率最高，但每筆少賺一截") +
+    row("到下一個區間上緣停利", c => c.alt.zone, "「區間到區間」：下面的區間常常一下就穿過去，太早下車");
+}
+
+// ---- 其他打法
+{
+  const T = DATA.tactics || [];
+  const verdict = {
+    "Z 衝上壓回空": "現行打法。只有在「昨漲 ≥1%」的日子才有明顯正報酬。",
+    "ZL 跌到支撐站回多": "支撐站回做多：這段期間全部虧，賠率最差的是昨漲日。",
+    "B 跌破支撐續空": "跌破續空：昨漲日勉強正，但比 09:05 盲做差 2% 左右，等跌破才進太晚。",
+    "BL 突破壓力續多": "突破續多：全部虧。",
+    "G 跳空進壓力區失敗空": "跳空進區間、第一根收黑就空：正的但樣本少（不到 50 筆）、t 不到 1，和盲做差不多。",
+    "S 假跌破站回多": "假跌破站回多：勝率不到兩成，停損太近被洗掉。",
+    "U 假突破收回空": "假突破收回空：比 Z 早進，但停損也近，一半被洗出場，淨報酬只有 Z 的三分之一。",
+  };
+  const st2 = {f: "昨漲≥1%"};
+  const box = document.getElementById("f-tf");
+  ["昨漲≥1%", "不限", "昨跌≥1%"].forEach(v => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = v; b.dataset.v = v; b.setAttribute("aria-pressed", String(st2.f === v));
+    b.onclick = () => { st2.f = v; box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === v))); draw(); };
+    box.appendChild(b);
+  });
+  function draw() {
+    const rs = T.filter(r => r.filter === st2.f);
+    document.getElementById("tactics").innerHTML = `<tr><th>打法</th><th>筆數</th><th>每筆淨</th><th>t</th><th>勝率</th><th>停損率</th><th>比盲做</th><th>配對 t</th><th>看法</th></tr>` +
+      rs.map(r => `<tr${r.tactic.startsWith("Z ") ? ' class="hl"' : ""}><td>${esc(r.tactic)}</td><td>${r.n}</td><td class="${r.mean >= 0 ? "pos" : "neg"}">${pct(r.mean)}</td><td>${r.t.toFixed(1)}</td><td>${Math.round(r.win * 100)}%</td><td>${Math.round(r.stop * 100)}%</td><td>${pct(r.diff)}</td><td>${r.diff_t.toFixed(1)}</td><td class="v">${verdict[r.tactic] || ""}</td></tr>`).join("");
+  }
+  draw();
+}
+}
+</script>
+</body>
+</html>
