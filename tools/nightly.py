@@ -3,8 +3,10 @@
 步驟：
   1. Yahoo 奇摩排行榜（上市／上櫃 成交量前 100＋成交值前 100）→ 候選池；股名、已發行股數（快取 data/tw_profiles.json，30 天更新一次）。
   2. 選股池＝固定池（validation/page/pool.txt）＋候選池（去 ETF）。
-  3. 每檔抓 Yahoo 5 分 K（60 天）＋日 K（5 天），用 zone_playbook.scan_next_day 找「最後一個交易日收漲 ≥1%、上方 3 個寬度內有密集區」的。
-  4. 加標籤（量 ≥5,000 張、候選池內週轉率前 100），**只留兩個標籤都有的**；加區間工具（±10%）的結果。
+  3. 每檔抓 Yahoo 5 分 K（60 天）＋日 K（1 年），找最後一個交易日收漲 ≥1% 的；去掉 50 元以下、
+     套牢重的（離 120 日高跌超過 25%，或 120 日成交量一半以上在收盤上方；zone_tool.trapped）。
+  4. 加標籤（量 ≥5,000 張、候選池內週轉率前 100），**只留兩個標籤都有的**；這些再抓 60 分 K（2 年），
+     區間＝20 天 15 分 K 的密集區＋250 天 60 分 K 的長期密集區（不重疊才加），上方 3 個寬度內（含收盤所在）有區的才列。
   5. 寫 validation/page/playbook_data.json（2395 範例、區間示範保留原樣），重建 validation/page/index.html。
 
 最後一個完整交易日跟上次一樣（假日、還沒收盤）就不更新，結束碼 3。
@@ -34,6 +36,7 @@ PAGE = "validation/page"
 PROF_CACHE = "data/tw_profiles.json"
 RAW = "data/raw/nightly"
 WEEK = "一二三四五六日"
+MIN_PRICE = 50
 
 
 def load_pool(path: str = f"{PAGE}/pool.txt") -> list[str]:
@@ -119,10 +122,12 @@ def main(argv=None) -> int:
                    "turnover": table}, f, ensure_ascii=False, indent=0)
 
     rows, n_scan, n_up, fails = [], 0, 0, []
+    n_cheap = n_trap = 0
+    cache = {}
     for i, s in enumerate(universe):
         try:
             b5 = load(fetch(s, "60d", "5m", RAW, tries=3, base_wait=15))
-            d1 = load(fetch(s, "5d", "1d", RAW, tries=3, base_wait=15))
+            d1 = load(fetch(s, "1y", "1d", RAW, tries=3, base_wait=15))
         except Exception as e:  # noqa: BLE001
             fails.append(f"{s}（{e}）")
             continue
@@ -132,30 +137,52 @@ def main(argv=None) -> int:
         if not r or r["day"] != asof:
             continue
         n_up += 1
-        if not r["zones"]:  # 上方 3 個寬度內（含收盤所在）沒有密集區，這個打法用不到
+        if r["close"] < MIN_PRICE:          # 使用者要求：50 元以下不要
+            n_cheap += 1
             continue
-        zs = [z for z in r["zones"] if not z["inside"]][:1]
-        ins = [z for z in r["zones"] if z["inside"]][:1]
-        zt = P.tick_zone(zs[0]["lo"], zs[0]["hi"]) if zs else None
-        it = P.tick_zone(ins[0]["lo"], ins[0]["hi"]) if ins else None
+        ov = ZT.overhead([b for b in d1 if b.time(8).date() <= asof])
+        if ZT.trapped(ov):                  # 使用者要求：上方壓力太大／前波高點太高的不要
+            n_trap += 1
+            continue
+        cache[s] = b5
         rows.append({"sym": s.split(".")[0], "ysym": s, "close": round(r["close"], 2), "chg": r["chg"],
-                     "lots": r["vol_lots"], "zone": [zt[0], zt[1]] if zt else None, "stop": zt[2] if zt else None,
-                     "dist": zs[0]["dist"] if zs else None, "inside": [it[0], it[1]] if it else None,
-                     "tz": [{k: (round(v, 4) if k == "dist" else v) for k, v in z.items()}
-                            for z in ZT.build_zones(b5, r["close"])["zones"]]})
+                     "lots": r["vol_lots"], "dd120": ov["dd"] if ov else None, "above120": ov["above"] if ov else None})
     cut = P.tag_rows(rows, f"{rk_dir}/tw_rank.json")
-    kept = [r for r in rows if r["vol5k"] and r["top100"]]  # 使用者要求：兩個標籤都要有
+    tagged = [r for r in rows if r["vol5k"] and r["top100"]]  # 使用者要求：兩個標籤都要有
+    kept = []
+    for r in tagged:
+        # 長期區間（§7.6）：250 天 60 分 K，跟 20 天的不重疊才加
+        try:
+            b60 = load(fetch(r["ysym"], "2y", "60m", RAW, tries=3, base_wait=15))
+        except Exception as e:  # noqa: BLE001
+            fails.append(f"{r['ysym']} 60 分 K（{e}）")
+            b60 = None
+        time.sleep(0.3)
+        tz = ZT.build_zones(cache[r["ysym"]], r["close"], bars60=b60)
+        w = tz["width"]
+        above = [z for z in tz["zones"] if z["side"] == "上方" and z["lo"] - r["close"] <= 3 * w]
+        inside = [z for z in tz["zones"] if z["side"] == "收盤所在"]
+        if not above and not inside:        # 上方 3 個寬度內（含收盤所在）沒有密集區，這個打法用不到
+            continue
+        za = min(above, key=lambda z: z["lo"]) if above else None
+        r.update({"zone": [za["lo"], za["hi"]] if za else None, "stop": za["stop"] if za else None,
+                  "dist": za["dist"] if za else None, "zsrc": za["src"] if za else None,
+                  "inside": [inside[0]["lo"], inside[0]["hi"]] if inside else None,
+                  "tz": [{k: (round(v, 4) if k == "dist" else v) for k, v in z.items()} for z in tz["zones"]]})
+        kept.append(r)
     data["watch"] = sorted(kept, key=lambda r: -r["chg"])
     prev = idx[-2].close if len(idx) > 1 else None
     nxt = next_weekday(asof)
     data["meta"] = {"asof": asof.isoformat(), "next": nxt.isoformat(), "next_wd": WEEK[nxt.weekday()],
                     "idx_close": idx[-1].close, "idx_prev": prev, "idx_chg": idx[-1].close / prev - 1 if prev else None,
-                    "n_universe": len(universe), "n_scan": n_scan, "n_up": n_up, "n_rows": len(rows),
+                    "n_universe": len(universe), "n_scan": n_scan, "n_up": n_up, "n_cheap": n_cheap, "n_trap": n_trap,
+                    "n_rows": len(rows), "n_tagged": len(tagged),
                     "n_kept": len(kept), "cut": cut, "n_rank": len(table),
                     "updated": dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")}
     build_page(data)
-    print(f"{asof}：選股池 {len(universe)} 檔（抓到 {n_scan}），收漲 ≥1% {n_up} 檔，其中上方有區 {len(rows)} 檔，"
-          f"兩個標籤都有 {len(kept)} 檔；加權 {data['meta']['idx_chg']:+.2%}")
+    print(f"{asof}：選股池 {len(universe)} 檔（抓到 {n_scan}），收漲 ≥1% {n_up} 檔，去掉 50 元以下 {n_cheap}、"
+          f"套牢重 {n_trap} 檔後 {len(rows)} 檔，兩個標籤都有 {len(tagged)} 檔，上方有區 {len(kept)} 檔；"
+          f"加權 {data['meta']['idx_chg']:+.2%}")
     for r in data["watch"][:15]:
         z = f"{r['zone'][0]}～{r['zone'][1]} 停 {r['stop']}" if r["zone"] else "－"
         print(f"  {r['sym']} {r.get('name') or ''} {r['chg']:+.1%} 收 {r['close']} 上方區 {z}"

@@ -3,6 +3,8 @@
 跟 tools/zone_tool.py 畫法完全一樣（測試會比對兩邊結果），只是把要用到的函式都收進這一個檔：
   - 最近 20 個交易日的 15 分 K（Yahoo 5 分 K 合成），轉折＝左右各 2 根的最高／最低；
   - 區間寬＝收盤 × 1.7%，1/4 寬度滑動，≥4 個轉折＝密集區；只列收盤上下 10% 內的。
+  - 另外用 250 天 60 分 K 找長期密集區（≥8 個轉折），跟 20 天的不重疊才加，標「長」。
+  - 低於 50 元、套牢重（離半年高跌超過 25%，或半年成交量一半以上在收盤上方）的會標出來，盯盤時跳過。
 
 手機上怎麼跑：
   iPhone：App Store 裝「a-Shell」（免費），把這個檔放進去，輸入  python3 zone_tool_mobile.py
@@ -124,8 +126,44 @@ def pick_zones(prices, width, lo_bound, hi_bound, keep, step_frac=0.25):
     return out
 
 
+LONG_DAYS, LONG_MIN, CONT_END = 250, 8, 265   # 長期區間：250 天 60 分 K、≥8 個轉折；13:25 以後是收盤競價
+
+
+def overhead(daily: list[Bar], n: int = 120):
+    h = daily[-n:]
+    if len(h) < 60:
+        return None
+    c = h[-1].close
+    vol = sum(b.volume for b in h) or 1
+    return {"dd": c / max(b.high for b in h) - 1,
+            "above": sum(b.volume for b in h if (b.high + b.low + b.close) / 3 > c) / vol}
+
+
+def trapped(ov, max_dd: float = 0.25, max_above: float = 0.5) -> bool:
+    """嚴重套牢／上方壓力太大：離 120 日高跌超過 25%，或半年成交量一半以上在收盤價上方。"""
+    return ov is not None and (ov["dd"] < -max_dd or ov["above"] > max_above)
+
+
+def long_zones(bars60: list[Bar], close: float, days: int = LONG_DAYS, width_pct: float = WIDTH,
+               min_count: int = LONG_MIN):
+    ds = by_day([b for b in bars60 if 0 <= minute_of(b) < CONT_END])[-days:]
+    past = [b for d in ds for b in d]
+    if len(past) < 50:
+        return []
+    piv = series_pivots(past, 2)
+    w = close * width_pct
+    return pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
+                      lambda n: n >= min_count)
+
+
+def merge_zones(short, long_):
+    out = [(a, b, n, "20天") for a, b, n in short]
+    out += [(a, b, n, "長期") for a, b, n in long_ if not any(a < y and b > x for x, y, _ in short)]
+    return out
+
+
 def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = BAND,
-                width_pct: float = WIDTH, min_count: int = MIN_COUNT) -> dict:
+                width_pct: float = WIDTH, min_count: int = MIN_COUNT, bars60=None) -> dict:
     ds = [resample_day(d, 15) for d in by_day(bars5)][-days:]
     past = [b for d in ds for b in d]
     lo_b, hi_b = close * (1 - band), close * (1 + band)
@@ -137,7 +175,8 @@ def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = 
     w = close * width_pct
     dense = pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
                        lambda n: n >= min_count)
-    for a, b, n in dense:
+    dense = merge_zones(dense, long_zones(bars60, close, width_pct=width_pct) if bars60 else [])
+    for a, b, n, src in dense:
         if b < lo_b or a > hi_b:
             continue
         zl, zh = round_zone(a, b)
@@ -147,14 +186,13 @@ def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = 
             side, stop, dist = "下方", round(zl - tick(zl - 1e-9), 2), b / close - 1
         else:
             side, stop, dist = "收盤所在", None, 0.0
-        out["zones"].append({"lo": zl, "hi": zh, "n": n, "side": side, "stop": stop, "dist": dist})
+        out["zones"].append({"lo": zl, "hi": zh, "n": n, "side": side, "stop": stop, "dist": dist, "src": src})
     out["zones"].sort(key=lambda z: -z["lo"])
     return out
 
 
 # ---------- 盤中空單訊號（回測：validation/2026-12-17_user_zone_5m_playbook.md §7.4） ----------
 SIG_FIRST, SIG_LAST = 0, 60       # 訊號時段：開盤後第 0～60 分鐘開始的 5 分 K（09:00～10:00）
-CONT_END = 265                    # 13:25 以後是收盤競價，不算
 
 
 def sessions(bars: list[Bar]) -> dict:
@@ -175,6 +213,13 @@ def signal_zones(bars5: list[Bar], today: dt.date, days: int = DAYS) -> list[tup
     piv = series_pivots(past, 2)
     return pick_zones(piv, past[-1].close * WIDTH, min(b.low for b in past), max(b.high for b in past),
                       lambda n: n >= MIN_COUNT)
+
+
+def signal_zones_all(bars5: list[Bar], bars60: list[Bar], today: dt.date, prev_close: float):
+    """訊號用的區間＝20 天的（同回測）＋長期 60 分 K 不重疊的（§7.6）。都只用今天以前的資料。"""
+    z20 = signal_zones(bars5, today)
+    zl = long_zones([b for b in bars60 if b.time().date() < today], prev_close) if bars60 else []
+    return [(a, b, n) for a, b, n, _ in merge_zones(z20, zl)]
 
 
 def short_signal(day: list[Bar], prev_close: float | None, zones, first_min: int = SIG_FIRST,
@@ -214,7 +259,8 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
     for c in codes:
         try:
             sym, b5, _ = get_data(c)
-            d1 = chart(sym, "5d", "1d")
+            d1 = chart(sym, "1y", "1d")
+            b60 = chart(sym, "2y", "60m")
         except Exception as e:  # noqa: BLE001
             print(f"{c}：抓不到（{e}）")
             continue
@@ -224,7 +270,12 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
             continue
         pc, ppc = prev[-1].close, prev[-2].close
         chg = pc / ppc - 1
-        zs = signal_zones(b5, today)
+        ov = overhead(prev)
+        if pc < 50 or trapped(ov):
+            why = "股價低於 50" if pc < 50 else f"套牢重（離半年高 {ov['dd']:+.0%}、半年量 {ov['above']:.0%} 在上方）"
+            print(f"{sym}：{why}，跳過")
+            continue
+        zs = signal_zones_all(b5, b60, today, pc)
         if chg < min_up:
             print(f"{sym}：昨天 {chg:+.1%}，沒漲 1% 以上，回測條件不符，跳過")
             continue
@@ -343,7 +394,8 @@ def text_report(title: str, r: dict) -> str:
             shown = True
         tag = {"上方": "上壓", "下方": "下撐", "收盤所在": "收在"}[z["side"]]
         stop = f" 停{fp(z['stop'])}" if z["stop"] else ""
-        lines.append(f"  {tag} {fp(z['lo'])}～{fp(z['hi'])} ×{z['n']} {z['dist']:+.1%}{stop}")
+        src = "長" if z.get("src") == "長期" else ""
+        lines.append(f"  {tag}{src} {fp(z['lo'])}～{fp(z['hi'])} ×{z['n']} {z['dist']:+.1%}{stop}")
     if not shown:
         lines.append(f"  ---- 收盤 {fp(r['close'])} ----")
     return "\n".join(lines)
@@ -359,7 +411,8 @@ def html_report(items) -> str:
                 rows.append(f'<div class="cl">收盤 {fp(r["close"])}</div>')
                 shown = True
             cls = {"上方": "up", "下方": "dn"}.get(z["side"], "in")
-            name = {"上方": "上方反壓", "下方": "下方支撐", "收盤所在": "收盤在內"}[z["side"]]
+            name = {"上方": "上方反壓", "下方": "下方支撐", "收盤所在": "收盤在內"}[z["side"]] + \
+                ("（長期）" if z.get("src") == "長期" else "")
             dist = "－" if z["side"] == "收盤所在" else f'{z["dist"]:+.1%}'
             stop = f'停損 {fp(z["stop"])}' if z["stop"] else ""
             rows.append(f'<div class="z {cls}"><b>{name}</b><span>{fp(z["lo"])}～{fp(z["hi"])}</span>'
@@ -425,9 +478,18 @@ def main(argv=None):
         except RuntimeError as e:
             print(e)
             continue
-        r = build_zones(b5, close)
+        try:
+            b60, d1 = chart(sym, "2y", "60m"), chart(sym, "1y", "1d")
+        except Exception:  # noqa: BLE001
+            b60, d1 = None, []
+        r = build_zones(b5, close, bars60=b60)
         nm = stock_name(sym)
         title = f"{sym.split('.')[0]} {nm}" if nm else sym
+        ov = overhead(d1) if d1 else None
+        if close < 50:
+            title += "（低於 50 元，名單不收）"
+        elif trapped(ov):
+            title += f"（套牢重：離半年高 {ov['dd']:+.0%}、半年量 {ov['above']:.0%} 在上方，名單不收）"
         items.append((title, r))
         print(text_report(title, r))
         print()

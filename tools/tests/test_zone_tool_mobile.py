@@ -77,3 +77,26 @@ class TestMobileSignalMatchesBacktest(unittest.TestCase):
                     n_sig += 1
                     self.assertEqual((got[0], round(got[1], 6)), (want.i_sig, round(want.stop, 6)), (s, c.day))
         self.assertGreater(n_sig, 0)
+
+
+class TestLongZonesAndFilters(unittest.TestCase):
+    def test_long_and_overhead_match(self):
+        d = os.path.join(ROOT, "data/raw/2026-12-17/long")
+        if not os.path.exists(os.path.join(d, "3715.TW_60m_2y.json")):
+            self.skipTest("沒有存檔資料")
+        for s in ("3715.TW", "3026.TW", "6925.TWO"):
+            h = load(os.path.join(d, f"{s}_60m_2y.json"))
+            dl = load(os.path.join(d, f"{s}_1d_2y.json"))
+            c = dl[-1].close
+            mh = [M.Bar(b.ts, b.open, b.high, b.low, b.close, b.volume) for b in h]
+            md = [M.Bar(b.ts, b.open, b.high, b.low, b.close, b.volume) for b in dl]
+            self.assertEqual(Z.long_zones(h, c), M.long_zones(mh, c))
+            self.assertEqual(Z.overhead(dl), M.overhead(md))
+        # 使用者舉的例子：3026 套牢重、3715 合格
+        ov = Z.overhead(load(os.path.join(d, "3026.TW_1d_2y.json")))
+        self.assertTrue(Z.trapped(ov))
+        self.assertFalse(Z.trapped(Z.overhead(load(os.path.join(d, "3715.TW_1d_2y.json")))))
+
+    def test_merge(self):
+        m = Z.merge_zones([(100, 102, 5)], [(101, 103, 9), (105, 107, 10)])
+        self.assertEqual(m, [(100, 102, 5, "20天"), (105, 107, 10, "長期")])

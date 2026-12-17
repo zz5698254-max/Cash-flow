@@ -42,8 +42,48 @@ def by_day(bars: list[Bar]) -> list[list[Bar]]:
     return [days[k] for k in sorted(days)]
 
 
+LONG_DAYS, LONG_MIN = 250, 8     # 長期區間：前 250 個交易日的 60 分 K，≥8 個轉折（§7.6 回測）
+
+
+def overhead(daily: list[Bar], n: int = 120) -> dict | None:
+    """套牢程度（用最近 n 根日 K，最後一根＝今天）：dd＝收盤離 n 日最高幾 %；above＝n 日成交量有幾成成交在收盤價上方
+    （用每天的 (高+低+收)/3 當那天的成交價）。"""
+    h = daily[-n:]
+    if len(h) < 60:
+        return None
+    c = h[-1].close
+    vol = sum(b.volume for b in h) or 1
+    return {"dd": c / max(b.high for b in h) - 1,
+            "above": sum(b.volume for b in h if (b.high + b.low + b.close) / 3 > c) / vol}
+
+
+def trapped(ov: dict | None, max_dd: float = 0.25, max_above: float = 0.5) -> bool:
+    """使用者的「嚴重套牢／上方壓力太大」：離 120 日高跌超過 25%，或半年成交量一半以上在收盤價上方。"""
+    return ov is not None and (ov["dd"] < -max_dd or ov["above"] > max_above)
+
+
+def long_zones(bars60: list[Bar], close: float, days: int = LONG_DAYS, width_pct: float = 0.017,
+               min_count: int = LONG_MIN) -> list[tuple[float, float, int]]:
+    """長期密集區：最近 days 個交易日的 60 分 K（09:00～13:25），轉折點 ≥ min_count 個。"""
+    ds = by_day([b for b in bars60 if 0 <= I.minute_of(b) < I.CONT_END])[-days:]
+    past = [b for d in ds for b in d]
+    if len(past) < 50:
+        return []
+    piv = [p for _, p, _ in I.series_pivots(past, 2)]
+    w = close * width_pct
+    return I.pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
+                        lambda n: n >= min_count)
+
+
+def merge_zones(short: list, long_: list) -> list[tuple[float, float, int, str]]:
+    """20 天的區間優先；長期的只加不重疊的。回傳 (下緣, 上緣, 轉折數, 來源)。"""
+    out = [(a, b, n, "20天") for a, b, n in short]
+    out += [(a, b, n, "長期") for a, b, n in long_ if not any(a < y and b > x for x, y, _ in short)]
+    return out
+
+
 def build_zones(bars5: list[Bar], close: float, days: int = 20, band: float = 0.10,
-                width_pct: float = 0.017, min_count: int = 4) -> dict:
+                width_pct: float = 0.017, min_count: int = 4, bars60: list[Bar] | None = None) -> dict:
     """bars5：到今天收盤為止的 5 分 K；close：今天的收盤價。回傳 {close, width, lo, hi, days, zones}。
     zones 由高到低，每個有 lo、hi、n（轉折點數）、side（上方／收盤所在／下方）、stop、dist（離收盤）。"""
     ds = [I.resample_day(d, 15) for d in by_day(bars5)][-days:]
@@ -58,7 +98,8 @@ def build_zones(bars5: list[Bar], close: float, days: int = 20, band: float = 0.
     # 上界多放 1/4 寬：回測版的滑動窗最後一格可能差一點蓋不到期間最高點，這裡多滑一格，最上面的反壓才不會漏掉
     dense = I.pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
                          lambda n: n >= min_count)
-    for a, b, n in dense:
+    dense = merge_zones(dense, long_zones(bars60, close, width_pct=width_pct) if bars60 else [])
+    for a, b, n, src in dense:
         if b < lo_b or a > hi_b:
             continue
         zl, zh = round_zone(a, b)
@@ -69,7 +110,7 @@ def build_zones(bars5: list[Bar], close: float, days: int = 20, band: float = 0.
             side, stop, dist = "下方", round(zl - I.tick(zl - 1e-9), 2), b / close - 1
         else:
             side, stop, dist = "收盤所在", None, 0.0
-        out["zones"].append({"lo": zl, "hi": zh, "n": n, "side": side, "stop": stop, "dist": dist})
+        out["zones"].append({"lo": zl, "hi": zh, "n": n, "side": side, "stop": stop, "dist": dist, "src": src})
     out["zones"].sort(key=lambda z: -z["lo"])
     return out
 
