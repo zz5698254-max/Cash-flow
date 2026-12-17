@@ -57,6 +57,16 @@ td.up{color:var(--up)}
 .flt button{font:inherit;font-size:15px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:40px}
 .flt button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
 td.nm,td.tgs{text-align:left}
+.tzb{font:inherit;font-size:14px;padding:5px 10px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tzb[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
+tr.tzr td{text-align:left;white-space:normal;background:var(--panel)}
+.tzl{display:flex;flex-direction:column;gap:3px;width:min(560px,calc(100vw - 72px));position:sticky;left:10px}
+.tzi{display:grid;grid-template-columns:5.2em 9em 4.5em 5.5em 1fr;gap:8px;align-items:center;font-size:14px;padding:3px 8px;border-left:4px solid var(--line);border-radius:4px}
+.tzi.s-up{border-color:var(--up)}.tzi.s-dn{border-color:var(--down)}.tzi.s-in{border-color:var(--zoneb);background:var(--zone)}
+.tzi.cl{border:0;border-top:2px dashed var(--ink);border-radius:0;padding:2px 8px;font-weight:600}
+.tzi .sd{color:var(--mute)}
+.tzh{font-weight:600;font-size:14px;margin:2px 0 4px}
+@media(max-width:600px){.tzi{grid-template-columns:4.4em 1fr auto 3.6em;gap:6px}.tzi .h{display:none}}
 .muted{color:var(--mute);font-size:14px}
 .nav{display:flex;gap:18px;flex-wrap:nowrap;font-size:15px;padding-bottom:4px}
 .nav a{color:#e6f5c8;flex:none}
@@ -144,9 +154,10 @@ a{color:var(--acc)}
 <div class="wrap">
 <h2>12/18 觀察名單：12/17 收漲 1% 以上、上方有密集區的</h2>
 <div class="note">12/17 加權大漲 3.8%（36,867 → 38,267），54 檔裡有 46 檔收漲 1% 以上，很多漲停。回測裡「加權前一天漲 1.5% 以上」的日子只有 9 天，這個打法每筆 +0.69%（t 1.1），比平常弱、也不穩定。漲停股隔天可能跳空，實際能不能先賣、有沒有券，請跟券商確認。</div>
-<div class="flt" role="group" aria-label="篩選"><span class="muted">只看：</span><button type="button" data-f="vol5k" aria-pressed="false">量 ≥ 5,000 張</button><button type="button" data-f="top100" aria-pressed="false">週轉率前 100</button><span class="muted" id="wn"></span></div>
-<div class="scroll"><table id="wt"><thead><tr><th>代號</th><th style="text-align:left">名稱</th><th style="text-align:left">標籤</th><th>12/17 量（張）</th><th>週轉率（名次）</th><th>12/17 收</th><th>漲幅</th><th>上方最近的密集區</th><th>停損</th><th>離下緣</th><th>收盤所在的區</th></tr></thead><tbody></tbody></table></div>
+<div class="flt" role="group" aria-label="篩選"><span class="muted">只看：</span><button type="button" data-f="vol5k" aria-pressed="false">量 ≥ 5,000 張</button><button type="button" data-f="top100" aria-pressed="false">週轉率前 100</button><button type="button" id="tzall" aria-pressed="false">全部展開區間</button><span class="muted" id="wn"></span></div>
+<div class="scroll"><table id="wt"><thead><tr><th>代號</th><th style="text-align:left">名稱</th><th style="text-align:left">標籤</th><th>12/17 量（張）</th><th>週轉率（名次）</th><th>12/17 收</th><th>漲幅</th><th>上方最近的密集區</th><th>停損</th><th>離下緣</th><th>收盤所在的區</th><th>±10% 區間</th></tr></thead><tbody></tbody></table></div>
 <p class="muted">電腦自動畫（前 20 天 15 分 K），區間往外取到合法檔位，停損＝上緣＋1 檔。上方最近的區如果離「收盤所在的區」不到 1 個寬度，停損改放到更上面那個區的上緣。這是照規則篩出來的觀察名單，要等盤中真的出現「從下面碰進來、收回下緣」才算訊號，不是推薦。2395 用手畫的 716～725，停損 726。</p>
+<p class="muted">「±10% 區間」是區間工具（<code>tools/zone_tool.py</code>）的結果：同樣 20 天 15 分 K 的密集區，列出收盤上下 10%（漲跌停範圍）裡的每一個，紅＝上方反壓（空單停損＝上緣＋1 檔），綠＝下方支撐（多單停損＝下緣−1 檔），藍＝收盤在裡面。回測只驗過上方反壓放空；下方支撐做多在回測期間是虧的，只當參考。</p>
 <p class="muted">標籤：「≥5千張」看 12/17 Yahoo K 線成交量（股數 ÷ 1000）。「週轉率」＝12/17 成交股數 ÷ 已發行普通股數（Yahoo 奇摩基本資料頁）。Yahoo 奇摩沒有週轉率排行、證交所連不到，所以名次是在「上市、上櫃各自的成交量前 100＋成交值前 100」去掉 ETF 後的 220 檔裡排，第 100 名是 2.20%；名單外的小型股可能更高，所以這是候選池內的前 100，不是全市場。標「池外」的是不在排行頁裡、用 K 線量自己算的，週轉率都低於 2.20%。候選池裡週轉率最高的是資通 110%、華經 85% 這類中小型股，不在這份名單裡。</p>
 </div>
 </section>
@@ -249,12 +260,33 @@ document.getElementById("exitbars").innerHTML = EX.map(([t, v]) => `<div class="
 
 const dec = x => x < 100 ? 2 : (x < 1000 ? 1 : 0);
 const wf = {vol5k: false, top100: false};
+const tzOpen = new Set();
+const SIDE = {"上方": "s-up", "下方": "s-dn", "收盤所在": "s-in"};
+function tzRow(r) {
+  const d = dec(r.close), items = [];
+  let closed = false;
+  for (const z of r.tz) {
+    if (!closed && z.side === "下方") { items.push(`<div class="tzi cl"><span>收盤</span><span>${fmt(r.close, d)}</span></div>`); closed = true; }
+    items.push(`<div class="tzi ${SIDE[z.side]}"><span>${z.side === "收盤所在" ? "收盤在內" : z.side === "上方" ? "上方反壓" : "下方支撐"}</span><span>${fmt(z.lo, d)}～${fmt(z.hi, d)}</span><span class="sd">轉折 ${z.n}</span><span>${z.side === "收盤所在" ? "－" : (z.dist > 0 ? "+" : "") + (z.dist * 100).toFixed(1) + "%"}</span><span class="sd h">${z.stop ? "停損 " + fmt(z.stop, d) : ""}</span></div>`);
+  }
+  if (!closed) items.push(`<div class="tzi cl"><span>收盤</span><span>${fmt(r.close, d)}</span></div>`);
+  return `<tr class="tzr"><td colspan="12"><div class="tzl" aria-label="${esc(r.sym)} 收盤上下 10% 的密集區"><div class="tzh">${esc(r.sym)} ${esc(r.name || "")}：收盤上下 10% 的密集區</div>${r.tz.length ? items.join("") : "±10% 裡沒有密集區"}</div></td></tr>`;
+}
 function drawWatch() {
   const rows = DATA.watch.filter(r => (!wf.vol5k || r.vol5k) && (!wf.top100 || r.top100));
   document.querySelector("#wn").textContent = `${rows.length} / ${DATA.watch.length} 檔`;
-  document.querySelector("#wt tbody").innerHTML = rows.map(r => `<tr><td>${esc(r.sym)}</td><td class="nm">${esc(r.name || "")}</td><td class="tgs"><span class="tg${r.vol5k ? "" : " off"}">≥5千張</span><span class="tg${r.top100 ? "" : " off"}">週轉前100</span></td><td>${Math.round(r.lots).toLocaleString("en-US")}</td><td>${r.turn != null ? (r.turn * 100).toFixed(2) + "%" + (r.trank ? `（${r.trank}）` : "（池外）") : "－"}</td><td>${fmt(r.close, dec(r.close))}</td><td class="up">${pct(r.chg)}</td><td>${r.zone ? fmt(r.zone[0], dec(r.close)) + "～" + fmt(r.zone[1], dec(r.close)) : "上方 3 個寬度內沒有"}</td><td>${r.stop ? fmt(r.stop, dec(r.close)) : "－"}</td><td>${r.dist != null ? "+" + (r.dist * 100).toFixed(1) + "%" : "－"}</td><td>${r.inside ? fmt(r.inside[0], dec(r.close)) + "～" + fmt(r.inside[1], dec(r.close)) : "－"}</td></tr>`).join("");
+  document.querySelector("#wt tbody").innerHTML = rows.map(r => `<tr><td>${esc(r.sym)}</td><td class="nm">${esc(r.name || "")}</td><td class="tgs"><span class="tg${r.vol5k ? "" : " off"}">≥5千張</span><span class="tg${r.top100 ? "" : " off"}">週轉前100</span></td><td>${Math.round(r.lots).toLocaleString("en-US")}</td><td>${r.turn != null ? (r.turn * 100).toFixed(2) + "%" + (r.trank ? `（${r.trank}）` : "（池外）") : "－"}</td><td>${fmt(r.close, dec(r.close))}</td><td class="up">${pct(r.chg)}</td><td>${r.zone ? fmt(r.zone[0], dec(r.close)) + "～" + fmt(r.zone[1], dec(r.close)) : "上方 3 個寬度內沒有"}</td><td>${r.stop ? fmt(r.stop, dec(r.close)) : "－"}</td><td>${r.dist != null ? "+" + (r.dist * 100).toFixed(1) + "%" : "－"}</td><td>${r.inside ? fmt(r.inside[0], dec(r.close)) + "～" + fmt(r.inside[1], dec(r.close)) : "－"}</td><td><button type="button" class="tzb" data-s="${esc(r.sym)}" aria-expanded="${tzOpen.has(r.sym)}">${r.tz.length} 區</button></td></tr>${tzOpen.has(r.sym) ? tzRow(r) : ""}`).join("");
 }
-document.querySelectorAll(".flt button").forEach(b => b.addEventListener("click", () => {
+document.querySelector("#wt tbody").addEventListener("click", e => {
+  const b = e.target.closest(".tzb"); if (!b) return;
+  tzOpen.has(b.dataset.s) ? tzOpen.delete(b.dataset.s) : tzOpen.add(b.dataset.s); drawWatch();
+});
+document.querySelector("#tzall").addEventListener("click", e => {
+  const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+  e.currentTarget.setAttribute("aria-pressed", on);
+  DATA.watch.forEach(r => on ? tzOpen.add(r.sym) : tzOpen.delete(r.sym)); drawWatch();
+});
+document.querySelectorAll(".flt button[data-f]").forEach(b => b.addEventListener("click", () => {
   wf[b.dataset.f] = !wf[b.dataset.f]; b.setAttribute("aria-pressed", wf[b.dataset.f]); drawWatch();
 }));
 drawWatch();

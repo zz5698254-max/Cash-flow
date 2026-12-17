@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import intraday as I  # noqa: E402
 import zone_playbook as Z  # noqa: E402
+import zone_tool as ZT  # noqa: E402
 from market_data import load  # noqa: E402
 
 D = "data/raw/2026-12-17"
@@ -114,7 +115,10 @@ def main():
             it = tick_zone(ins[0]["lo"], ins[0]["hi"]) if ins else None
             rows.append({"sym": s.split(".")[0], "ysym": s, "close": round(r["close"], 2), "chg": r["chg"], "lots": r["vol_lots"],
                          "zone": [zt[0], zt[1]] if zt else None, "stop": zt[2] if zt else None,
-                         "dist": zs[0]["dist"] if zs else None, "inside": [it[0], it[1]] if it else None})
+                         "dist": zs[0]["dist"] if zs else None, "inside": [it[0], it[1]] if it else None,
+                         # 區間工具（tools/zone_tool.py）：收盤上下 10% 內的密集區，用同一份 5 分 K
+                         "tz": [{k: (round(v, 4) if k == "dist" else v) for k, v in z.items()}
+                                for z in ZT.build_zones(b5, r["close"])["zones"]]})
     tag_rows(rows, f"{D}/tw_rank/tw_rank.json")
     out["watch"] = sorted(rows, key=lambda r: -r["chg"])
     os.makedirs("validation/page", exist_ok=True)
