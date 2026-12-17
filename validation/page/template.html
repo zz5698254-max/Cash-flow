@@ -77,7 +77,7 @@ a{color:var(--acc)}
 <body>
 <section class="band hero">
 <div class="wrap">
-<nav class="nav scroll"><a href="#steps">五個步驟</a><a href="#zones">區間怎麼畫</a><a href="#loss">輸的樣子</a><a href="#exit">出場</a><a href="#watch">12/18 名單</a><a href="#limits">限制</a></nav>
+<nav class="nav scroll"><a href="#steps">五個步驟</a><a href="#zones">區間怎麼畫</a><a href="#loss">輸的樣子</a><a href="#exit">出場</a><a href="#watch">觀察名單</a><a href="#limits">限制</a></nav>
 <h1>昨天漲、碰區間收不上去，5 分 K 收回下緣就空</h1>
 <p>這是回測裡唯一扣完成本還賺錢的打法：54 檔大型股、2026-10-22～12-16 共 39 個交易日。</p>
 <div class="figs">
@@ -152,13 +152,13 @@ a{color:var(--acc)}
 
 <section class="band" id="watch">
 <div class="wrap">
-<h2>12/18 觀察名單：12/17 收漲 1% 以上、上方有密集區的</h2>
-<div class="note">12/17 加權大漲 3.8%（36,867 → 38,267），54 檔裡有 46 檔收漲 1% 以上，很多漲停。回測裡「加權前一天漲 1.5% 以上」的日子只有 9 天，這個打法每筆 +0.69%（t 1.1），比平常弱、也不穩定。漲停股隔天可能跳空，實際能不能先賣、有沒有券，請跟券商確認。</div>
+<h2 id="wh">觀察名單：收漲 1% 以上、上方有密集區、至少有一個標籤</h2>
+<div class="note"><span id="wmeta"></span>回測裡「加權前一天漲 1.5% 以上」的日子只有 9 天，這個打法每筆 +0.69%（t 1.1），比平常弱、也不穩定。漲停股隔天可能跳空，實際能不能先賣、有沒有券，請跟券商確認。</div>
 <div class="flt" role="group" aria-label="篩選"><span class="muted">只看：</span><button type="button" data-f="vol5k" aria-pressed="false">量 ≥ 5,000 張</button><button type="button" data-f="top100" aria-pressed="false">週轉率前 100</button><button type="button" id="tzall" aria-pressed="false">全部展開區間</button><span class="muted" id="wn"></span></div>
-<div class="scroll"><table id="wt"><thead><tr><th>代號</th><th style="text-align:left">名稱</th><th style="text-align:left">標籤</th><th>12/17 量（張）</th><th>週轉率（名次）</th><th>12/17 收</th><th>漲幅</th><th>上方最近的密集區</th><th>停損</th><th>離下緣</th><th>收盤所在的區</th><th>±10% 區間</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="wt"><thead><tr><th>代號</th><th style="text-align:left">名稱</th><th style="text-align:left">標籤</th><th>量（張）</th><th>週轉率（名次）</th><th>收盤</th><th>漲幅</th><th>上方最近的密集區</th><th>停損</th><th>離下緣</th><th>收盤所在的區</th><th>±10% 區間</th></tr></thead><tbody></tbody></table></div>
 <p class="muted">電腦自動畫（前 20 天 15 分 K），區間往外取到合法檔位，停損＝上緣＋1 檔。上方最近的區如果離「收盤所在的區」不到 1 個寬度，停損改放到更上面那個區的上緣。這是照規則篩出來的觀察名單，要等盤中真的出現「從下面碰進來、收回下緣」才算訊號，不是推薦。2395 用手畫的 716～725，停損 726。</p>
 <p class="muted">「±10% 區間」是區間工具（<code>tools/zone_tool.py</code>）的結果：同樣 20 天 15 分 K 的密集區，列出收盤上下 10%（漲跌停範圍）裡的每一個，紅＝上方反壓（空單停損＝上緣＋1 檔），綠＝下方支撐（多單停損＝下緣−1 檔），藍＝收盤在裡面。回測只驗過上方反壓放空；下方支撐做多在回測期間是虧的，只當參考。</p>
-<p class="muted">標籤：「≥5千張」看 12/17 Yahoo K 線成交量（股數 ÷ 1000）。「週轉率」＝12/17 成交股數 ÷ 已發行普通股數（Yahoo 奇摩基本資料頁）。Yahoo 奇摩沒有週轉率排行、證交所連不到，所以名次是在「上市、上櫃各自的成交量前 100＋成交值前 100」去掉 ETF 後的 220 檔裡排，第 100 名是 2.20%；名單外的小型股可能更高，所以這是候選池內的前 100，不是全市場。標「池外」的是不在排行頁裡、用 K 線量自己算的，週轉率都低於 2.20%。候選池裡週轉率最高的是資通 110%、華經 85% 這類中小型股，不在這份名單裡。</p>
+<p class="muted">標籤：「≥5千張」看當天 Yahoo 日 K 成交量（股數 ÷ 1000）。「週轉率」＝當天成交股數 ÷ 已發行普通股數（Yahoo 奇摩基本資料頁）。Yahoo 奇摩沒有週轉率排行、證交所連不到，所以名次是在「上市、上櫃各自的成交量前 100＋成交值前 100」去掉 ETF 後的候選池裡排<span id="wcut"></span>；池外的小型股可能更高，所以這是候選池內的前 100，不是全市場。標「池外」的是不在排行頁裡、用 K 線量自己算的。兩個標籤都沒有的不列。選股池＝原本的固定池＋當天的候選池，每天晚上自動更新。</p>
 </div>
 </section>
 
@@ -259,6 +259,16 @@ const mxe = Math.max(...EX.map(e => Math.abs(e[1])));
 document.getElementById("exitbars").innerHTML = EX.map(([t, v]) => `<div class="bar"><span>${t}</span><i class="${v < 0 ? "neg" : ""}" style="width:${Math.max(2, Math.abs(v) / mxe * 100)}%"></i><em>${v >= 0 ? "+" : ""}${v.toFixed(2)}%</em></div>`).join("");
 
 const dec = x => x < 100 ? 2 : (x < 1000 ? 1 : 0);
+const M = DATA.meta || {};
+{
+  const md = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
+  if (M.asof) {
+    document.querySelector("#wh").textContent = `${md(M.next)}（週${M.next_wd}）觀察名單：${md(M.asof)} 收漲 1% 以上、上方有密集區、至少有一個標籤`;
+    const ic = M.idx_chg != null ? `加權 ${M.idx_chg >= 0 ? "+" : ""}${(M.idx_chg * 100).toFixed(1)}%（${fmt(M.idx_prev, 0)} → ${fmt(M.idx_close, 0)}）。` : "";
+    document.querySelector("#wmeta").textContent = `${md(M.asof)} ${ic}選股池 ${M.n_universe} 檔，收漲 1% 以上 ${M.n_up} 檔，其中上方有密集區 ${M.n_rows} 檔，兩個標籤都沒有的拿掉後剩 ${M.n_kept} 檔。${M.updated} 更新；${md(M.next)} 如果休市就順延。`;
+    if (M.cut != null) document.querySelector("#wcut").textContent = `（${M.n_rank} 檔，第 100 名 ${(M.cut * 100).toFixed(2)}%）`;
+  }
+}
 const wf = {vol5k: false, top100: false};
 const tzOpen = new Set();
 const SIDE = {"上方": "s-up", "下方": "s-dn", "收盤所在": "s-in"};

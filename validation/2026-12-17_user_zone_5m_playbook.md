@@ -165,6 +165,17 @@
 - 手機版：`tools/zone_tool_mobile.py`（單一檔案，把用到的函式都收進來；測試比對跟電腦版結果一致）。iPhone 用 a-Shell、Android 用 Pydroid 3 執行，直接執行會問代號、Enter 沿用上次，輸出改成手機窄螢幕一行一區。安裝頁 `validation/page_mobile/index.html`（有一鍵複製程式）。網頁本身不能抓 Yahoo（瀏覽器擋跨網域），所以做成手機上的 Python 而不是網頁。
 - 回測只驗了「上方反壓、從下面碰進來收回下緣就空」，下方支撐做多沒有正期望值（§3），列出來只是參考。
 
+### 7.3 每天晚上自動更新名單（`tools/nightly.py`）
+
+使用者要求：更新反壓空名單與區間、加每天晚上的排程、兩個標籤都沒有的股票拿掉。
+
+- 一個指令做完：`python3 tools/nightly.py`（最後一個交易日沒變就不更新，結束碼 3；`--force` 強制重做）。
+- 選股池改成「固定池（`validation/page/pool.txt`，回測用的 54 檔）＋當天 Yahoo 奇摩候選池（上市／上櫃成交量前 100＋成交值前 100，去 ETF）」。股名、股數快取在 `data/tw_profiles.json`，30 天更新一次。K 線存在 `data/raw/nightly/`（不進版控）；排行與週轉率存在 `data/raw/<日期>/tw_rank/`。
+- 篩選：最後一個交易日收漲 ≥1%、上方 3 個寬度內（含收盤所在）有密集區，而且**至少有一個標籤**（量 ≥5,000 張或候選池內週轉率前 100）。
+- 12/17 結果：選股池 227 檔，收漲 ≥1% 192 檔，上方有區 158 檔，有標籤 104 檔（兩個都有 40 檔）。原本 54 檔名單裡兩個標籤都沒有的（例如 6274 台燿、3653 健策）拿掉了。2395 上方 3 個寬度內沒有自動區間，所以不在名單裡（手畫 716～725 仍見頁面註記）。
+- 這個選股池比回測（§3）大很多，候選池大多是當天量大、漲多的股票；名單擴大這件事本身**沒有回測**。
+- 排程：每個交易日晚上 19:43（台北）在這個對話裡自動跑 `nightly.py`、測試、更新圖解頁、commit、push。台灣休市日 Yahoo 沒有新 K 線，程式會自己跳過。
+
 ## 8. 重現
 
 ```bash
@@ -175,6 +186,8 @@ python3 tools/zone_playbook.py --pool $D/xsec --index "$D/^TWII_5m_60d.json" --i
 # §7.1：排行榜＋股數＋週轉率（會連 tw.stock.yahoo.com），再產生圖解頁資料
 python3 tools/tw_rank.py --out $D/tw_rank --extra 6415.TW 2377.TW 1503.TW 1513.TW 2356.TW 3034.TW
 python3 tools/playbook_page.py
+# §7.3：每天晚上的名單（抓 K 線約 4 分鐘）
+python3 tools/nightly.py --force
 # §7.2：區間工具
 python3 tools/zone_tool.py 3105 2368 2344 4958 2376 2327 2395 --html validation/2026-12-17_zone_tool_6檔加2395.html
 ```

@@ -1,0 +1,169 @@
+"""每天晚上更新「區間反壓空」觀察名單與圖解頁（validation/page/）。
+
+步驟：
+  1. Yahoo 奇摩排行榜（上市／上櫃 成交量前 100＋成交值前 100）→ 候選池；股名、已發行股數（快取 data/tw_profiles.json，30 天更新一次）。
+  2. 選股池＝固定池（validation/page/pool.txt）＋候選池（去 ETF）。
+  3. 每檔抓 Yahoo 5 分 K（60 天）＋日 K（5 天），用 zone_playbook.scan_next_day 找「最後一個交易日收漲 ≥1%、上方 3 個寬度內有密集區」的。
+  4. 加標籤（量 ≥5,000 張、候選池內週轉率前 100），**兩個標籤都沒有的拿掉**；加區間工具（±10%）的結果。
+  5. 寫 validation/page/playbook_data.json（2395 範例、區間示範保留原樣），重建 validation/page/index.html。
+
+最後一個完整交易日跟上次一樣（假日、還沒收盤）就不更新，結束碼 3。
+K 線存在 data/raw/nightly/（不進版控），排行與週轉率存在 data/raw/<日期>/tw_rank/。
+
+  python3 tools/nightly.py            # 正常跑
+  python3 tools/nightly.py --force    # 日期沒變也重做
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(__file__))
+import playbook_page as P  # noqa: E402
+import tw_rank as R  # noqa: E402
+import zone_playbook as Z  # noqa: E402
+import zone_tool as ZT  # noqa: E402
+from market_data import fetch, load  # noqa: E402
+
+TZ = dt.timezone(dt.timedelta(hours=8))
+PAGE = "validation/page"
+PROF_CACHE = "data/tw_profiles.json"
+RAW = "data/raw/nightly"
+WEEK = "一二三四五六日"
+
+
+def load_pool(path: str = f"{PAGE}/pool.txt") -> list[str]:
+    with open(path, encoding="utf-8") as f:
+        return [x.strip() for x in f if x.strip() and not x.startswith("#")]
+
+
+def get_ranks() -> tuple[dict, dict[str, int]]:
+    ranks, volumes = {}, {}
+    for kind, ex in R.RANKS:
+        rs = R.parse_rank(R._get(f"{R.BASE}/rank/{kind}?exchange={ex}"))
+        ranks[f"{kind}_{ex}"] = rs
+        for r in rs:
+            volumes[r["symbol"]] = r["volume"]
+        time.sleep(0.5)
+    return ranks, volumes
+
+
+def get_profiles(syms: list[str], today: dt.date, max_age: int = 30) -> dict[str, dict]:
+    cache = {}
+    if os.path.exists(PROF_CACHE):
+        with open(PROF_CACHE, encoding="utf-8") as f:
+            cache = json.load(f)
+    for s in syms:
+        c = cache.get(s)
+        if c and c.get("shares") and (today - dt.date.fromisoformat(c["at"])).days <= max_age:
+            continue
+        try:
+            name, shares = R.parse_profile(R._get(f"{R.BASE}/quote/{s}/profile"))
+        except Exception:  # noqa: BLE001
+            name, shares = (c or {}).get("name"), (c or {}).get("shares")
+        cache[s] = {"name": name, "shares": shares, "at": today.isoformat()}
+        time.sleep(0.4)
+    os.makedirs(os.path.dirname(PROF_CACHE), exist_ok=True)
+    with open(PROF_CACHE, "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False, indent=0, sort_keys=True)
+    return cache
+
+
+def next_weekday(d: dt.date) -> dt.date:
+    d += dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d += dt.timedelta(days=1)
+    return d
+
+
+def build_page(data: dict) -> None:
+    with open(f"{PAGE}/playbook_data.json", "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+    with open(f"{PAGE}/template.html", encoding="utf-8") as f:
+        t = f.read()
+    with open(f"{PAGE}/index.html", "w", encoding="utf-8") as f:
+        f.write(t.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")))
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--force", action="store_true")
+    a = ap.parse_args(argv)
+    today = dt.datetime.now(TZ).date()
+    with open(f"{PAGE}/playbook_data.json", encoding="utf-8") as f:
+        data = json.load(f)
+
+    # 先看加權：最後一個交易日是哪天
+    os.makedirs(RAW, exist_ok=True)
+    idx = load(fetch("^TWII", "5d", "1d", RAW))
+    asof = idx[-1].time(8).date()
+    if not a.force and data.get("meta", {}).get("asof") == asof.isoformat():
+        print(f"最後一個交易日還是 {asof}，不更新。")
+        return 3
+
+    ranks, volumes = get_ranks()
+    pool = load_pool()
+    cands = [s for s in volumes if not R.is_etf(s)]
+    universe = list(dict.fromkeys(pool + cands))
+    profiles = get_profiles(universe, today)
+    table = R.turnover_table(volumes, profiles, 100)
+    rk_dir = f"data/raw/{asof.isoformat()}/tw_rank"
+    os.makedirs(rk_dir, exist_ok=True)
+    with open(f"{rk_dir}/tw_rank.json", "w", encoding="utf-8") as f:
+        json.dump({"source": R.BASE, "ranks": ranks,
+                   "profiles": {s: {"name": profiles[s]["name"], "shares": profiles[s]["shares"]} for s in universe},
+                   "turnover": table}, f, ensure_ascii=False, indent=0)
+
+    rows, n_scan, n_up, fails = [], 0, 0, []
+    for i, s in enumerate(universe):
+        try:
+            b5 = load(fetch(s, "60d", "5m", RAW, tries=3, base_wait=15))
+            d1 = load(fetch(s, "5d", "1d", RAW, tries=3, base_wait=15))
+        except Exception as e:  # noqa: BLE001
+            fails.append(f"{s}（{e}）")
+            continue
+        time.sleep(0.3)
+        n_scan += 1
+        r = Z.scan_next_day(s, b5, d1)
+        if not r or r["day"] != asof:
+            continue
+        n_up += 1
+        if not r["zones"]:  # 上方 3 個寬度內（含收盤所在）沒有密集區，這個打法用不到
+            continue
+        zs = [z for z in r["zones"] if not z["inside"]][:1]
+        ins = [z for z in r["zones"] if z["inside"]][:1]
+        zt = P.tick_zone(zs[0]["lo"], zs[0]["hi"]) if zs else None
+        it = P.tick_zone(ins[0]["lo"], ins[0]["hi"]) if ins else None
+        rows.append({"sym": s.split(".")[0], "ysym": s, "close": round(r["close"], 2), "chg": r["chg"],
+                     "lots": r["vol_lots"], "zone": [zt[0], zt[1]] if zt else None, "stop": zt[2] if zt else None,
+                     "dist": zs[0]["dist"] if zs else None, "inside": [it[0], it[1]] if it else None,
+                     "tz": [{k: (round(v, 4) if k == "dist" else v) for k, v in z.items()}
+                            for z in ZT.build_zones(b5, r["close"])["zones"]]})
+    cut = P.tag_rows(rows, f"{rk_dir}/tw_rank.json")
+    kept = [r for r in rows if r["vol5k"] or r["top100"]]
+    data["watch"] = sorted(kept, key=lambda r: -r["chg"])
+    prev = idx[-2].close if len(idx) > 1 else None
+    nxt = next_weekday(asof)
+    data["meta"] = {"asof": asof.isoformat(), "next": nxt.isoformat(), "next_wd": WEEK[nxt.weekday()],
+                    "idx_close": idx[-1].close, "idx_prev": prev, "idx_chg": idx[-1].close / prev - 1 if prev else None,
+                    "n_universe": len(universe), "n_scan": n_scan, "n_up": n_up, "n_rows": len(rows),
+                    "n_kept": len(kept), "cut": cut, "n_rank": len(table),
+                    "updated": dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")}
+    build_page(data)
+    print(f"{asof}：選股池 {len(universe)} 檔（抓到 {n_scan}），收漲 ≥1% {n_up} 檔，其中上方有區 {len(rows)} 檔，"
+          f"有標籤 {len(kept)} 檔；加權 {data['meta']['idx_chg']:+.2%}")
+    for r in data["watch"][:15]:
+        z = f"{r['zone'][0]}～{r['zone'][1]} 停 {r['stop']}" if r["zone"] else "－"
+        print(f"  {r['sym']} {r.get('name') or ''} {r['chg']:+.1%} 收 {r['close']} 上方區 {z}"
+              f"{' ≥5千張' if r['vol5k'] else ''}{' 週轉前100' if r['top100'] else ''}")
+    if fails:
+        print("抓不到：", "、".join(fails[:10]), f"等 {len(fails)} 檔" if len(fails) > 10 else "")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
