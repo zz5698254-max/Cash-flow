@@ -64,6 +64,32 @@ def zone_build(cs, day):
             "ctrl": [[round(a, 1), round(b, 1), m] for a, b, m in z["對照"]]}
 
 
+def tag_rows(rows, path, top=100, min_lots=5000):
+    """加中文股名與兩個篩選標籤：成交量 ≥ min_lots 張、週轉率前 top 名（候選池內，見 tools/tw_rank.py）。
+    週轉率用排行頁的成交股數；不在排行頁的用 Yahoo K 線當日量。"""
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        d = json.load(f)
+    prof, tab = d["profiles"], d["turnover"]
+    rank = {r["symbol"]: r for r in tab}
+    cut = tab[min(top, len(tab)) - 1]["turnover"] if tab else None
+    for r in rows:
+        y = r["ysym"]
+        p = prof.get(y) or {}
+        r["name"] = p.get("name")
+        r["vol5k"] = r["lots"] >= min_lots
+        if y in rank:
+            r["turn"], r["trank"] = rank[y]["turnover"], rank[y]["rank"]
+            r["top100"] = rank[y]["top"]
+        elif p.get("shares"):
+            r["turn"], r["trank"] = r["lots"] * 1000 / p["shares"], None
+            r["top100"] = cut is not None and r["turn"] >= cut
+        else:
+            r["turn"], r["trank"], r["top100"] = None, None, False
+    return cut
+
+
 def main():
     bs = merged(f"{D}/2395.TW_5m_60d.json", f"{D}/2395.TW_5m_5d_close.json")
     dl = merged(f"{D}/2395.TW_1d_1y.json", f"{D}/2395.TW_1d_5d_close.json")
@@ -86,9 +112,10 @@ def main():
             ins = [z for z in r["zones"] if z["inside"]][:1]
             zt = tick_zone(zs[0]["lo"], zs[0]["hi"]) if zs else None
             it = tick_zone(ins[0]["lo"], ins[0]["hi"]) if ins else None
-            rows.append({"sym": s.split(".")[0], "close": round(r["close"], 2), "chg": r["chg"], "lots": r["vol_lots"],
+            rows.append({"sym": s.split(".")[0], "ysym": s, "close": round(r["close"], 2), "chg": r["chg"], "lots": r["vol_lots"],
                          "zone": [zt[0], zt[1]] if zt else None, "stop": zt[2] if zt else None,
                          "dist": zs[0]["dist"] if zs else None, "inside": [it[0], it[1]] if it else None})
+    tag_rows(rows, f"{D}/tw_rank/tw_rank.json")
     out["watch"] = sorted(rows, key=lambda r: -r["chg"])
     os.makedirs("validation/page", exist_ok=True)
     with open("validation/page/playbook_data.json", "w", encoding="utf-8") as f:

@@ -11,7 +11,7 @@
 - `knowledge/market_context.md` —— 已查證的事件時間線（每條都要有來源）
 - `knowledge/levels_registry.csv` —— 他喊過的每一個價位（回測用）
 - `knowledge/positions_ledger.csv` —— 他本人的持倉記帳（一筆一列；看他怎麼進場、停損、出場）
-- `tools/` —— `range_grid.py`（格線）、`market_data.py`（Yahoo K 線）、`validate_grid.py`（驗證）、`chart_reader.py`（K 線截圖讀值）、`intraday.py`（個股日內統計、當沖做空回測、等差格線檢定、前半盤急拉反轉、手畫區間／頸線檢定、區間壓回空單）、`zone_playbook.py`（使用者的區間＋5 分 K 打法：規則化回測、出場比較）
+- `tools/` —— `range_grid.py`（格線）、`market_data.py`（Yahoo K 線）、`validate_grid.py`（驗證）、`chart_reader.py`（K 線截圖讀值）、`intraday.py`（個股日內統計、當沖做空回測、等差格線檢定、前半盤急拉反轉、手畫區間／頸線檢定、區間壓回空單）、`zone_playbook.py`（使用者的區間＋5 分 K 打法：規則化回測、出場比較）、`tw_rank.py`（Yahoo 奇摩股名、已發行股數、週轉率）
 - `validation/` —— 驗證報告
 - `data/raw/` —— 下載的 K 線 JSON
 
@@ -28,4 +28,4 @@
 - 不編造行情和新聞；他的說法和查證過的事實要分開寫。
 - 改了 `tools/` 就跑測試：`python3 -m unittest discover -s tools/tests`
 - 只用 Python 標準函式庫。
-- 網路：這個環境只開放 Yahoo Finance（query1／query2.finance.yahoo.com，兩個輪流用），而且會限流（HTTP 429；2026-12 連續回 429 的原因是 User-Agent 被擋，`market_data.py` 已改用通用字串）；證交所、期交所、stooq 都被擋。Yahoo 沒有台指期。
+- 網路：這個環境只開放 Yahoo Finance（query1／query2.finance.yahoo.com，兩個輪流用），而且會限流（HTTP 429；2026-12 連續回 429 的原因是 User-Agent 被擋，`market_data.py` 已改用通用字串）；證交所、期交所、stooq 都被擋。Yahoo 沒有台指期。Yahoo 奇摩股市（tw.stock.yahoo.com）也連得到：中文股名、排行榜（成交量／成交值前 100）、已發行股數；沒有週轉率排行。
