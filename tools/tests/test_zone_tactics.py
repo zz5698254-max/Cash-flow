@@ -95,6 +95,18 @@ class TestSecond(unittest.TestCase):
         one = [(690, 698, 689, 697), (697, 700, 695, 696), (696, 697, 690, 691)]
         self.assertIsNone(setup_second(ctx(one), Z, "M"))      # 只有一個高點就收破
 
+    def test_trace(self):
+        import zone_tactics as TT
+        p = [(690, 696, 689, 695), (695, 699, 693, 693), (693, 697, 692, 696), (696, 697, 690, 691)]
+        tr = TT.second_trace(ctx(p), Z[0][0], Z[0][1])
+        self.assertEqual((tr["i_arr"], tr["i_first"], tr["h1"], tr["end"][1], tr["end"][0]), (0, 1, 699, "RH", 3))
+        q = p[:2] + [(693, 700, 692, 696), (696, 697, 690, 691)]
+        tr = TT.second_trace(ctx(q), Z[0][0], Z[0][1])
+        self.assertEqual(tr["end"][1], "cancel")                  # 二攻 700 過了一攻高、又碰回下緣（RN 也不算）
+        r = [(690, 696, 689, 695), (695, 699, 690, 692), (692, 693.5, 691, 693), (693, 693, 688, 689)]
+        self.assertEqual(TT.second_trace(ctx(r), Z[0][0], Z[0][1])["end"], (3, "RN"))
+        self.assertIsNone(TT.second_trace(ctx(p[:1]), Z[0][0], Z[0][1]))   # 沒有預備
+
     def test_example_marks(self):
         import entry_examples as EX
         p = [(690, 696, 689, 695), (695, 699, 693, 693), (693, 697, 692, 696), (696, 697, 690, 691)]

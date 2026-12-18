@@ -177,6 +177,68 @@ def setup_second(ctx: DayCtx, zones: list, mode: str, last_min: int = 60) -> Ent
     return None
 
 
+def second_trace(ctx: DayCtx, lo: float, hi: float, last_min: int = 120) -> dict | None:
+    """一個區間當天第一次「預備」（碰進來後第一次收破下緣）之後發生什麼：照 setup_second 的 RH、RN 規則逐根記錄。
+    回傳 {i_arr, i_first, h1, low1, rh: (i, 說明) 或 None, rn: …, end: (i, 原因) }；
+    end 的原因：'RH'／'RN'＝那根成立（下一根空）、'cancel'＝兩條路都斷了、'time'＝時間到還沒成立。沒有預備回 None。"""
+    d, w, st = ctx.bars, hi - lo, None
+    for i, b in enumerate(d):
+        if minute_of(b) >= last_min:
+            return None
+        ref = d[i - 1].close if i else (ctx.prev_close if ctx.prev_close is not None else b.open)
+        if st is None:
+            if ref < lo <= b.high:
+                st = {"i_arr": i, "ext": b.high}
+            else:
+                continue
+        st["ext"] = max(st["ext"], b.high)
+        if b.close > hi:
+            st = None
+            continue
+        if b.close < lo:
+            st.update(i_first=i, h1=st["ext"], low1=b.low)
+            break
+    else:
+        return None
+    if st is None or "i_first" not in st:
+        return None
+    out = {**st, "rh": None, "rn": None, "end": None}
+    rh_alive, rn_alive, rh_att, rn_att = True, True, None, None
+    for i in range(st["i_first"] + 1, len(d)):
+        b = d[i]
+        if minute_of(b) >= last_min:
+            out["end"] = (i, "time")
+            return out
+        if b.close > hi:
+            out["end"] = (i, "cancel")
+            out["why"] = f"收在上緣 {round(hi, 2):g} 以上（收 {round(b.close, 2):g}），整個重來"
+            return out
+        if rh_alive and b.high >= lo:
+            if b.high > st["h1"]:
+                rh_alive = False
+                out["rh"] = (i, f"反彈最高 {round(b.high, 2):g} 超過一攻高 {round(st['h1'], 2):g}，RH 取消")
+            elif rh_att is None:
+                rh_att = i
+        if rn_alive:
+            if b.high >= lo:
+                rn_alive = False
+                out["rn"] = (i, f"反彈碰到下緣 {round(lo, 2):g}（最高 {round(b.high, 2):g}），RN 不算（改看 RH）")
+            elif b.high >= lo - 0.5 * w and b.close >= st["low1"] and rn_att is None:
+                rn_att = i
+            elif rn_att is not None and b.close < st["low1"]:
+                out.update(end=(i, "RN"), i_2=rn_att)
+                return out
+        if rh_alive and rh_att is not None and b.close < lo:
+            out.update(end=(i, "RH"), i_2=rh_att)
+            return out
+        if not rh_alive and not rn_alive:
+            out["end"] = (i, "cancel")
+            out["why"] = "RH、RN 兩條路都斷了"
+            return out
+    out["end"] = (len(d) - 1, "time")
+    return out
+
+
 # ---------------------------------------------------------------- 回測
 
 TACTICS = {

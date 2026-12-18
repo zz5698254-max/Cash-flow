@@ -58,25 +58,51 @@ table.t td.v{white-space:normal;min-width:16em;color:var(--mute)}
 table.t th{font-weight:500;color:var(--mute)}
 table.t tr.hl td{background:light-dark(rgba(10,143,155,.08),rgba(56,214,224,.08))}
 footer{color:var(--mute);font-size:14px}
+.defs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:14px}
+.defs div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.defs b{display:block;font-size:17px;margin-bottom:4px}
+.defs .k{display:inline-block;font:700 13px "Inter Tight";padding:1px 7px;border-radius:6px;background:var(--acc);color:var(--bg);margin-right:6px}
+.defs .k.x{background:var(--bad)}
+.defs ul{margin:.3em 0 0;padding-left:1.1em}
+.tg.k2{border-color:var(--acc);color:var(--acc)}
+.card header .r.x{color:var(--mute);font-size:17px}
 </style>
 </head>
 <body>
 <section class="band hero">
 <div class="wrap">
-<h1>區間反壓空：實戰案例</h1>
+<h1>區間反壓空：實戰案例（含二攻不過）</h1>
 <p>股票照每晚名單的方式挑：每一天只看「前一天收盤成交量 ≥5,000 張、週轉率前 100」的股票（只用當時知道的資料）。符合條件的每一筆單都在這裡，不挑。每張圖是那天真實的 5 分 K，標出開盤前就畫好的密集區、碰進區間、收回訊號、進場、停損、出場。</p>
 <div class="figs" id="figs"></div>
 <p style="font-size:14px" id="rule"></p>
 </div>
 </section>
 
-<section class="band">
+<section class="band" id="defs">
+<div class="wrap">
+<h2>二攻不過：怎麼認</h2>
+<p>前提和現行打法一樣（昨漲 ≥1%、從下面碰進盤前畫好的區間）。差別在<b>第一次收回下緣不進場</b>，只是「預備」；等它再攻一次、攻不過、再收下去才空。下面每一條都是 5 分 K <b>收盤</b>才算，盤中影線不算收。</p>
+<div class="defs">
+<div><b><span class="k">預備</span>第一次收破下緣</b>碰進區間後，第一根收在下緣以下的 5 分 K。記下兩個價：<ul><li><b>一攻高</b>＝碰進來到這根為止的最高價</li><li><b>收破那根的低點</b></li></ul>先不進場。手機會響「◎ 預備」。</div>
+<div><b><span class="k">RH</span>脫離下緣後二攻、沒過一攻高</b><ul><li>二攻＝之後有一根最高又碰到下緣以上（影線碰回去就算）</li><li>二攻最高不能超過一攻高；超過＝RH 取消</li><li>二攻之後（含二攻那根自己）有一根收回下緣以下 → 下一根開盤空</li></ul></div>
+<div><b><span class="k">RN</span>下緣下二攻、沒碰回區間</b><ul><li>二攻＝反彈到「下緣往下半個區間寬」以內，但最高沒碰到下緣，而且收盤沒破收破那根的低點</li><li>之後有一根收破「收破那根的低點」→ 下一根開盤空</li><li>反彈碰到下緣＝RN 不算，改看 RH</li></ul></div>
+<div><b><span class="k">合起來</span>RH＋RN 哪個先到做哪個</b>手機盯盤用的就是這個（訊號 09:00～11:00）。停損都一樣：碰進來以來最高（至少上緣）＋1 檔，盤中碰到就出；沒碰到抱到 13:20。</div>
+<div><b><span class="k x">取消</span>預備之後沒進場</b><ul><li>收在上緣以上：整個重來（要重新從下面碰進來）</li><li>RH 取消（二攻過了一攻高），而且 RN 也不成立（反彈碰到下緣）</li><li>11:00 前都沒等到二攻不過</li></ul></div>
+<div><b><span class="k">M</span>區間內二攻（M 頭，參考）</b>還沒收破下緣之前，在區間裡做出兩個高點、第二個沒過第一個，然後收破下緣 → 空。很少見，沒有放進手機訊號。</div>
+</div>
+<div class="scroll" style="margin-top:14px"><table class="t" id="s2sum"></table></div>
+<p style="font-size:14px;color:var(--mute)">同一批股票日、同一套區間和停損。二攻的訊號找到 11:00（和手機一樣），現行打法是 10:00 前。「預備後沒進場」那一欄是：那些日子如果第一次收破就空（現行打法）會怎樣——也就是等二攻幫你躲掉、或錯過的單。</p>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
 <div class="wrap">
 <h2>先看懂一張圖</h2>
 <div class="legend">
 <div><b>藍色帶＝這筆用的區間</b>開盤前用前 20 天 15 分 K（或 250 天 60 分 K「長期」）的轉折點自動畫的；灰色帶是當天其他區間。</div>
 <div><b>① 碰進來</b>前一根收在下緣以下，這根最高碰到下緣。</div>
 <div><b>② 訊號</b>還沒收過上緣，就有一根收回下緣以下（虛線那根）。</div>
+<div><b>二攻的圖</b>①碰進 ②預備（第一次收破） ③二攻 ④二攻不過（訊號，虛線那根），「空」「出」是進出場。紅色細虛線＝一攻高（RH），綠色細虛線＝收破那根的低點（RN），淡藍帶＝下緣往下半個寬。</div>
 <div><b>③ 進場</b>訊號下一根開盤空。紅色虛線＝停損：碰進來以來最高（或上緣）再加一檔。</div>
 <div><b>④ 出場</b>碰到停損就出，不然抱到 13:20 那根收盤。報酬已扣當沖來回成本約 0.435%。</div>
 </div>
@@ -145,9 +171,18 @@ document.getElementById("rule").textContent =
 document.getElementById("honest").innerHTML =
   `<b>老實說：</b>同樣這 ${S.n} 個股票日，09:05 開盤直接空、抱到收盤，平均是 ${pct(S.base)}，比照訊號做的 ${pct(S.mean)} 還多。這段期間「昨天漲、今天早上回」本身就很賺；訊號的價值主要在<b>有一個明確的停損</b>（最差一筆 ${pct(Math.min(...C.filter(c => c.kind === "main").map(c => c.ret)), 1)}，盲做的最差是 ${pct(Math.min(...C.filter(c => c.kind === "main").map(c => c.base)), 1)}），不是更高的報酬。`;
 document.getElementById("n-main").textContent = S.n;
+const S2 = DATA.sum.S2, SM = DATA.sum.S2M, X = C.filter(c => c.kind === "S2X"), XZ = X.filter(c => c.z);
+{
+  const r = (name, v, hl) => `<tr${hl ? ' class="hl"' : ""}><td>${name}</td><td>${v.n}</td><td class="${v.mean >= 0 ? "pos" : "neg"}">${pct(v.mean)}</td><td>${v.t.toFixed(1)}</td><td>${Math.round(v.win * 100)}%</td><td>${Math.round(v.stop * 100)}%</td></tr>`;
+  const xm = XZ.length ? XZ.reduce((a, c) => a + c.z.ret, 0) / XZ.length : 0;
+  document.getElementById("s2sum").innerHTML = `<tr><th>進場</th><th>筆數</th><th>每筆淨</th><th>分群 t</th><th>勝率</th><th style="text-align:right">被停損</th></tr>` +
+    r("現行：第一次收回就空（10:00 前）", S) + r("二攻不過 RH＋RN（11:00 前）", S2, true) + r("區間內 M 頭（11:00 前，參考）", SM) +
+    `<tr><td>預備後沒進場：如果照現行打法空</td><td>${XZ.length}／${X.length}</td><td class="${xm >= 0 ? "pos" : "neg"}">${pct(xm)}</td><td>—</td><td>${XZ.length ? Math.round(XZ.filter(c => c.z.ret > 0).length / XZ.length * 100) : 0}%</td><td>${XZ.length ? Math.round(XZ.filter(c => c.z.why === "stop").length / XZ.length * 100) : 0}%</td></tr>`;
+}
 
 // ---- 圖
 function chart(c) {
+  if (c.kind.startsWith("S2")) return chart2(c);
   const W = Math.round(Math.min(600, Math.max(330, Math.min(innerWidth, 1240) - 70))), H = Math.round(Math.max(240, W * 0.52)), L = 6, R = 50, T = 14, B = 24;
   const n = c.bars.length;
   const xs = i => L + (i + 0.5) * (W - L - R) / n;
@@ -190,7 +225,94 @@ function chart(c) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(lbl)}">${s}</svg>`;
 }
 
+function chart2(c) {
+  const W = Math.round(Math.min(600, Math.max(330, Math.min(innerWidth, 1240) - 70))), H = Math.round(Math.max(250, W * 0.56)), L = 6, R = 50, T = 14, B = 24;
+  const z = c.z || null, x = c.kind === "S2X";
+  const ie = x ? (z ? z.i_e : null) : c.i_e, ixx = x ? (z ? z.i_x : null) : c.i_x;
+  const stop = x ? (z ? z.stop : null) : c.stop, entry = x ? (z ? z.entry : null) : c.entry, exit = x ? (z ? z.exit : null) : c.exit, why = x ? (z ? z.why : "") : c.why;
+  const iend = x ? c.end[0] : c.i_sig;
+  const a0 = Math.max(0, c.i_arr - 4), a1 = Math.min(c.bars.length, Math.max(iend + 14, ie != null ? ie + 14 : 0, a0 + 30));
+  const bars = c.bars.slice(a0, a1), n = bars.length, sh = i => i - a0;
+  const xs = i => L + (sh(i) + 0.5) * (W - L - R) / n;
+  const w = c.zone[1] - c.zone[0];
+  let lo = Math.min(...bars.map(b => b[3]), c.zone[0] - (c.sub === "RN" || x ? w * 0.5 : 0)), hi = Math.max(...bars.map(b => b[2]), c.zone[1], stop || 0);
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const ys = p => T + (hi - p) * (H - T - B) / (hi - lo);
+  const bw = Math.max(1.5, (W - L - R) / n * 0.62);
+  const rng = hi - lo, raw = rng / 5, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(q => q >= raw);
+  let s = "";
+  for (let p = Math.ceil(lo / step) * step; p <= hi; p += step)
+    s += `<line x1="${L}" x2="${W - R}" y1="${ys(p)}" y2="${ys(p)}" stroke="currentColor" stroke-opacity=".08"/><text x="${W - R + 5}" y="${ys(p) + 4}" font-size="11" fill="currentColor" fill-opacity=".55">${num(p)}</text>`;
+  if (c.sub === "RN" || x) s += `<rect x="${L}" width="${W - L - R}" y="${ys(c.zone[0])}" height="${ys(c.zone[0] - w / 2) - ys(c.zone[0])}" fill="var(--zone)" fill-opacity=".35"/>`;
+  s += `<rect x="${L}" width="${W - L - R}" y="${ys(c.zone[1])}" height="${ys(c.zone[0]) - ys(c.zone[1])}" fill="var(--zone)"/>`;
+  s += `<line x1="${L}" x2="${W - R}" y1="${ys(c.zone[0])}" y2="${ys(c.zone[0])}" stroke="var(--zoneb)" stroke-width="1.4"/>`;
+  const hl = (p, col) => `<line x1="${L}" x2="${W - R}" y1="${ys(p)}" y2="${ys(p)}" stroke="${col}" stroke-width="1.2" stroke-dasharray="2 3"/>`;
+  if ((c.sub === "RH" || x) && c.h1 != null) s += hl(c.h1, "var(--up)");
+  if ((c.sub === "RN" || x) && c.low1 != null) s += hl(c.low1, "var(--down)");
+  bars.forEach((b, k) => {
+    const i = k + a0, col = b[4] >= b[1] ? "var(--up)" : "var(--down)";
+    s += `<line x1="${xs(i)}" x2="${xs(i)}" y1="${ys(b[2])}" y2="${ys(b[3])}" stroke="${col}"/><rect x="${xs(i) - bw / 2}" width="${bw}" y="${ys(Math.max(b[1], b[4]))}" height="${Math.max(1, Math.abs(ys(b[1]) - ys(b[4])))}" fill="${col}"/>`;
+  });
+  s += `<line x1="${xs(iend)}" x2="${xs(iend)}" y1="${T}" y2="${H - B}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="3 3"/>`;
+  if (ie != null) {
+    const xe = xs(ie), xx = xs(Math.min(ixx, a1 - 1)), dim = x ? ' stroke-opacity=".45"' : "";
+    s += `<line x1="${xe}" x2="${W - R}" y1="${ys(stop)}" y2="${ys(stop)}" stroke="var(--bad)" stroke-width="2" stroke-dasharray="6 4"${dim}/>`;
+    if (ixx < a1) s += `<line x1="${xe}" x2="${xx}" y1="${ys(entry)}" y2="${ys(exit)}" stroke="var(--acc)" stroke-width="2"${dim}/><circle cx="${xx}" cy="${ys(exit)}" r="5" fill="none" stroke="${why === "stop" ? "var(--bad)" : "var(--acc)"}" stroke-width="2.5"${dim}/>`;
+    s += `<circle cx="${xe}" cy="${ys(entry)}" r="5" fill="var(--acc)"${x ? ' fill-opacity=".45"' : ""}/>`;
+    s += `<text x="${xe + 8}" y="${ys(entry) + 4}" font-size="12" font-weight="700" fill="var(--acc)" paint-order="stroke" stroke="var(--panel)" stroke-width="3">${x ? "現行會空" : "空"} ${num(entry)}</text>`;
+    if (ixx >= a1) s += `<text x="${W - R - 4}" y="${H - B - 6}" text-anchor="end" font-size="12" font-weight="700" fill="var(--acc)" paint-order="stroke" stroke="var(--panel)" stroke-width="3">→ ${why === "stop" ? "停損" : "13:20 出"} ${num(exit)}（右邊省略）</text>`;
+  }
+  const top = i => Math.max(T + 9, ys(c.bars[i][2]) - 10), bot = i => Math.min(H - B - 4, ys(c.bars[i][3]) + 17);
+  const mk = [];
+  if (c.sub === "M") mk.push([c.i_p1, "①", 1, "var(--up)"], [c.i_p2, "②", 1, "var(--up)"], [c.i_sig, "③", 0]);
+  else if (x) {
+    mk.push([c.i_arr, "①", 1], [c.i_first, "②", 0]);
+    if (c.end[1] === "cancel") mk.push([c.end[0], "✕", 1, "var(--bad)"]);
+  } else mk.push([c.i_arr, "①", 1], [c.i_first, "②", 0], [c.i_2, "③", 1, "var(--up)"], [c.i_sig, "④", 0]);
+  const used = {};
+  mk.forEach(([i, t, up, col]) => { const k = i + "" + up; used[k] = used[k] ? [used[k][0] + t, col || used[k][1]] : [t, col]; });
+  Object.entries(used).forEach(([k, [t, col]]) => { const i = +k.slice(0, -1), up = k.endsWith("1"); s += `<text x="${xs(i)}" y="${up ? top(i) : bot(i)}" text-anchor="middle" font-size="14" font-weight="700" fill="${col || "currentColor"}" paint-order="stroke" stroke="var(--panel)" stroke-width="3">${t}</text>`; });
+  [0, Math.floor(n / 3), Math.floor(2 * n / 3), n - 1].forEach(k => s += `<text x="${xs(k + a0)}" y="${H - 6}" text-anchor="${k === 0 ? "start" : k === n - 1 ? "end" : "middle"}" font-size="11" fill="currentColor" fill-opacity=".55">${bars[k][0]}</text>`);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.sym + " " + c.name + " " + c.day + " 二攻的 5 分 K")}">${s}</svg>`;
+}
+
+function steps2(c) {
+  const b = c.bars, lo = c.zone[0], hi = c.zone[1], w = hi - lo, rows = [];
+  const below = p => num(p);
+  if (c.sub === "M") {
+    rows.push(["①", b[c.i_p1][0], `區間裡的第一個高點 ${num(b[c.i_p1][2])}（一攻）`]);
+    rows.push(["②", b[c.i_p2][0], `第二個高點 ${num(b[c.i_p2][2])}，沒過 ${num(b[c.i_p1][2])}（二攻不過）`]);
+    rows.push(["③", b[c.i_sig][0], `收 ${num(b[c.i_sig][4])}，收破下緣 ${num(lo)} → 訊號`]);
+  } else {
+    rows.push(["①", b[c.i_arr][0], `最高 ${num(b[c.i_arr][2])} 碰到下緣 ${num(lo)}（前一根收 ${num(c.i_arr ? b[c.i_arr - 1][4] : c.pc)}）`]);
+    rows.push(["②", b[c.i_first][0], `收 ${num(b[c.i_first][4])} < 下緣 → <b>預備</b>，先不進。一攻高 ${num(c.h1)}、這根低點 ${num(c.low1)}`]);
+    if (c.kind === "S2X") {
+      if (c.rh) rows.push(["", b[c.rh[0]][0], esc(c.rh[1])]);
+      if (c.rn) rows.push(["", b[c.rn[0]][0], esc(c.rn[1])]);
+      rows.push(["✕", b[c.end[0]][0], c.end[1] === "cancel" ? `<b>取消</b>：${esc(c.why_x || "")}` : `<b>11:00 前沒等到二攻不過</b>，這天不做`]);
+      if (c.z) rows.push(["對照", b[c.z.i_e][0], `現行打法（第一次收回就空）會在這根開盤空 ${num(c.z.entry)}，停損 ${num(c.z.stop)}，${c.z.why === "stop" ? b[c.z.i_x][0] + " 被停損" : "抱到 13:20"}，淨 <b class="${c.z.ret >= 0 ? "pos" : "neg"}">${pct(c.z.ret)}</b>${c.z.ret < 0 ? "（等二攻躲掉了）" : "（等二攻錯過了）"}`]);
+      else rows.push(["對照", "", "現行打法這天也沒有在 10:00 前進場"]);
+      return `<table class="steps">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>`;
+    }
+    const x2 = b[c.i_2];
+    if (c.sub === "RH") {
+      rows.push(["③", x2[0], `最高 ${num(x2[2])} ≥ 下緣 ${num(lo)}（碰回），≤ 一攻高 ${num(c.h1)}（沒過）→ <b>二攻</b>`]);
+      rows.push(["④", b[c.i_sig][0], `收 ${num(b[c.i_sig][4])} < 下緣 ${num(lo)} → <b>二攻不過</b>，訊號${c.i_sig === c.i_2 ? "（二攻那根自己收回去）" : ""}`]);
+    } else {
+      rows.push(["③", x2[0], `最高 ${num(x2[2])} 在 ${num(lo - w / 2)}～${num(lo)} 之間（沒碰到下緣），收 ${num(x2[4])} ≥ ${num(c.low1)} → <b>二攻</b>`]);
+      rows.push(["④", b[c.i_sig][0], `收 ${num(b[c.i_sig][4])} < 收破那根低點 ${num(c.low1)} → <b>二攻不過</b>，訊號`]);
+    }
+  }
+  const risk = (c.stop - c.entry) / c.entry;
+  rows.push(["空", b[c.i_e][0], `開盤空 <b>${num(c.entry)}</b>；停損 ${num(c.stop)}（風險 ${(risk * 100).toFixed(1)}%）`]);
+  rows.push(["出", b[c.i_x][0], c.why === "stop" ? `碰到停損，出 <b>${num(c.exit)}</b>` : `抱到最後一根收盤，出 <b>${num(c.exit)}</b>`]);
+  rows.push(["結果", "", `淨 <b class="${c.ret >= 0 ? "pos" : "neg"}">${pct(c.ret)}</b>（約 ${(c.ret / risk >= 0 ? "+" : "") + (c.ret / risk).toFixed(1)}R）`]);
+  return `<table class="steps">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table>`;
+}
+
 function steps(c) {
+  if (c.kind.startsWith("S2")) return steps2(c);
   const b = c.bars, rows = [];
   if (c.kind === "main") {
     if (c.i_arr !== c.i_sig) rows.push(["①", b[c.i_arr][0], `最高 ${num(b[c.i_arr][2])} 碰到下緣 ${num(c.zone[0])}（前一根收 ${num(c.i_arr ? b[c.i_arr - 1][4] : c.pc)}）`]);
@@ -211,14 +333,20 @@ function card(c) {
   if (c.zsrc === "長期") ch.push(`<span class="tg l">長期區間</span>`);
   if (c.why === "stop") ch.push(`<span class="tg s">停損</span>`);
   if (c.dd != null) ch.push(`<span class="tg">離 120 日高 ${pct(c.dd, 0)}</span>`);
+  if (c.sub) ch.unshift(`<span class="tg k2">${{RH: "RH 脫離後二攻、沒過一攻高", RN: "RN 下緣下二攻、沒碰回", M: "M 區間內二攻"}[c.sub]}</span>`);
+  if (c.kind === "S2X") {
+    ch.unshift(`<span class="tg s">${c.end[1] === "cancel" ? "預備後取消" : "時間到沒成立"}</span>`);
+    return `<article class="card"><header><h3>${esc(c.sym)} ${esc(c.name)}</h3><span class="d">${c.day}</span><span class="r x">沒進場</span></header>
+<div class="chips">${ch.filter(t => !t.includes("停損")).join("")}</div>${chart(c)}${steps(c)}</article>`;
+  }
   return `<article class="card"><header><h3>${esc(c.sym)} ${esc(c.name)}</h3><span class="d">${c.day}</span><span class="r ${c.ret >= 0 ? "pos" : "neg"}">${pct(c.ret)}</span></header>
 <div class="chips">${ch.join("")}</div>${chart(c)}${steps(c)}</article>`;
 }
 
 // ---- 篩選
-const st = {kind: "main", res: "all", sort: "day", shown: 10};
+const st = {kind: "S2", res: "all", sort: "day", shown: 10};
 const groups = {
-  kind: [["main", `現行打法（${S.n}）`], ["G", `跳空進壓力區失敗（${SG.n}，對照）`]],
+  kind: [["S2", `二攻不過 RH＋RN（${S2.n}）`], ["S2RH", `只看 RH（${C.filter(c => c.sub === "RH" && c.kind === "S2").length}）`], ["S2RN", `只看 RN（${C.filter(c => c.sub === "RN").length}）`], ["S2X", `預備後沒進場（${X.length}）`], ["S2M", `M 頭（${SM.n}，參考）`], ["main", `現行：第一次收回就空（${S.n}）`], ["G", `跳空進壓力區失敗（${SG.n}，對照）`]],
   res: [["all", "全部"], ["today", "今天名單的股票"], ["win", "賺的"], ["loss", "賠的"], ["stop", "被停損"], ["long", "長期區間"]],
   sort: [["day", "日期"], ["best", "賺最多"], ["worst", "賠最多"]],
 };
@@ -233,7 +361,7 @@ for (const [g, opts] of Object.entries(groups)) {
   });
 }
 function list() {
-  let xs = C.filter(c => c.kind === st.kind);
+  let xs = st.kind === "S2RH" ? C.filter(c => c.kind === "S2" && c.sub === "RH") : st.kind === "S2RN" ? C.filter(c => c.kind === "S2" && c.sub === "RN") : C.filter(c => c.kind === st.kind);
   if (st.res === "today") xs = xs.filter(c => c.today);
   if (st.res === "win") xs = xs.filter(c => c.ret > 0);
   if (st.res === "loss") xs = xs.filter(c => c.ret <= 0);
@@ -247,7 +375,9 @@ function list() {
 function render() {
   const xs = list();
   const avg = xs.length ? xs.reduce((a, c) => a + c.ret, 0) / xs.length : 0;
-  document.getElementById("count").textContent = `${xs.length} 筆，平均淨 ${pct(avg)}，勝率 ${xs.length ? Math.round(xs.filter(c => c.ret > 0).length / xs.length * 100) : 0}%`;
+  document.getElementById("count").textContent = st.kind === "S2X"
+    ? `${xs.length} 個預備後沒進場；其中 ${xs.filter(c => c.z).length} 個現行打法會進場，平均 ${pct(xs.filter(c => c.z).reduce((a, c) => a + c.z.ret, 0) / Math.max(1, xs.filter(c => c.z).length))}（「賺的／賠的」篩選看的是現行打法的結果）`
+    : `${xs.length} 筆，平均淨 ${pct(avg)}，勝率 ${xs.length ? Math.round(xs.filter(c => c.ret > 0).length / xs.length * 100) : 0}%`;
   document.getElementById("cards").innerHTML = xs.slice(0, st.shown).map(card).join("");
   const m = document.getElementById("more");
   m.hidden = st.shown >= xs.length;

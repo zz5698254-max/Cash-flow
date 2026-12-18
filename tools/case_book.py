@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -76,7 +77,8 @@ def case(sym: str, name: str, ctx, e, zones, kind: str, hist: list) -> dict | No
     t = T.trade(ctx, e)
     if t is None:
         return None
-    lo, hi = (float(x) for x in e.note.split("區間")[1].split("～")) if "區間" in e.note else (None, None)
+    m = re.search(r"區間([\d.]+)～([\d.]+)", e.note)
+    lo, hi = (float(m.group(1)), float(m.group(2))) if m else (None, None)
     z = next((z for z in zones if abs(z[0] - lo) < 1e-6 and abs(z[1] - hi) < 1e-6), None)
     ov = ZT.overhead(hist)
     return {
@@ -159,7 +161,7 @@ def tagged(tab: dict, sym: str, daily: list, day) -> bool:
 
 
 def collect(pool_dir: str, long_dir: str, names: dict, tags: dict | None = None,
-            today: set | None = None) -> list[dict]:
+            today: set | None = None, second: int = 120) -> list[dict]:
     """tags 有給＝每一天只做「前一天收盤兩個標籤都有」的股票（時點正確，和每晚名單一樣）。
     today＝今天名單上的代號（標出來給頁面篩選）。"""
     pool = load_pool(pool_dir)
@@ -191,6 +193,8 @@ def collect(pool_dir: str, long_dir: str, names: dict, tags: dict | None = None,
                         r["zinfo"] = zi.get(key)
                         r["zones"] = [[round(k[0], 2), round(k[1], 2), v["src"], v["n"]] for k, v in zi.items()]
                         out.append(r)
+                if second:
+                    out += second_cases(sym, nm, c, zs, h, second)
             e = T.setup_gapfail(c, z20)
             if e is not None:
                 r = case(sym, nm, c, e, [(a, b, n, "20天") for a, b, n in z20], "G", h)
@@ -199,6 +203,50 @@ def collect(pool_dir: str, long_dir: str, names: dict, tags: dict | None = None,
     for r in out:
         r["today"] = bool(today) and any(r["sym"] == t.split(".")[0] for t in today)
     out.sort(key=lambda r: (r["day"], r["sym"]))
+    return out
+
+
+def _first(*es):
+    es = [e for e in es if e is not None]
+    return min(es, key=lambda e: e.i_sig) if es else None
+
+
+def second_cases(sym: str, nm: str, c, zs: list, h: list, last_min: int = 120) -> list[dict]:
+    """二攻不過的案例：S2＝RH＋RN 哪個先到（手機盯盤用的訊號）、S2M＝區間內 M 頭（參考）、
+    S2X＝有「預備」但到 last_min 都沒進場（取消或時間到），附「如果第一次收破就空（Z）」的結果。"""
+    import entry_examples as EX
+    out = []
+    e2 = _first(T.setup_second(c, zs, "RH", last_min), T.setup_second(c, zs, "RN", last_min))
+    for kind, e in (("S2", e2), ("S2M", T.setup_second(c, zs, "M", last_min))):
+        if e is None:
+            continue
+        r = case(sym, nm, c, e, zs, kind, h)
+        if not r:
+            continue
+        mode = {"S2H": "RH", "S2N": "RN", "S2M": "M"}[e.setup]
+        mk = EX.marks(c, e, None, mode)
+        r.update(mk, sub=mode, alt=None)
+        r["h1"] = mk.get("h1")
+        out.append(r)
+    if e2 is None:
+        ez = setup_zone(c, zs, -1, last_min=60)   # 對照：現行打法（10:00 前）
+        for z in sorted(zs, key=lambda z: z[0]):
+            tr = T.second_trace(c, z[0], z[1], last_min)
+            if tr is None:
+                continue
+            tz = T.trade(c, ez) if ez is not None else None
+            r = {"kind": "S2X", "sym": sym.replace(".TWO", "").replace(".TW", ""), "name": nm, "day": c.day.isoformat(),
+                 "prev": round(prev_ret(c) or 0, 4), "pc": c.prev_close,
+                 "bars": [[hhmm(b), b.open, b.high, b.low, b.close] for b in c.bars],
+                 "zones": [[round(s_[0], 2), round(s_[1], 2), (s_[3] if len(s_) > 3 else "20天")] for s_ in zs],
+                 "zone": [round(z[0], 2), round(z[1], 2)], "zsrc": z[3] if len(z) > 3 else "20天",
+                 "i_arr": tr["i_arr"], "i_first": tr["i_first"], "h1": tr["h1"], "low1": tr["low1"],
+                 "rh": tr["rh"], "rn": tr["rn"], "end": tr["end"], "why_x": tr.get("why"),
+                 "z": {"entry": tz["entry"], "exit": tz["exit"], "why": tz["why"], "ret": round(tz["ret"], 5),
+                       "i_e": tz["i_e"], "i_x": tz["j"], "stop": tz["stop"]} if tz else None,
+                 "ret": round(tz["ret"], 5) if tz else 0.0, "why": tz["why"] if tz else ""}
+            out.append(r)
+            break
     return out
 
 
@@ -237,7 +285,7 @@ def main(argv: list[str] | None = None) -> None:
     cases = collect(a.pool, a.long, names, tags, today)
     data = {"cases": cases, "mode": "tags" if tags is not None else "pool",
             "today": sorted(today), "asof": asof if today else None,
-            "n_universe": len(ds) if tags is not None else None, "sum": {k: summary(cases, k) for k in ("main", "G")},
+            "n_universe": len(ds) if tags is not None else None, "sum": {k: summary(cases, k) for k in ("main", "G", "S2", "S2M")},
             "tactics": json.load(open(a.tactics, encoding="utf-8")) if os.path.exists(a.tactics) else None}
     os.makedirs(a.out, exist_ok=True)
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
