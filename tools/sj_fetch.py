@@ -142,11 +142,13 @@ def main(argv=None):
     hide = lambda s: str(s).replace(key, "***").replace(secret, "***")
     import shioaji as sj                                  # 只在使用者的電腦上需要
     api = sj.Shioaji()
+    print("登入永豐中（第一次要下載合約清單，可能要等 1 分鐘）…", flush=True)
     try:
         api.login(api_key=key, secret_key=secret)
     except Exception as e:                                 # noqa: BLE001
         raise SystemExit(f"登入失敗：{type(e).__name__}: {hide(e)}")
     del key, secret
+    print("登入成功，開始抓資料", flush=True)
     os.makedirs(a.out, exist_ok=True)
     start, end = dt.date.fromisoformat(a.start), dt.date.fromisoformat(a.end)
     syms = a.symbols or default_symbols()
@@ -169,6 +171,7 @@ def main(argv=None):
                 print(f"[{n}/{len(syms)}] {sym} 找不到合約，跳過", flush=True)
                 continue
             rows = []
+            print(f"[{n}/{len(syms)}] {sym} 抓 {start}～{end} …", flush=True)
             for s, e in months(start, end):
                 for attempt in range(4):
                     try:
