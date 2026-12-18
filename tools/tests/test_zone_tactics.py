@@ -101,5 +101,24 @@ class TestCaseBook(unittest.TestCase):
         self.assertFalse(tagged(tab, "A", d["A"], day))     # 當天的量不能用
 
 
+    def test_zone_stats_rank(self):
+        from case_book import zone_stats
+        from test_intraday import day_of
+        # 一天的 15 分 K 在 100～110 來回；三個區：20 天兩個（n 9、5）、長期一個（n 12）
+        zig = [(103, 104, 102, 103), (103, 106, 102, 105), (105, 110, 104, 106), (106, 107, 103, 104), (104, 105, 100, 101),
+               (101, 104, 100.5, 103), (103, 106, 102, 105), (105, 109, 104, 106), (106, 107, 103, 104), (104, 105, 100.2, 101),
+               (101, 104, 100.8, 103), (103, 104, 102, 103)]
+        days15 = [day_of(zig)]
+        zs = [(100, 101.7, 9, "20天"), (107, 108.7, 5, "20天"), (104, 105.7, 12, "長期"), (130, 131.7, 20, "20天")]
+        zi = zone_stats(zs, days15, 1, [], 105)
+        self.assertEqual(zi[(100, 101.7)]["rank"], 1)
+        self.assertEqual(zi[(107, 108.7)]["rank"], 2)
+        self.assertEqual(zi[(104, 105.7)]["rank"], 1)          # 長期只和長期比
+        self.assertFalse(zi[(130, 131.7)]["in"])              # 超出收盤 ±10%，不參加排名
+        self.assertEqual(zi[(100, 101.7)]["nz"], 3)
+        self.assertIsNone(zi[(104, 105.7)]["z"])              # 沒有 60 分 K → 算不出 λ
+        self.assertGreater(zi[(100, 101.7)]["z"], zi[(107, 108.7)]["z"])
+
+
 if __name__ == "__main__":
     unittest.main()

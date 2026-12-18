@@ -94,6 +94,44 @@ def case(sym: str, name: str, ctx, e, zones, kind: str, hist: list) -> dict | No
     }
 
 
+def _lam(piv: list[float], width: float, lo_b: float, hi_b: float) -> float:
+    """轉折點如果均勻散在整段價格範圍，寬度 width 的區間裡平均會有幾個（泊松的 λ）。"""
+    return len(piv) * width / (hi_b - lo_b) if hi_b > lo_b else float("nan")
+
+
+def zone_stats(zs: list, days15: list, d: int, bars60_before: list, close: float, band: float = 0.10) -> dict:
+    """每個區間的轉折數 n、顯著性 z＝(n−λ)/√λ（λ＝均勻散布時的期望個數；20 天用 15 分 K、長期用 60 分 K 各自算），
+    以及在收盤上下 band 內的排名：rank＝同來源依 n 排第幾、zrank＝不分來源依 z 排第幾、nz＝band 內幾個區。
+    回傳 {(下緣, 上緣): {...}}。"""
+    lam = {}
+    past = [b for x in days15[max(0, d - 20):d] for b in x]
+    if past:
+        piv = [p for _, p, _ in I.series_pivots(past, 2)]
+        lam["20天"] = _lam(piv, past[-1].close * 0.017, min(b.low for b in past), max(b.high for b in past))
+    if bars60_before:
+        ds = ZT.by_day([b for b in bars60_before if 0 <= I.minute_of(b) < I.CONT_END])[-ZT.LONG_DAYS:]
+        p60 = [b for x in ds for b in x]
+        if len(p60) >= 50:
+            piv = [p for _, p, _ in I.series_pivots(p60, 2)]
+            w = close * 0.017
+            lam["長期"] = _lam(piv, w, min(b.low for b in p60), max(b.high for b in p60) + w / 4)
+    lo_b, hi_b = close * (1 - band), close * (1 + band)
+    info = {}
+    for z in zs:
+        a, b, n, src = z[0], z[1], z[2], (z[3] if len(z) > 3 else "20天")
+        l_ = lam.get(src)
+        zz = (n - l_) / l_ ** 0.5 if l_ and l_ > 0 else None
+        info[(a, b)] = {"n": n, "src": src, "z": zz, "in": not (b < lo_b or a > hi_b)}
+    inb = [v for v in info.values() if v["in"]]
+    for v in info.values():
+        same = [x for x in inb if x["src"] == v["src"]]
+        v["rank"] = 1 + sum(x["n"] > v["n"] for x in same)
+        v["zrank"] = 1 + sum((x["z"] or -1e9) > (v["z"] or -1e9) for x in inb)
+        v["nz"] = len(inb)
+        v["z"] = round(v["z"], 2) if v["z"] is not None else None
+    return info
+
+
 def tag_table(dailies: dict, shares: dict, top: int = 100, min_lots: int = 5000) -> dict:
     """每天收盤後的兩個標籤（和 nightly 名單同一套）：成交量 ≥ min_lots 張、週轉率（量÷已發行股數）在整個股票池裡前 top 名。
     回傳 {日期: {代號: (週轉率, 名次, 量夠不夠)}}；沒有股數的股票不排。"""
@@ -130,9 +168,10 @@ def collect(pool_dir: str, long_dir: str, names: dict, tags: dict | None = None,
         p60 = os.path.join(long_dir, f"{sym}_60m_2y.json")
         b60 = load(p60) if os.path.exists(p60) else []
         zm = I.daily_zones(ctxs)
+        days15 = [I.resample_day(x.bars, 15) for x in ctxs]
         nm = names.get(sym, {}).get("name", "")
         daily = load(os.path.join(pool_dir, f"{sym}_1d_1y.json"))
-        for c in ctxs:
+        for d_i, c in enumerate(ctxs):
             if c.day not in zm or not T.quality_ok(daily, c.day):
                 continue
             if tags is not None and not tagged(tags, sym, daily, c.day):
@@ -147,6 +186,10 @@ def collect(pool_dir: str, long_dir: str, names: dict, tags: dict | None = None,
                 if e is not None:
                     r = case(sym, nm, c, e, zs, "main", h)
                     if r:
+                        zi = zone_stats(zs, days15, d_i, before, h[-1].close)
+                        key = next((k for k in zi if abs(k[0] - r["zone"][0]) < 0.01 and abs(k[1] - r["zone"][1]) < 0.01), None)
+                        r["zinfo"] = zi.get(key)
+                        r["zones"] = [[round(k[0], 2), round(k[1], 2), v["src"], v["n"]] for k, v in zi.items()]
                         out.append(r)
             e = T.setup_gapfail(c, z20)
             if e is not None:
