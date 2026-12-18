@@ -112,6 +112,21 @@ def yahoo_json(sym: str, bars5: list[tuple]) -> dict:
                                                             "volume": [b[5] for b in bars5]}]}}], "error": None}}
 
 
+def find_contract(api, code: str):
+    """先用舊寫法 api.Contracts（第一次實測可用，只會跳棄用警告），不行再試新寫法 api.contracts。"""
+    import warnings
+    for name in ("Contracts", "contracts"):
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                c = getattr(api, name).Stocks[code]
+            if c is not None:
+                return c
+        except Exception:                                   # noqa: BLE001
+            pass
+    return None
+
+
 def default_symbols() -> list[str]:
     d = os.path.join(ROOT, "data/raw/daily5y")
     return sorted(f[:-11] for f in os.listdir(d) if f.endswith("_1d_5y.json"))
@@ -160,10 +175,7 @@ def main(argv=None):
             code = sym.split(".")[0]
             c = None
             for _ in range(10):
-                try:
-                    c = (getattr(api, "contracts", None) or api.Contracts).Stocks[code]
-                except Exception:                           # noqa: BLE001
-                    c = None
+                c = find_contract(api, code)
                 if c is not None:
                     break
                 time.sleep(1)
