@@ -10,8 +10,8 @@
 
   # 金鑰放在環境變數
   python3 tools/sj_fetch.py --start 2024-12-01 --end 2026-12-17
-  # 金鑰寫在自己的程式裡（只解析、不執行）
-  python3 tools/sj_fetch.py --cred-file ~/trade/config.py --key-name API_KEY --secret-name SECRET_KEY
+  # 金鑰寫在自己的程式裡（只解析、不執行；變數名自動找）
+  python tools\\sj_fetch.py --cred-file "C:\\路徑\\你的程式.py"
   # 只抓幾檔試試看
   python3 tools/sj_fetch.py --symbols 2330.TW 3105.TWO --start 2026-11-01 --end 2026-11-30
 
@@ -32,18 +32,43 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TZ = 8 * 3600
 
 
-def creds_from_file(path: str, key_name: str, secret_name: str) -> tuple[str, str]:
-    """用 ast 解析 path 裡的 `名字 = "字串"`，不執行檔案。"""
+def creds_from_file(path: str, key_name: str | None = None, secret_name: str | None = None) -> tuple[str, str]:
+    """用 ast 解析 path，不執行檔案。找金鑰的順序：
+    1. 有給 key_name／secret_name：找 `名字 = "字串"`。
+    2. `xxx.login(api_key=..., secret_key=...)` 裡的字串，或那裡用到的變數名對應的字串指定。
+    3. 名字裡有 api_key／apikey 和 secret 的字串指定。
+    找不到就停，不印出任何找到的值。"""
     tree = ast.parse(open(os.path.expanduser(path), encoding="utf-8").read())
-    found: dict = {}
+    strs: dict = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
             for t in node.targets:
-                if isinstance(t, ast.Name) and t.id in (key_name, secret_name):
-                    found[t.id] = node.value.value
-    if key_name not in found or secret_name not in found:
-        raise SystemExit(f"在 {path} 找不到 {key_name}／{secret_name} 的字串指定（只認 名字 = \"...\" 這種寫法）")
-    return found[key_name], found[secret_name]
+                if isinstance(t, ast.Name):
+                    strs[t.id] = node.value.value
+    if key_name and secret_name and key_name in strs and secret_name in strs:
+        return strs[key_name], strs[secret_name]
+
+    def val(v):
+        if isinstance(v, ast.Constant) and isinstance(v.value, str):
+            return v.value
+        if isinstance(v, ast.Name):
+            return strs.get(v.id)
+        return None
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", "")) == "login":
+            kw = {k.arg: val(k.value) for k in node.keywords if k.arg}
+            if kw.get("api_key") and kw.get("secret_key"):
+                return kw["api_key"], kw["secret_key"]
+            pos = [val(x) for x in node.args]
+            if len(pos) >= 2 and pos[0] and pos[1]:
+                return pos[0], pos[1]
+    norm = {k: k.lower().replace("_", "") for k in strs}
+    ks = [k for k, n in norm.items() if "apikey" in n and "secret" not in n]
+    ss = [k for k, n in norm.items() if "secret" in n]
+    if len(ks) == 1 and len(ss) == 1:
+        return strs[ks[0]], strs[ss[0]]
+    raise SystemExit(f"在 {path} 裡找不到寫死的金鑰字串（可能是從環境變數或別的檔案讀的）。"
+                     "請改用環境變數 SJ_API_KEY／SJ_SECRET_KEY，或用 --key-name／--secret-name 指定變數名。")
 
 
 def months(start: dt.date, end: dt.date):
@@ -99,10 +124,14 @@ def main(argv=None):
     ap.add_argument("--end", default=dt.date.today().isoformat())
     ap.add_argument("--out", default=os.path.join(ROOT, "data/raw/sj5m"))
     ap.add_argument("--cred-file")
-    ap.add_argument("--key-name", default="API_KEY")
-    ap.add_argument("--secret-name", default="SECRET_KEY")
+    ap.add_argument("--key-name", help="金鑰的變數名（不給就自動找）")
+    ap.add_argument("--secret-name", help="密鑰的變數名（不給就自動找）")
     ap.add_argument("--sleep", type=float, default=0.3, help="每次查詢之間停幾秒")
     a = ap.parse_args(argv)
+    try:
+        sys.stdout.reconfigure(errors="replace")         # Windows 命令列印中文不會因為編碼當掉
+    except Exception:                                     # noqa: BLE001
+        pass
     if a.cred_file:
         key, secret = creds_from_file(a.cred_file, a.key_name, a.secret_name)
     else:
@@ -156,7 +185,7 @@ def main(argv=None):
             with open(path + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(yahoo_json(sym, bars5), f, separators=(",", ":"))
             os.replace(path + ".tmp", path)
-            days = len({dt.datetime.utcfromtimestamp(b[0] + TZ).date() for b in bars5})
+            days = len({dt.datetime.fromtimestamp(b[0] + TZ, dt.timezone.utc).date() for b in bars5})
             msg = f"[{n}/{len(syms)}] {sym}：1 分 K {len(rows)} 根 → 5 分 K {len(bars5)} 根、{days} 天"
             try:
                 u = api.usage()

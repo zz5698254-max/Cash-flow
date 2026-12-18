@@ -36,6 +36,17 @@ class TestSjFetch(unittest.TestCase):
             open(p, "w").write('import sys\nsys.exit("不該被執行")\nAPI_KEY = "k123"\nSECRET_KEY = "s456"\n')
             self.assertEqual(S.creds_from_file(p, "API_KEY", "SECRET_KEY"), ("k123", "s456"))
 
+    def test_cred_autodetect(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, "t.py")
+            open(p, "w").write('import shioaji as sj\napi = sj.Shioaji()\napi.login(api_key="AAA", secret_key="BBB")\n')
+            self.assertEqual(S.creds_from_file(p), ("AAA", "BBB"))
+            open(p, "w").write('MY_API_KEY = "C1"\nMY_SECRET = "D2"\napi.login(api_key=MY_API_KEY, secret_key=MY_SECRET)\n')
+            self.assertEqual(S.creds_from_file(p), ("C1", "D2"))
+            open(p, "w").write('import os\napi.login(api_key=os.getenv("K"), secret_key=os.getenv("S"))\n')
+            with self.assertRaises(SystemExit):
+                S.creds_from_file(p)
+
     def test_months(self):
         m = list(S.months(dt.date(2026, 11, 15), dt.date(2026, 12, 17)))
         self.assertEqual(m, [(dt.date(2026, 11, 15), dt.date(2026, 11, 30)), (dt.date(2026, 12, 1), dt.date(2026, 12, 17))])
