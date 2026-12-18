@@ -127,6 +127,7 @@ def main(argv=None):
     ap.add_argument("--key-name", help="金鑰的變數名（不給就自動找）")
     ap.add_argument("--secret-name", help="密鑰的變數名（不給就自動找）")
     ap.add_argument("--sleep", type=float, default=0.3, help="每次查詢之間停幾秒")
+    ap.add_argument("--show", action="store_true", help="印出每檔最後一天的前 3 根 5 分 K（拿來和 Yahoo 對）")
     a = ap.parse_args(argv)
     try:
         sys.stdout.reconfigure(errors="replace")         # Windows 命令列印中文不會因為編碼當掉
@@ -193,6 +194,11 @@ def main(argv=None):
             except Exception:                               # noqa: BLE001
                 pass
             print(msg, flush=True)
+            if a.show and bars5:
+                last = dt.datetime.fromtimestamp(bars5[-1][0] + TZ, dt.timezone.utc).date()
+                for b in [x for x in bars5 if dt.datetime.fromtimestamp(x[0] + TZ, dt.timezone.utc).date() == last][:3]:
+                    t = dt.datetime.fromtimestamp(b[0] + TZ, dt.timezone.utc)
+                    print(f"    {t:%Y-%m-%d %H:%M} 開 {b[1]} 高 {b[2]} 低 {b[3]} 收 {b[4]} 量 {b[5]}", flush=True)
     finally:
         try:
             api.logout()
