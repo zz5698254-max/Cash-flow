@@ -110,6 +110,73 @@ def setup_false(ctx: DayCtx, zones: list, side: int, last_min: int = 60, wait: i
     return None
 
 
+def setup_second(ctx: DayCtx, zones: list, mode: str, last_min: int = 60) -> Entry | None:
+    """二攻不過再空（停損和 Z 一樣：碰進來以來最高或上緣，取高的＋1 檔；收過上緣就取消、要重新碰進來）。
+    mode：
+      M    區間內二攻（M 頭）：碰進區間後，在收破下緣之前出現兩個 5 分 K 高點，第二個沒過第一個（含以前最高）；
+           然後一根收在下緣以下 → 空。只有一個高點就收破下緣的，這次不做（重新碰進來再算）。
+      RH   脫離下緣後二攻、沒過一攻高：第一次收破下緣不做；之後又碰回下緣以上（最高 ≥ 下緣）＝二攻，
+           二攻沒過一攻高（碰進來到第一次收破之間的最高），再收回下緣以下 → 空。過了一攻高就取消。
+      RZ   同 RH，但二攻只要不收過上緣就算（上限放寬到上緣）。
+      RN   脫離下緣後二攻、沒碰回區間：第一次收破下緣後，反彈到下緣下方半個寬以內（最高 ≥ 下緣−0.5 寬）但沒碰到下緣，
+           再收破第一次收破那根的低點 → 空。
+    """
+    if not zones:
+        return None
+    d = ctx.bars
+    st: dict[int, dict] = {}
+    for i, b in enumerate(d):
+        if minute_of(b) >= last_min:
+            return None
+        ref = d[i - 1].close if i else (ctx.prev_close if ctx.prev_close is not None else b.open)
+        for z, zone in enumerate(zones):
+            lo, hi = zone[0], zone[1]
+            w = hi - lo
+            s_ = st.get(z)
+            if s_ is None:
+                if not (ref < lo <= b.high):
+                    continue
+                s_ = st[z] = {"ph": "in", "ext": b.high, "peaks": [], "hs": [b.high], "h1": None, "low1": None, "att": False}
+            else:
+                s_["ext"] = max(s_["ext"], b.high)
+                s_["hs"].append(b.high)
+            if b.close > hi:
+                del st[z]
+                continue
+            stop = ceil_tick(max(s_["ext"], hi) + tick(max(s_["ext"], hi)) * 0.5)
+            hs = s_["hs"]
+            if s_["ph"] == "in":
+                if len(hs) >= 2 and hs[-1] < hs[-2] and (len(hs) == 2 or hs[-2] >= hs[-3]):
+                    s_["peaks"].append(hs[-2])          # 前一根是高點（比前後都高）
+                if b.close < lo:
+                    if mode == "M":
+                        pk = s_["peaks"] + ([hs[-1]] if len(hs) >= 2 and hs[-1] > hs[-2] else [])
+                        if len(pk) >= 2 and pk[-1] <= max(pk[:-1]):
+                            return Entry(i, -1, stop, None, "S2M", w, f"區間{lo:g}～{hi:g}內二攻不過", lo)
+                        del st[z]
+                        continue
+                    s_.update(ph="out", h1=s_["ext"], low1=b.low)
+                continue
+            # ph == "out"：第一次收破下緣以後
+            if mode in ("RH", "RZ"):
+                if b.high >= lo:
+                    if mode == "RH" and b.high > s_["h1"]:
+                        del st[z]
+                        continue
+                    s_["att"] = True
+                if s_["att"] and b.close < lo:            # 二攻那根自己收回下緣以下也算（影線碰進區間）
+                    return Entry(i, -1, stop, None, "S2" + mode[1], w, f"區間{lo:g}～{hi:g}脫離後二攻不過", lo)
+            elif mode == "RN":
+                if b.high >= lo:
+                    del st[z]                            # 碰回區間了，不是「沒碰回」
+                    continue
+                if b.high >= lo - 0.5 * w and b.close >= s_["low1"]:
+                    s_["att"] = True
+                elif s_["att"] and b.close < s_["low1"]:
+                    return Entry(i, -1, stop, None, "S2N", w, f"區間{lo:g}～{hi:g}下緣下二攻不過", lo)
+    return None
+
+
 # ---------------------------------------------------------------- 回測
 
 TACTICS = {

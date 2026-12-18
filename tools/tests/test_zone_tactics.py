@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 from intraday import DayCtx  # noqa: E402
 from test_intraday import day_of  # noqa: E402
-from zone_tactics import baseline, setup_break, setup_false, setup_gapfail, trade  # noqa: E402
+from zone_tactics import baseline, setup_break, setup_false, setup_gapfail, setup_second, trade  # noqa: E402
 
 Z = [(694, 706)]
 
@@ -69,6 +69,31 @@ class TestFalse(unittest.TestCase):
         c = ctx([(700, 712, 699, 708), (708, 709, 701, 702), (702, 703, 698, 699)], prev=700)
         e = setup_false(c, Z, -1)
         self.assertEqual((e.i_sig, e.side, e.stop, e.setup), (1, -1, 713.0, "U"))   # 第 0 根收在上緣以上，第 1 根收回
+
+
+class TestSecond(unittest.TestCase):
+    def test_rh_rz(self):
+        p = [(690, 696, 689, 695), (695, 699, 693, 693), (693, 697, 692, 696), (696, 697, 690, 691)]
+        e = setup_second(ctx(p), Z, "RH")
+        self.assertEqual((e.i_sig, e.stop), (3, 707.0))      # 第 1 根第一次收破（不做），第 2 根二攻 697 沒過 699，第 3 根收破 → 空
+        self.assertIsNone(setup_second(ctx(p[:2]), Z, "RH"))   # 只有第一次收破
+        q = p[:2] + [(693, 700, 692, 696), (696, 697, 690, 691)]
+        self.assertIsNone(setup_second(ctx(q), Z, "RH"))       # 二攻 700 過了一攻高 699
+        self.assertEqual(setup_second(ctx(q), Z, "RZ").i_sig, 3)   # 只要沒收過上緣就算
+
+    def test_rn(self):
+        p = [(690, 696, 689, 695), (695, 699, 690, 692), (692, 693.5, 691, 693), (693, 693, 688, 689)]
+        e = setup_second(ctx(p), Z, "RN")
+        self.assertEqual(e.i_sig, 3)                          # 反彈到 693.5（下緣下方、半個寬內），再收破第一次那根的低點 690
+        q = p[:2] + [(692, 695, 691, 693), (693, 693, 688, 689)]
+        self.assertIsNone(setup_second(ctx(q), Z, "RN"))       # 反彈碰回區間了
+
+    def test_m(self):
+        p = [(690, 698, 689, 697), (697, 700, 695, 696), (696, 697, 694.5, 695), (695, 699, 694.5, 698), (698, 698.5, 690, 691)]
+        e = setup_second(ctx(p), Z, "M")
+        self.assertEqual(e.i_sig, 4)                          # 高點 700、699（沒過）→ 收破下緣空
+        one = [(690, 698, 689, 697), (697, 700, 695, 696), (696, 697, 690, 691)]
+        self.assertIsNone(setup_second(ctx(one), Z, "M"))      # 只有一個高點就收破
 
 
 class TestCaseBook(unittest.TestCase):
