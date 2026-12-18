@@ -1,0 +1,9374 @@
+{
+"source": "https://tw.stock.yahoo.com",
+"ranks": {
+"volume_TAI": [
+{
+"symbol": "00406A.TW",
+"name": "主動中信台灣收益",
+"volume": 933295000,
+"price": "6.34",
+"chg_pct": "-2.01%",
+"rank": "1"
+},
+{
+"symbol": "00685L.TW",
+"name": "群益臺灣加權正2",
+"volume": 629690000,
+"price": "7.66",
+"chg_pct": "-0.26%",
+"rank": "2"
+},
+{
+"symbol": "00631L.TW",
+"name": "元大台灣50正2",
+"volume": 626829000,
+"price": "23.79",
+"chg_pct": "+0.21%",
+"rank": "3"
+},
+{
+"symbol": "2891.TW",
+"name": "中信金",
+"volume": 347753000,
+"price": "52.8",
+"chg_pct": "-3.3%",
+"rank": "4"
+},
+{
+"symbol": "00632R.TW",
+"name": "元大台灣50反1",
+"volume": 344210000,
+"price": "11.37",
+"chg_pct": "+0.18%",
+"rank": "5"
+},
+{
+"symbol": "00981A.TW",
+"name": "主動統一台股增長",
+"volume": 279585000,
+"price": "20.75",
+"chg_pct": "-2.67%",
+"rank": "6"
+},
+{
+"symbol": "1802.TW",
+"name": "台玻",
+"volume": 242252000,
+"price": "54.1",
+"chg_pct": "-7.68%",
+"rank": "7"
+},
+{
+"symbol": "2880.TW",
+"name": "華南金",
+"volume": 174061000,
+"price": "37.00",
+"chg_pct": "-3.39%",
+"rank": "8"
+},
+{
+"symbol": "009816.TW",
+"name": "凱基台灣TOP50",
+"volume": 159222000,
+"price": "13.20",
+"chg_pct": "-0.15%",
+"rank": "9"
+},
+{
+"symbol": "1301.TW",
+"name": "台塑",
+"volume": 156383000,
+"price": "57.7",
+"chg_pct": "+0.17%",
+"rank": "10"
+},
+{
+"symbol": "0050.TW",
+"name": "元大台灣50",
+"volume": 148653000,
+"price": "90.00",
+"chg_pct": "+0.06%",
+"rank": "11"
+},
+{
+"symbol": "2886.TW",
+"name": "兆豐金",
+"volume": 137008000,
+"price": "44.75",
+"chg_pct": "-3.14%",
+"rank": "12"
+},
+{
+"symbol": "2303.TW",
+"name": "聯電",
+"volume": 127775000,
+"price": "86.0",
+"chg_pct": "-0.12%",
+"rank": "13"
+},
+{
+"symbol": "2409.TW",
+"name": "友達",
+"volume": 125476000,
+"price": "22.20",
+"chg_pct": "-3.27%",
+"rank": "14"
+},
+{
+"symbol": "1303.TW",
+"name": "南亞",
+"volume": 120006000,
+"price": "197.0",
+"chg_pct": "-8.58%",
+"rank": "15"
+},
+{
+"symbol": "2344.TW",
+"name": "華邦電",
+"volume": 117678000,
+"price": "101.5",
+"chg_pct": "-9.78%",
+"rank": "16"
+},
+{
+"symbol": "00403A.TW",
+"name": "主動統一升級50",
+"volume": 106860000,
+"price": "7.73",
+"chg_pct": "-2.03%",
+"rank": "17"
+},
+{
+"symbol": "2887.TW",
+"name": "台新新光金",
+"volume": 106808000,
+"price": "30.55",
+"chg_pct": "+2.17%",
+"rank": "18"
+},
+{
+"symbol": "3481.TW",
+"name": "群創",
+"volume": 98872000,
+"price": "31.15",
+"chg_pct": "-2.81%",
+"rank": "19"
+},
+{
+"symbol": "00991A.TW",
+"name": "主動復華未來50",
+"volume": 87606000,
+"price": "11.63",
+"chg_pct": "-3.24%",
+"rank": "20"
+},
+{
+"symbol": "2408.TW",
+"name": "南亞科",
+"volume": 76383000,
+"price": "289.0",
+"chg_pct": "-8.98%",
+"rank": "21"
+},
+{
+"symbol": "2890.TW",
+"name": "永豐金",
+"volume": 75678000,
+"price": "34.50",
+"chg_pct": "-3.63%",
+"rank": "22"
+},
+{
+"symbol": "00992A.TW",
+"name": "主動群益科技創新",
+"volume": 75442000,
+"price": "12.08",
+"chg_pct": "-2.19%",
+"rank": "23"
+},
+{
+"symbol": "00919.TW",
+"name": "群益台灣精選高息",
+"volume": 74559000,
+"price": "25.64",
+"chg_pct": "+0.27%",
+"rank": "24"
+},
+{
+"symbol": "2883.TW",
+"name": "凱基金",
+"volume": 74273000,
+"price": "28.05",
+"chg_pct": "+2.94%",
+"rank": "25"
+},
+{
+"symbol": "2313.TW",
+"name": "華通",
+"volume": 72035000,
+"price": "187.0",
+"chg_pct": "+0.54%",
+"rank": "26"
+},
+{
+"symbol": "6770.TW",
+"name": "力積電",
+"volume": 70993000,
+"price": "47.40",
+"chg_pct": "-3.27%",
+"rank": "27"
+},
+{
+"symbol": "2449.TW",
+"name": "京元電子",
+"volume": 68414000,
+"price": "171.0",
+"chg_pct": "-0.58%",
+"rank": "28"
+},
+{
+"symbol": "2884.TW",
+"name": "玉山金",
+"volume": 66756000,
+"price": "38.00",
+"chg_pct": "+0.13%",
+"rank": "29"
+},
+{
+"symbol": "00918.TW",
+"name": "大華優利高填息30",
+"volume": 62624000,
+"price": "27.36",
+"chg_pct": "+0.04%",
+"rank": "30"
+},
+{
+"symbol": "6285.TW",
+"name": "啟碁",
+"volume": 62106000,
+"price": "252.0",
+"chg_pct": "-1.37%",
+"rank": "31"
+},
+{
+"symbol": "3231.TW",
+"name": "緯創",
+"volume": 59442000,
+"price": "148.5",
+"chg_pct": "+3.12%",
+"rank": "32"
+},
+{
+"symbol": "00664R.TW",
+"name": "國泰臺灣加權反1",
+"volume": 59061000,
+"price": "1.83",
+"chg_pct": "+0.55%",
+"rank": "33"
+},
+{
+"symbol": "2355.TW",
+"name": "敬鵬",
+"volume": 57615000,
+"price": "60.4",
+"chg_pct": "-4.73%",
+"rank": "34"
+},
+{
+"symbol": "2618.TW",
+"name": "長榮航",
+"volume": 55229000,
+"price": "45.05",
+"chg_pct": "-1.21%",
+"rank": "35"
+},
+{
+"symbol": "2317.TW",
+"name": "鴻海",
+"volume": 52153000,
+"price": "222.5",
+"chg_pct": "+3.01%",
+"rank": "36"
+},
+{
+"symbol": "2330.TW",
+"name": "台積電",
+"volume": 48946000,
+"price": "2125",
+"chg_pct": "+1.67%",
+"rank": "37"
+},
+{
+"symbol": "009828.TW",
+"name": "中信台日韓PCB",
+"volume": 48027000,
+"price": "6.51",
+"chg_pct": "-2.25%",
+"rank": "38"
+},
+{
+"symbol": "3037.TW",
+"name": "欣興",
+"volume": 47335000,
+"price": "633",
+"chg_pct": "-3.51%",
+"rank": "39"
+},
+{
+"symbol": "2324.TW",
+"name": "仁寶",
+"volume": 45762000,
+"price": "25.10",
+"chg_pct": "+1.21%",
+"rank": "40"
+},
+{
+"symbol": "2374.TW",
+"name": "佳能",
+"volume": 43109000,
+"price": "58.4",
+"chg_pct": "-0.34%",
+"rank": "41"
+},
+{
+"symbol": "2382.TW",
+"name": "廣達",
+"volume": 43026000,
+"price": "281.0",
+"chg_pct": "+3.88%",
+"rank": "42"
+},
+{
+"symbol": "2002.TW",
+"name": "中鋼",
+"volume": 42737000,
+"price": "17.50",
+"chg_pct": "+2.34%",
+"rank": "43"
+},
+{
+"symbol": "2464.TW",
+"name": "盟立",
+"volume": 42662000,
+"price": "198.5",
+"chg_pct": "+9.97%",
+"rank": "44"
+},
+{
+"symbol": "2882.TW",
+"name": "國泰金",
+"volume": 41963000,
+"price": "94.2",
+"chg_pct": "-0.32%",
+"rank": "45"
+},
+{
+"symbol": "2468.TW",
+"name": "華經",
+"volume": 41935000,
+"price": "71.1",
+"chg_pct": "-4.31%",
+"rank": "46"
+},
+{
+"symbol": "6505.TW",
+"name": "台塑化",
+"volume": 41841000,
+"price": "72.3",
+"chg_pct": "-2.69%",
+"rank": "47"
+},
+{
+"symbol": "6614.TW",
+"name": "資拓宏宇",
+"volume": 41717000,
+"price": "78.1",
+"chg_pct": "-4.29%",
+"rank": "48"
+},
+{
+"symbol": "3189.TW",
+"name": "景碩",
+"volume": 41677000,
+"price": "411.0",
+"chg_pct": "-7.95%",
+"rank": "49"
+},
+{
+"symbol": "4916.TW",
+"name": "事欣科",
+"volume": 41339000,
+"price": "115.5",
+"chg_pct": "+3.12%",
+"rank": "50"
+},
+{
+"symbol": "2337.TW",
+"name": "旺宏",
+"volume": 40276000,
+"price": "62.4",
+"chg_pct": "-1.73%",
+"rank": "51"
+},
+{
+"symbol": "3702.TW",
+"name": "大聯大",
+"volume": 39819000,
+"price": "85.2",
+"chg_pct": "+0.59%",
+"rank": "52"
+},
+{
+"symbol": "6213.TW",
+"name": "聯茂",
+"volume": 38846000,
+"price": "471.0",
+"chg_pct": "-8.9%",
+"rank": "53"
+},
+{
+"symbol": "2105.TW",
+"name": "正新",
+"volume": 38690000,
+"price": "28.20",
+"chg_pct": "-0.7%",
+"rank": "54"
+},
+{
+"symbol": "2327.TW",
+"name": "國巨*",
+"volume": 38474000,
+"price": "346.5",
+"chg_pct": "-1.28%",
+"rank": "55"
+},
+{
+"symbol": "2892.TW",
+"name": "第一金",
+"volume": 38368000,
+"price": "34.30",
+"chg_pct": "+0.15%",
+"rank": "56"
+},
+{
+"symbol": "2881.TW",
+"name": "富邦金",
+"volume": 37434000,
+"price": "128.5",
+"chg_pct": "-1.53%",
+"rank": "57"
+},
+{
+"symbol": "1402.TW",
+"name": "遠東新",
+"volume": 36660000,
+"price": "26.05",
+"chg_pct": "+3.37%",
+"rank": "58"
+},
+{
+"symbol": "00405A.TW",
+"name": "主動富邦台灣龍耀",
+"volume": 36370000,
+"price": "6.34",
+"chg_pct": "-1.71%",
+"rank": "59"
+},
+{
+"symbol": "0056.TW",
+"name": "元大高股息",
+"volume": 35577000,
+"price": "44.97",
+"chg_pct": "-0.75%",
+"rank": "60"
+},
+{
+"symbol": "2885.TW",
+"name": "元大金",
+"volume": 35329000,
+"price": "58.4",
+"chg_pct": "+1.92%",
+"rank": "61"
+},
+{
+"symbol": "00878.TW",
+"name": "國泰永續高股息",
+"volume": 35187000,
+"price": "27.66",
+"chg_pct": "-0.25%",
+"rank": "62"
+},
+{
+"symbol": "3036.TW",
+"name": "文曄",
+"volume": 34222000,
+"price": "194.0",
+"chg_pct": "+4.3%",
+"rank": "63"
+},
+{
+"symbol": "2542.TW",
+"name": "興富發",
+"volume": 32088000,
+"price": "38.45",
+"chg_pct": "+2.26%",
+"rank": "64"
+},
+{
+"symbol": "1101.TW",
+"name": "台泥",
+"volume": 31717000,
+"price": "23.60",
+"chg_pct": "+1.94%",
+"rank": "65"
+},
+{
+"symbol": "3711.TW",
+"name": "日月光投控",
+"volume": 31290000,
+"price": "526",
+"chg_pct": "-1.5%",
+"rank": "66"
+},
+{
+"symbol": "4958.TW",
+"name": "臻鼎-KY",
+"volume": 31109000,
+"price": "294.0",
+"chg_pct": "-4.85%",
+"rank": "67"
+},
+{
+"symbol": "2801.TW",
+"name": "彰銀",
+"volume": 30849000,
+"price": "23.70",
+"chg_pct": "-0.42%",
+"rank": "68"
+},
+{
+"symbol": "2615.TW",
+"name": "萬海",
+"volume": 28799000,
+"price": "98.5",
+"chg_pct": "-0.91%",
+"rank": "69"
+},
+{
+"symbol": "3715.TW",
+"name": "定穎投控",
+"volume": 28604000,
+"price": "160.5",
+"chg_pct": "-5.59%",
+"rank": "70"
+},
+{
+"symbol": "3706.TW",
+"name": "神達",
+"volume": 28457000,
+"price": "65.3",
+"chg_pct": "+2.03%",
+"rank": "71"
+},
+{
+"symbol": "2610.TW",
+"name": "華航",
+"volume": 27672000,
+"price": "21.30",
+"chg_pct": "-1.62%",
+"rank": "72"
+},
+{
+"symbol": "2492.TW",
+"name": "華新科",
+"volume": 27348000,
+"price": "225.5",
+"chg_pct": "-6.24%",
+"rank": "73"
+},
+{
+"symbol": "0053.TW",
+"name": "元大科技市值",
+"volume": 27239000,
+"price": "24.68",
+"chg_pct": "-0.04%",
+"rank": "74"
+},
+{
+"symbol": "2471.TW",
+"name": "資通",
+"volume": 26966000,
+"price": "95.2",
+"chg_pct": "-4.03%",
+"rank": "75"
+},
+{
+"symbol": "3704.TW",
+"name": "合勤控",
+"volume": 26835000,
+"price": "46.25",
+"chg_pct": "-2.84%",
+"rank": "76"
+},
+{
+"symbol": "00418A.TW",
+"name": "主動復華台灣新星",
+"volume": 26105000,
+"price": "8.05",
+"chg_pct": "-3.01%",
+"rank": "77"
+},
+{
+"symbol": "00929.TW",
+"name": "復華台灣科技優息",
+"volume": 25148000,
+"price": "22.61",
+"chg_pct": "+0.22%",
+"rank": "78"
+},
+{
+"symbol": "2027.TW",
+"name": "大成鋼",
+"volume": 24873000,
+"price": "47.15",
+"chg_pct": "-0.32%",
+"rank": "79"
+},
+{
+"symbol": "00400A.TW",
+"name": "主動國泰動能高息",
+"volume": 24207000,
+"price": "10.87",
+"chg_pct": "-1.63%",
+"rank": "80"
+},
+{
+"symbol": "2845.TW",
+"name": "遠東銀",
+"volume": 23882000,
+"price": "11.45",
+"chg_pct": "+0.44%",
+"rank": "81"
+},
+{
+"symbol": "00982A.TW",
+"name": "主動群益台灣強棒",
+"volume": 21330000,
+"price": "15.84",
+"chg_pct": "-1.8%",
+"rank": "82"
+},
+{
+"symbol": "00407A.TW",
+"name": "主動凱基台灣",
+"volume": 21293000,
+"price": "7.04",
+"chg_pct": "-2.36%",
+"rank": "83"
+},
+{
+"symbol": "2301.TW",
+"name": "光寶科",
+"volume": 21275000,
+"price": "211.0",
+"chg_pct": "-1.17%",
+"rank": "84"
+},
+{
+"symbol": "00676R.TW",
+"name": "富邦臺灣加權反1",
+"volume": 20979000,
+"price": "6.25",
+"chg_pct": "0%",
+"rank": "85"
+},
+{
+"symbol": "2049.TW",
+"name": "上銀",
+"volume": 20970000,
+"price": "348.0",
+"chg_pct": "+8.58%",
+"rank": "86"
+},
+{
+"symbol": "2376.TW",
+"name": "技嘉",
+"volume": 20893000,
+"price": "238.0",
+"chg_pct": "-0.42%",
+"rank": "87"
+},
+{
+"symbol": "0052.TW",
+"name": "富邦科技",
+"volume": 20705000,
+"price": "52.50",
+"chg_pct": "+0.29%",
+"rank": "88"
+},
+{
+"symbol": "6949.TW",
+"name": "沛爾*-創",
+"volume": 20592000,
+"price": "47.15",
+"chg_pct": "+2.06%",
+"rank": "89"
+},
+{
+"symbol": "2356.TW",
+"name": "英業達",
+"volume": 20277000,
+"price": "41.30",
+"chg_pct": "+2.48%",
+"rank": "90"
+},
+{
+"symbol": "00712.TW",
+"name": "復華富時不動產",
+"volume": 19958000,
+"price": "6.43",
+"chg_pct": "+1.9%",
+"rank": "91"
+},
+{
+"symbol": "00415A.TW",
+"name": "主動群益核心50",
+"volume": 19172000,
+"price": "6.76",
+"chg_pct": "-3.29%",
+"rank": "92"
+},
+{
+"symbol": "2834.TW",
+"name": "臺企銀",
+"volume": 19114000,
+"price": "15.65",
+"chg_pct": "+0.64%",
+"rank": "93"
+},
+{
+"symbol": "6116.TW",
+"name": "彩晶",
+"volume": 19051000,
+"price": "11.00",
+"chg_pct": "+0.46%",
+"rank": "94"
+},
+{
+"symbol": "3029.TW",
+"name": "零壹",
+"volume": 18995000,
+"price": "161.5",
+"chg_pct": "+1.25%",
+"rank": "95"
+},
+{
+"symbol": "3045.TW",
+"name": "台灣大",
+"volume": 18798000,
+"price": "128.5",
+"chg_pct": "+1.18%",
+"rank": "96"
+},
+{
+"symbol": "2368.TW",
+"name": "金像電",
+"volume": 18720000,
+"price": "680",
+"chg_pct": "-5.29%",
+"rank": "97"
+},
+{
+"symbol": "6919.TW",
+"name": "康霈*",
+"volume": 18455000,
+"price": "85.4",
+"chg_pct": "+4.15%",
+"rank": "98"
+},
+{
+"symbol": "1216.TW",
+"name": "統一",
+"volume": 18299000,
+"price": "77.2",
+"chg_pct": "+1.05%",
+"rank": "99"
+},
+{
+"symbol": "8926.TW",
+"name": "台汽電",
+"volume": 18182000,
+"price": "54.7",
+"chg_pct": "-0.36%",
+"rank": "100"
+},
+{
+"symbol": "00406A.TW",
+"name": "主動中信台灣收益",
+"volume": 933295000,
+"price": "6.34",
+"chg_pct": "-2.01%",
+"rank": "1"
+},
+{
+"symbol": "00685L.TW",
+"name": "群益臺灣加權正2",
+"volume": 629690000,
+"price": "7.66",
+"chg_pct": "-0.26%",
+"rank": "2"
+},
+{
+"symbol": "00631L.TW",
+"name": "元大台灣50正2",
+"volume": 626829000,
+"price": "23.79",
+"chg_pct": "+0.21%",
+"rank": "3"
+},
+{
+"symbol": "2891.TW",
+"name": "中信金",
+"volume": 347753000,
+"price": "52.8",
+"chg_pct": "-3.3%",
+"rank": "4"
+},
+{
+"symbol": "00632R.TW",
+"name": "元大台灣50反1",
+"volume": 344210000,
+"price": "11.37",
+"chg_pct": "+0.18%",
+"rank": "5"
+},
+{
+"symbol": "00981A.TW",
+"name": "主動統一台股增長",
+"volume": 279585000,
+"price": "20.75",
+"chg_pct": "-2.67%",
+"rank": "6"
+},
+{
+"symbol": "1802.TW",
+"name": "台玻",
+"volume": 242252000,
+"price": "54.1",
+"chg_pct": "-7.68%",
+"rank": "7"
+},
+{
+"symbol": "2880.TW",
+"name": "華南金",
+"volume": 174061000,
+"price": "37.00",
+"chg_pct": "-3.39%",
+"rank": "8"
+},
+{
+"symbol": "009816.TW",
+"name": "凱基台灣TOP50",
+"volume": 159222000,
+"price": "13.20",
+"chg_pct": "-0.15%",
+"rank": "9"
+},
+{
+"symbol": "1301.TW",
+"name": "台塑",
+"volume": 156383000,
+"price": "57.7",
+"chg_pct": "+0.17%",
+"rank": "10"
+},
+{
+"symbol": "0050.TW",
+"name": "元大台灣50",
+"volume": 148653000,
+"price": "90.00",
+"chg_pct": "+0.06%",
+"rank": "11"
+},
+{
+"symbol": "2886.TW",
+"name": "兆豐金",
+"volume": 137008000,
+"price": "44.75",
+"chg_pct": "-3.14%",
+"rank": "12"
+},
+{
+"symbol": "2303.TW",
+"name": "聯電",
+"volume": 127775000,
+"price": "86.0",
+"chg_pct": "-0.12%",
+"rank": "13"
+},
+{
+"symbol": "2409.TW",
+"name": "友達",
+"volume": 125476000,
+"price": "22.20",
+"chg_pct": "-3.27%",
+"rank": "14"
+},
+{
+"symbol": "1303.TW",
+"name": "南亞",
+"volume": 120006000,
+"price": "197.0",
+"chg_pct": "-8.58%",
+"rank": "15"
+},
+{
+"symbol": "2344.TW",
+"name": "華邦電",
+"volume": 117678000,
+"price": "101.5",
+"chg_pct": "-9.78%",
+"rank": "16"
+},
+{
+"symbol": "00403A.TW",
+"name": "主動統一升級50",
+"volume": 106860000,
+"price": "7.73",
+"chg_pct": "-2.03%",
+"rank": "17"
+},
+{
+"symbol": "2887.TW",
+"name": "台新新光金",
+"volume": 106808000,
+"price": "30.55",
+"chg_pct": "+2.17%",
+"rank": "18"
+},
+{
+"symbol": "3481.TW",
+"name": "群創",
+"volume": 98872000,
+"price": "31.15",
+"chg_pct": "-2.81%",
+"rank": "19"
+},
+{
+"symbol": "00991A.TW",
+"name": "主動復華未來50",
+"volume": 87606000,
+"price": "11.63",
+"chg_pct": "-3.24%",
+"rank": "20"
+},
+{
+"symbol": "2408.TW",
+"name": "南亞科",
+"volume": 76383000,
+"price": "289.0",
+"chg_pct": "-8.98%",
+"rank": "21"
+},
+{
+"symbol": "2890.TW",
+"name": "永豐金",
+"volume": 75678000,
+"price": "34.50",
+"chg_pct": "-3.63%",
+"rank": "22"
+},
+{
+"symbol": "00992A.TW",
+"name": "主動群益科技創新",
+"volume": 75442000,
+"price": "12.08",
+"chg_pct": "-2.19%",
+"rank": "23"
+},
+{
+"symbol": "00919.TW",
+"name": "群益台灣精選高息",
+"volume": 74559000,
+"price": "25.64",
+"chg_pct": "+0.27%",
+"rank": "24"
+},
+{
+"symbol": "2883.TW",
+"name": "凱基金",
+"volume": 74273000,
+"price": "28.05",
+"chg_pct": "+2.94%",
+"rank": "25"
+},
+{
+"symbol": "2313.TW",
+"name": "華通",
+"volume": 72035000,
+"price": "187.0",
+"chg_pct": "+0.54%",
+"rank": "26"
+},
+{
+"symbol": "6770.TW",
+"name": "力積電",
+"volume": 70993000,
+"price": "47.40",
+"chg_pct": "-3.27%",
+"rank": "27"
+},
+{
+"symbol": "2449.TW",
+"name": "京元電子",
+"volume": 68414000,
+"price": "171.0",
+"chg_pct": "-0.58%",
+"rank": "28"
+},
+{
+"symbol": "2884.TW",
+"name": "玉山金",
+"volume": 66756000,
+"price": "38.00",
+"chg_pct": "+0.13%",
+"rank": "29"
+},
+{
+"symbol": "00918.TW",
+"name": "大華優利高填息30",
+"volume": 62624000,
+"price": "27.36",
+"chg_pct": "+0.04%",
+"rank": "30"
+},
+{
+"symbol": "6285.TW",
+"name": "啟碁",
+"volume": 62106000,
+"price": "252.0",
+"chg_pct": "-1.37%",
+"rank": "31"
+},
+{
+"symbol": "3231.TW",
+"name": "緯創",
+"volume": 59442000,
+"price": "148.5",
+"chg_pct": "+3.12%",
+"rank": "32"
+},
+{
+"symbol": "00664R.TW",
+"name": "國泰臺灣加權反1",
+"volume": 59061000,
+"price": "1.83",
+"chg_pct": "+0.55%",
+"rank": "33"
+},
+{
+"symbol": "2355.TW",
+"name": "敬鵬",
+"volume": 57615000,
+"price": "60.4",
+"chg_pct": "-4.73%",
+"rank": "34"
+},
+{
+"symbol": "2618.TW",
+"name": "長榮航",
+"volume": 55229000,
+"price": "45.05",
+"chg_pct": "-1.21%",
+"rank": "35"
+},
+{
+"symbol": "2317.TW",
+"name": "鴻海",
+"volume": 52153000,
+"price": "222.5",
+"chg_pct": "+3.01%",
+"rank": "36"
+},
+{
+"symbol": "2330.TW",
+"name": "台積電",
+"volume": 48946000,
+"price": "2125",
+"chg_pct": "+1.67%",
+"rank": "37"
+},
+{
+"symbol": "009828.TW",
+"name": "中信台日韓PCB",
+"volume": 48027000,
+"price": "6.51",
+"chg_pct": "-2.25%",
+"rank": "38"
+},
+{
+"symbol": "3037.TW",
+"name": "欣興",
+"volume": 47335000,
+"price": "633",
+"chg_pct": "-3.51%",
+"rank": "39"
+},
+{
+"symbol": "2324.TW",
+"name": "仁寶",
+"volume": 45762000,
+"price": "25.10",
+"chg_pct": "+1.21%",
+"rank": "40"
+},
+{
+"symbol": "2374.TW",
+"name": "佳能",
+"volume": 43109000,
+"price": "58.4",
+"chg_pct": "-0.34%",
+"rank": "41"
+},
+{
+"symbol": "2382.TW",
+"name": "廣達",
+"volume": 43026000,
+"price": "281.0",
+"chg_pct": "+3.88%",
+"rank": "42"
+},
+{
+"symbol": "2002.TW",
+"name": "中鋼",
+"volume": 42737000,
+"price": "17.50",
+"chg_pct": "+2.34%",
+"rank": "43"
+},
+{
+"symbol": "2464.TW",
+"name": "盟立",
+"volume": 42662000,
+"price": "198.5",
+"chg_pct": "+9.97%",
+"rank": "44"
+},
+{
+"symbol": "2882.TW",
+"name": "國泰金",
+"volume": 41963000,
+"price": "94.2",
+"chg_pct": "-0.32%",
+"rank": "45"
+},
+{
+"symbol": "2468.TW",
+"name": "華經",
+"volume": 41935000,
+"price": "71.1",
+"chg_pct": "-4.31%",
+"rank": "46"
+},
+{
+"symbol": "6505.TW",
+"name": "台塑化",
+"volume": 41841000,
+"price": "72.3",
+"chg_pct": "-2.69%",
+"rank": "47"
+},
+{
+"symbol": "6614.TW",
+"name": "資拓宏宇",
+"volume": 41717000,
+"price": "78.1",
+"chg_pct": "-4.29%",
+"rank": "48"
+},
+{
+"symbol": "3189.TW",
+"name": "景碩",
+"volume": 41677000,
+"price": "411.0",
+"chg_pct": "-7.95%",
+"rank": "49"
+},
+{
+"symbol": "4916.TW",
+"name": "事欣科",
+"volume": 41339000,
+"price": "115.5",
+"chg_pct": "+3.12%",
+"rank": "50"
+},
+{
+"symbol": "2337.TW",
+"name": "旺宏",
+"volume": 40276000,
+"price": "62.4",
+"chg_pct": "-1.73%",
+"rank": "51"
+},
+{
+"symbol": "3702.TW",
+"name": "大聯大",
+"volume": 39819000,
+"price": "85.2",
+"chg_pct": "+0.59%",
+"rank": "52"
+},
+{
+"symbol": "6213.TW",
+"name": "聯茂",
+"volume": 38846000,
+"price": "471.0",
+"chg_pct": "-8.9%",
+"rank": "53"
+},
+{
+"symbol": "2105.TW",
+"name": "正新",
+"volume": 38690000,
+"price": "28.20",
+"chg_pct": "-0.7%",
+"rank": "54"
+},
+{
+"symbol": "2327.TW",
+"name": "國巨*",
+"volume": 38474000,
+"price": "346.5",
+"chg_pct": "-1.28%",
+"rank": "55"
+},
+{
+"symbol": "2892.TW",
+"name": "第一金",
+"volume": 38368000,
+"price": "34.30",
+"chg_pct": "+0.15%",
+"rank": "56"
+},
+{
+"symbol": "2881.TW",
+"name": "富邦金",
+"volume": 37434000,
+"price": "128.5",
+"chg_pct": "-1.53%",
+"rank": "57"
+},
+{
+"symbol": "1402.TW",
+"name": "遠東新",
+"volume": 36660000,
+"price": "26.05",
+"chg_pct": "+3.37%",
+"rank": "58"
+},
+{
+"symbol": "00405A.TW",
+"name": "主動富邦台灣龍耀",
+"volume": 36370000,
+"price": "6.34",
+"chg_pct": "-1.71%",
+"rank": "59"
+},
+{
+"symbol": "0056.TW",
+"name": "元大高股息",
+"volume": 35577000,
+"price": "44.97",
+"chg_pct": "-0.75%",
+"rank": "60"
+},
+{
+"symbol": "2885.TW",
+"name": "元大金",
+"volume": 35329000,
+"price": "58.4",
+"chg_pct": "+1.92%",
+"rank": "61"
+},
+{
+"symbol": "00878.TW",
+"name": "國泰永續高股息",
+"volume": 35187000,
+"price": "27.66",
+"chg_pct": "-0.25%",
+"rank": "62"
+},
+{
+"symbol": "3036.TW",
+"name": "文曄",
+"volume": 34222000,
+"price": "194.0",
+"chg_pct": "+4.3%",
+"rank": "63"
+},
+{
+"symbol": "2542.TW",
+"name": "興富發",
+"volume": 32088000,
+"price": "38.45",
+"chg_pct": "+2.26%",
+"rank": "64"
+},
+{
+"symbol": "1101.TW",
+"name": "台泥",
+"volume": 31717000,
+"price": "23.60",
+"chg_pct": "+1.94%",
+"rank": "65"
+},
+{
+"symbol": "3711.TW",
+"name": "日月光投控",
+"volume": 31290000,
+"price": "526",
+"chg_pct": "-1.5%",
+"rank": "66"
+},
+{
+"symbol": "4958.TW",
+"name": "臻鼎-KY",
+"volume": 31109000,
+"price": "294.0",
+"chg_pct": "-4.85%",
+"rank": "67"
+},
+{
+"symbol": "2801.TW",
+"name": "彰銀",
+"volume": 30849000,
+"price": "23.70",
+"chg_pct": "-0.42%",
+"rank": "68"
+},
+{
+"symbol": "2615.TW",
+"name": "萬海",
+"volume": 28799000,
+"price": "98.5",
+"chg_pct": "-0.91%",
+"rank": "69"
+},
+{
+"symbol": "3715.TW",
+"name": "定穎投控",
+"volume": 28604000,
+"price": "160.5",
+"chg_pct": "-5.59%",
+"rank": "70"
+},
+{
+"symbol": "3706.TW",
+"name": "神達",
+"volume": 28457000,
+"price": "65.3",
+"chg_pct": "+2.03%",
+"rank": "71"
+},
+{
+"symbol": "2610.TW",
+"name": "華航",
+"volume": 27672000,
+"price": "21.30",
+"chg_pct": "-1.62%",
+"rank": "72"
+},
+{
+"symbol": "2492.TW",
+"name": "華新科",
+"volume": 27348000,
+"price": "225.5",
+"chg_pct": "-6.24%",
+"rank": "73"
+},
+{
+"symbol": "0053.TW",
+"name": "元大科技市值",
+"volume": 27239000,
+"price": "24.68",
+"chg_pct": "-0.04%",
+"rank": "74"
+},
+{
+"symbol": "2471.TW",
+"name": "資通",
+"volume": 26966000,
+"price": "95.2",
+"chg_pct": "-4.03%",
+"rank": "75"
+},
+{
+"symbol": "3704.TW",
+"name": "合勤控",
+"volume": 26835000,
+"price": "46.25",
+"chg_pct": "-2.84%",
+"rank": "76"
+},
+{
+"symbol": "00418A.TW",
+"name": "主動復華台灣新星",
+"volume": 26105000,
+"price": "8.05",
+"chg_pct": "-3.01%",
+"rank": "77"
+},
+{
+"symbol": "00929.TW",
+"name": "復華台灣科技優息",
+"volume": 25148000,
+"price": "22.61",
+"chg_pct": "+0.22%",
+"rank": "78"
+},
+{
+"symbol": "2027.TW",
+"name": "大成鋼",
+"volume": 24873000,
+"price": "47.15",
+"chg_pct": "-0.32%",
+"rank": "79"
+},
+{
+"symbol": "00400A.TW",
+"name": "主動國泰動能高息",
+"volume": 24207000,
+"price": "10.87",
+"chg_pct": "-1.63%",
+"rank": "80"
+},
+{
+"symbol": "2845.TW",
+"name": "遠東銀",
+"volume": 23882000,
+"price": "11.45",
+"chg_pct": "+0.44%",
+"rank": "81"
+},
+{
+"symbol": "00982A.TW",
+"name": "主動群益台灣強棒",
+"volume": 21330000,
+"price": "15.84",
+"chg_pct": "-1.8%",
+"rank": "82"
+},
+{
+"symbol": "00407A.TW",
+"name": "主動凱基台灣",
+"volume": 21293000,
+"price": "7.04",
+"chg_pct": "-2.36%",
+"rank": "83"
+},
+{
+"symbol": "2301.TW",
+"name": "光寶科",
+"volume": 21275000,
+"price": "211.0",
+"chg_pct": "-1.17%",
+"rank": "84"
+},
+{
+"symbol": "00676R.TW",
+"name": "富邦臺灣加權反1",
+"volume": 20979000,
+"price": "6.25",
+"chg_pct": "0%",
+"rank": "85"
+},
+{
+"symbol": "2049.TW",
+"name": "上銀",
+"volume": 20970000,
+"price": "348.0",
+"chg_pct": "+8.58%",
+"rank": "86"
+},
+{
+"symbol": "2376.TW",
+"name": "技嘉",
+"volume": 20893000,
+"price": "238.0",
+"chg_pct": "-0.42%",
+"rank": "87"
+},
+{
+"symbol": "0052.TW",
+"name": "富邦科技",
+"volume": 20705000,
+"price": "52.50",
+"chg_pct": "+0.29%",
+"rank": "88"
+},
+{
+"symbol": "6949.TW",
+"name": "沛爾*-創",
+"volume": 20592000,
+"price": "47.15",
+"chg_pct": "+2.06%",
+"rank": "89"
+},
+{
+"symbol": "2356.TW",
+"name": "英業達",
+"volume": 20277000,
+"price": "41.30",
+"chg_pct": "+2.48%",
+"rank": "90"
+},
+{
+"symbol": "00712.TW",
+"name": "復華富時不動產",
+"volume": 19958000,
+"price": "6.43",
+"chg_pct": "+1.9%",
+"rank": "91"
+},
+{
+"symbol": "00415A.TW",
+"name": "主動群益核心50",
+"volume": 19172000,
+"price": "6.76",
+"chg_pct": "-3.29%",
+"rank": "92"
+},
+{
+"symbol": "2834.TW",
+"name": "臺企銀",
+"volume": 19114000,
+"price": "15.65",
+"chg_pct": "+0.64%",
+"rank": "93"
+},
+{
+"symbol": "6116.TW",
+"name": "彩晶",
+"volume": 19051000,
+"price": "11.00",
+"chg_pct": "+0.46%",
+"rank": "94"
+},
+{
+"symbol": "3029.TW",
+"name": "零壹",
+"volume": 18995000,
+"price": "161.5",
+"chg_pct": "+1.25%",
+"rank": "95"
+},
+{
+"symbol": "3045.TW",
+"name": "台灣大",
+"volume": 18798000,
+"price": "128.5",
+"chg_pct": "+1.18%",
+"rank": "96"
+},
+{
+"symbol": "2368.TW",
+"name": "金像電",
+"volume": 18720000,
+"price": "680",
+"chg_pct": "-5.29%",
+"rank": "97"
+},
+{
+"symbol": "6919.TW",
+"name": "康霈*",
+"volume": 18455000,
+"price": "85.4",
+"chg_pct": "+4.15%",
+"rank": "98"
+},
+{
+"symbol": "1216.TW",
+"name": "統一",
+"volume": 18299000,
+"price": "77.2",
+"chg_pct": "+1.05%",
+"rank": "99"
+},
+{
+"symbol": "8926.TW",
+"name": "台汽電",
+"volume": 18182000,
+"price": "54.7",
+"chg_pct": "-0.36%",
+"rank": "100"
+}
+],
+"volume_TWO": [
+{
+"symbol": "1815.TWO",
+"name": "富喬",
+"volume": 68464000,
+"price": "100.0",
+"chg_pct": "-6.1%",
+"rank": "1"
+},
+{
+"symbol": "3105.TWO",
+"name": "穩懋",
+"volume": 63628000,
+"price": "586",
+"chg_pct": "+0.17%",
+"rank": "2"
+},
+{
+"symbol": "5314.TWO",
+"name": "世紀*",
+"volume": 30297000,
+"price": "20.40",
+"chg_pct": "-2.86%",
+"rank": "3"
+},
+{
+"symbol": "00764B.TWO",
+"name": "群益25年美債",
+"volume": 26247000,
+"price": "27.46",
+"chg_pct": "-0.18%",
+"rank": "4"
+},
+{
+"symbol": "00937B.TWO",
+"name": "群益ESG投等債20+",
+"volume": 23534000,
+"price": "14.28",
+"chg_pct": "+0.42%",
+"rank": "5"
+},
+{
+"symbol": "6182.TWO",
+"name": "合晶",
+"volume": 18024000,
+"price": "60.4",
+"chg_pct": "-0.66%",
+"rank": "6"
+},
+{
+"symbol": "8932.TWO",
+"name": "智通*",
+"volume": 17969000,
+"price": "30.75",
+"chg_pct": "-5.96%",
+"rank": "7"
+},
+{
+"symbol": "3260.TWO",
+"name": "威剛",
+"volume": 17902000,
+"price": "318.0",
+"chg_pct": "+1.6%",
+"rank": "8"
+},
+{
+"symbol": "6147.TWO",
+"name": "頎邦",
+"volume": 16145000,
+"price": "134.0",
+"chg_pct": "-1.47%",
+"rank": "9"
+},
+{
+"symbol": "4979.TWO",
+"name": "華星光",
+"volume": 15744000,
+"price": "270.0",
+"chg_pct": "+2.08%",
+"rank": "10"
+},
+{
+"symbol": "8050.TWO",
+"name": "廣積",
+"volume": 14921000,
+"price": "64.9",
+"chg_pct": "+9.81%",
+"rank": "11"
+},
+{
+"symbol": "4533.TWO",
+"name": "協易機",
+"volume": 14579000,
+"price": "34.00",
+"chg_pct": "+6.42%",
+"rank": "12"
+},
+{
+"symbol": "5475.TWO",
+"name": "德宏",
+"volume": 13688000,
+"price": "152.5",
+"chg_pct": "-9.76%",
+"rank": "13"
+},
+{
+"symbol": "7767.TWO",
+"name": "仁大資訊",
+"volume": 13299000,
+"price": "92.9",
+"chg_pct": "-7.1%",
+"rank": "14"
+},
+{
+"symbol": "3264.TWO",
+"name": "欣銓",
+"volume": 13097000,
+"price": "147.5",
+"chg_pct": "-3.91%",
+"rank": "15"
+},
+{
+"symbol": "6221.TWO",
+"name": "晉泰",
+"volume": 13080000,
+"price": "46.50",
+"chg_pct": "-8.28%",
+"rank": "16"
+},
+{
+"symbol": "8358.TWO",
+"name": "金居",
+"volume": 12615000,
+"price": "260.5",
+"chg_pct": "-5.27%",
+"rank": "17"
+},
+{
+"symbol": "6148.TWO",
+"name": "驊宏資",
+"volume": 12418000,
+"price": "43.75",
+"chg_pct": "-8.57%",
+"rank": "18"
+},
+{
+"symbol": "3374.TWO",
+"name": "精材",
+"volume": 11320000,
+"price": "272.5",
+"chg_pct": "-2.33%",
+"rank": "19"
+},
+{
+"symbol": "00679B.TWO",
+"name": "元大美債20年",
+"volume": 11077000,
+"price": "26.50",
+"chg_pct": "-0.23%",
+"rank": "20"
+},
+{
+"symbol": "6697.TWO",
+"name": "東捷資訊",
+"volume": 10617000,
+"price": "67.6",
+"chg_pct": "-3.57%",
+"rank": "21"
+},
+{
+"symbol": "6488.TWO",
+"name": "環球晶",
+"volume": 10326000,
+"price": "529",
+"chg_pct": "-0.75%",
+"rank": "22"
+},
+{
+"symbol": "5392.TWO",
+"name": "能率",
+"volume": 10283000,
+"price": "36.75",
+"chg_pct": "+9.7%",
+"rank": "23"
+},
+{
+"symbol": "6199.TWO",
+"name": "天品",
+"volume": 9807000,
+"price": "183.5",
+"chg_pct": "-0.27%",
+"rank": "24"
+},
+{
+"symbol": "6163.TWO",
+"name": "華電網",
+"volume": 9366000,
+"price": "40.70",
+"chg_pct": "-3.78%",
+"rank": "25"
+},
+{
+"symbol": "00687B.TWO",
+"name": "國泰20年美債",
+"volume": 9154000,
+"price": "27.50",
+"chg_pct": "-0.33%",
+"rank": "26"
+},
+{
+"symbol": "8069.TWO",
+"name": "元太",
+"volume": 8746000,
+"price": "137.5",
+"chg_pct": "+2.23%",
+"rank": "27"
+},
+{
+"symbol": "00981B.TWO",
+"name": "第一金優選非投債",
+"volume": 8702000,
+"price": "8.90",
+"chg_pct": "+0.11%",
+"rank": "28"
+},
+{
+"symbol": "6173.TWO",
+"name": "信昌電",
+"volume": 8695000,
+"price": "151.5",
+"chg_pct": "-3.5%",
+"rank": "29"
+},
+{
+"symbol": "5351.TWO",
+"name": "鈺創",
+"volume": 8561000,
+"price": "85.0",
+"chg_pct": "-5.13%",
+"rank": "30"
+},
+{
+"symbol": "8234.TWO",
+"name": "新漢",
+"volume": 8481000,
+"price": "78.4",
+"chg_pct": "+9.96%",
+"rank": "31"
+},
+{
+"symbol": "6690.TWO",
+"name": "安碁資訊",
+"volume": 8342000,
+"price": "333.0",
+"chg_pct": "-4.03%",
+"rank": "32"
+},
+{
+"symbol": "4510.TWO",
+"name": "高鋒",
+"volume": 7882000,
+"price": "42.35",
+"chg_pct": "+9.43%",
+"rank": "33"
+},
+{
+"symbol": "00933B.TWO",
+"name": "國泰10Y+金融債",
+"volume": 7711000,
+"price": "15.73",
+"chg_pct": "+0.25%",
+"rank": "34"
+},
+{
+"symbol": "7777.TWO",
+"name": "能率亞洲",
+"volume": 7620000,
+"price": "30.75",
+"chg_pct": "+8.27%",
+"rank": "35"
+},
+{
+"symbol": "6140.TWO",
+"name": "訊達",
+"volume": 7501000,
+"price": "34.85",
+"chg_pct": "-7.19%",
+"rank": "36"
+},
+{
+"symbol": "3594.TWO",
+"name": "磐儀",
+"volume": 7273000,
+"price": "50.8",
+"chg_pct": "+3.04%",
+"rank": "37"
+},
+{
+"symbol": "3441.TWO",
+"name": "聯一光",
+"volume": 7023000,
+"price": "144.0",
+"chg_pct": "-9.72%",
+"rank": "38"
+},
+{
+"symbol": "8088.TWO",
+"name": "品安",
+"volume": 7006000,
+"price": "38.60",
+"chg_pct": "0%",
+"rank": "39"
+},
+{
+"symbol": "3081.TWO",
+"name": "聯亞",
+"volume": 6672000,
+"price": "1495",
+"chg_pct": "-4.17%",
+"rank": "40"
+},
+{
+"symbol": "5483.TWO",
+"name": "中美晶",
+"volume": 6442000,
+"price": "144.5",
+"chg_pct": "+1.76%",
+"rank": "41"
+},
+{
+"symbol": "5347.TWO",
+"name": "世界",
+"volume": 6125000,
+"price": "116.0",
+"chg_pct": "-0.43%",
+"rank": "42"
+},
+{
+"symbol": "6150.TWO",
+"name": "撼訊",
+"volume": 6056000,
+"price": "85.0",
+"chg_pct": "-6.59%",
+"rank": "43"
+},
+{
+"symbol": "6190.TWO",
+"name": "萬泰科",
+"volume": 5952000,
+"price": "58.7",
+"chg_pct": "-2.33%",
+"rank": "44"
+},
+{
+"symbol": "6245.TWO",
+"name": "立端",
+"volume": 5854000,
+"price": "140.0",
+"chg_pct": "+9.38%",
+"rank": "45"
+},
+{
+"symbol": "5457.TWO",
+"name": "宣德",
+"volume": 5800000,
+"price": "24.95",
+"chg_pct": "-1.58%",
+"rank": "46"
+},
+{
+"symbol": "3324.TWO",
+"name": "雙鴻",
+"volume": 5760000,
+"price": "886",
+"chg_pct": "+2.67%",
+"rank": "47"
+},
+{
+"symbol": "00990B.TWO",
+"name": "國泰收益非投等債",
+"volume": 5749000,
+"price": "9.88",
+"chg_pct": "+0.41%",
+"rank": "48"
+},
+{
+"symbol": "00411A.TWO",
+"name": "主動統一前沿科技",
+"volume": 5267000,
+"price": "9.34",
+"chg_pct": "+1.3%",
+"rank": "49"
+},
+{
+"symbol": "3147.TWO",
+"name": "大綜",
+"volume": 5042000,
+"price": "396.5",
+"chg_pct": "+9.99%",
+"rank": "50"
+},
+{
+"symbol": "2221.TWO",
+"name": "大甲",
+"volume": 5011000,
+"price": "127.0",
+"chg_pct": "-7.3%",
+"rank": "51"
+},
+{
+"symbol": "3685.TWO",
+"name": "元創精密",
+"volume": 4985000,
+"price": "38.40",
+"chg_pct": "+0.26%",
+"rank": "52"
+},
+{
+"symbol": "3379.TWO",
+"name": "彬台",
+"volume": 4866000,
+"price": "33.80",
+"chg_pct": "+5.13%",
+"rank": "53"
+},
+{
+"symbol": "00725B.TWO",
+"name": "國泰投資級公司債",
+"volume": 4836000,
+"price": "34.22",
+"chg_pct": "+0.35%",
+"rank": "54"
+},
+{
+"symbol": "3163.TWO",
+"name": "波若威",
+"volume": 4488000,
+"price": "345.0",
+"chg_pct": "-2.27%",
+"rank": "55"
+},
+{
+"symbol": "5340.TWO",
+"name": "建榮",
+"volume": 4487000,
+"price": "71.0",
+"chg_pct": "+0.57%",
+"rank": "56"
+},
+{
+"symbol": "5490.TWO",
+"name": "同亨",
+"volume": 4487000,
+"price": "50.5",
+"chg_pct": "+4.34%",
+"rank": "57"
+},
+{
+"symbol": "00887.TWO",
+"name": "永豐中國科技50大",
+"volume": 4437000,
+"price": "12.87",
+"chg_pct": "-0.69%",
+"rank": "58"
+},
+{
+"symbol": "3234.TWO",
+"name": "光環",
+"volume": 4428000,
+"price": "125.0",
+"chg_pct": "-0.4%",
+"rank": "59"
+},
+{
+"symbol": "00989B.TWO",
+"name": "台新美國非投等債",
+"volume": 4282000,
+"price": "9.81",
+"chg_pct": "+0.41%",
+"rank": "60"
+},
+{
+"symbol": "6620.TWO",
+"name": "漢達",
+"volume": 4279000,
+"price": "89.9",
+"chg_pct": "-9.92%",
+"rank": "61"
+},
+{
+"symbol": "6188.TWO",
+"name": "廣明",
+"volume": 4253000,
+"price": "51.9",
+"chg_pct": "+1.96%",
+"rank": "62"
+},
+{
+"symbol": "6925.TWO",
+"name": "意藍",
+"volume": 4159000,
+"price": "114.5",
+"chg_pct": "-7.66%",
+"rank": "63"
+},
+{
+"symbol": "4561.TWO",
+"name": "健椿",
+"volume": 4024000,
+"price": "49.30",
+"chg_pct": "+9.92%",
+"rank": "64"
+},
+{
+"symbol": "3624.TWO",
+"name": "光頡",
+"volume": 4019000,
+"price": "91.5",
+"chg_pct": "-3.79%",
+"rank": "65"
+},
+{
+"symbol": "7714.TWO",
+"name": "創泓科技",
+"volume": 4018000,
+"price": "214.0",
+"chg_pct": "+2.64%",
+"rank": "66"
+},
+{
+"symbol": "6244.TWO",
+"name": "茂迪",
+"volume": 4005000,
+"price": "16.95",
+"chg_pct": "-2.02%",
+"rank": "67"
+},
+{
+"symbol": "00724B.TWO",
+"name": "群益投資級金融債",
+"volume": 3961000,
+"price": "33.15",
+"chg_pct": "+0.27%",
+"rank": "68"
+},
+{
+"symbol": "8299.TWO",
+"name": "群聯",
+"volume": 3938000,
+"price": "1505",
+"chg_pct": "-3.53%",
+"rank": "69"
+},
+{
+"symbol": "6274.TWO",
+"name": "台燿",
+"volume": 3880000,
+"price": "576",
+"chg_pct": "-8.13%",
+"rank": "70"
+},
+{
+"symbol": "1785.TWO",
+"name": "光洋科",
+"volume": 3861000,
+"price": "80.7",
+"chg_pct": "-0.37%",
+"rank": "71"
+},
+{
+"symbol": "4743.TWO",
+"name": "合一",
+"volume": 3589000,
+"price": "46.35",
+"chg_pct": "+2.09%",
+"rank": "72"
+},
+{
+"symbol": "8415.TWO",
+"name": "大國鋼",
+"volume": 3548000,
+"price": "52.2",
+"chg_pct": "-2.61%",
+"rank": "73"
+},
+{
+"symbol": "3718.TWO",
+"name": "中光電投控",
+"volume": 3505000,
+"price": "44.95",
+"chg_pct": "+1.93%",
+"rank": "74"
+},
+{
+"symbol": "6231.TWO",
+"name": "系微",
+"volume": 3401000,
+"price": "250.0",
+"chg_pct": "+4.6%",
+"rank": "75"
+},
+{
+"symbol": "00722B.TWO",
+"name": "群益投資級電信債",
+"volume": 3387000,
+"price": "34.29",
+"chg_pct": "+0.44%",
+"rank": "76"
+},
+{
+"symbol": "4991.TWO",
+"name": "環宇-KY",
+"volume": 3362000,
+"price": "229.0",
+"chg_pct": "-5.37%",
+"rank": "77"
+},
+{
+"symbol": "00795B.TWO",
+"name": "中信美國公債20年",
+"volume": 3346000,
+"price": "26.60",
+"chg_pct": "-0.3%",
+"rank": "78"
+},
+{
+"symbol": "3491.TWO",
+"name": "昇達科",
+"volume": 3331000,
+"price": "1640",
+"chg_pct": "+5.47%",
+"rank": "79"
+},
+{
+"symbol": "1569.TWO",
+"name": "濱川",
+"volume": 3262000,
+"price": "66.6",
+"chg_pct": "+2.46%",
+"rank": "80"
+},
+{
+"symbol": "3293.TWO",
+"name": "鈊象",
+"volume": 3254000,
+"price": "817",
+"chg_pct": "-0.24%",
+"rank": "81"
+},
+{
+"symbol": "3211.TWO",
+"name": "順達",
+"volume": 3252000,
+"price": "163.0",
+"chg_pct": "-3.26%",
+"rank": "82"
+},
+{
+"symbol": "6418.TWO",
+"name": "詠昇",
+"volume": 3200000,
+"price": "41.70",
+"chg_pct": "-0.83%",
+"rank": "83"
+},
+{
+"symbol": "00859B.TWO",
+"name": "群益0-1年美債",
+"volume": 3200000,
+"price": "42.21",
+"chg_pct": "+0.38%",
+"rank": "84"
+},
+{
+"symbol": "5904.TWO",
+"name": "寶雅*",
+"volume": 3152000,
+"price": "59.3",
+"chg_pct": "-1.17%",
+"rank": "85"
+},
+{
+"symbol": "3707.TWO",
+"name": "漢磊",
+"volume": 3121000,
+"price": "44.85",
+"chg_pct": "-1.32%",
+"rank": "86"
+},
+{
+"symbol": "00751B.TWO",
+"name": "元大AAA至A公司債",
+"volume": 3101000,
+"price": "31.00",
+"chg_pct": "+0.29%",
+"rank": "87"
+},
+{
+"symbol": "00768B.TWO",
+"name": "復華20年美債",
+"volume": 3049000,
+"price": "48.96",
+"chg_pct": "-0.24%",
+"rank": "88"
+},
+{
+"symbol": "6263.TWO",
+"name": "普萊德",
+"volume": 3042000,
+"price": "180.5",
+"chg_pct": "+2.56%",
+"rank": "89"
+},
+{
+"symbol": "8071.TWO",
+"name": "能率網通",
+"volume": 2984000,
+"price": "17.90",
+"chg_pct": "+6.55%",
+"rank": "90"
+},
+{
+"symbol": "8099.TWO",
+"name": "大世科",
+"volume": 2955000,
+"price": "178.5",
+"chg_pct": "-1.38%",
+"rank": "91"
+},
+{
+"symbol": "6907.TWO",
+"name": "雅特力-KY",
+"volume": 2814000,
+"price": "117.0",
+"chg_pct": "+9.86%",
+"rank": "92"
+},
+{
+"symbol": "6538.TWO",
+"name": "倉和",
+"volume": 2794000,
+"price": "186.0",
+"chg_pct": "-5.82%",
+"rank": "93"
+},
+{
+"symbol": "8042.TWO",
+"name": "金山電",
+"volume": 2772000,
+"price": "77.4",
+"chg_pct": "-1.28%",
+"rank": "94"
+},
+{
+"symbol": "5202.TWO",
+"name": "力新",
+"volume": 2726000,
+"price": "14.50",
+"chg_pct": "-5.23%",
+"rank": "95"
+},
+{
+"symbol": "8076.TWO",
+"name": "伍豐",
+"volume": 2705000,
+"price": "19.25",
+"chg_pct": "+10%",
+"rank": "96"
+},
+{
+"symbol": "4903.TWO",
+"name": "聯光通",
+"volume": 2685000,
+"price": "39.45",
+"chg_pct": "-5.73%",
+"rank": "97"
+},
+{
+"symbol": "6217.TWO",
+"name": "中探針",
+"volume": 2666000,
+"price": "87.3",
+"chg_pct": "-3.75%",
+"rank": "98"
+},
+{
+"symbol": "6186.TWO",
+"name": "新潤",
+"volume": 2571000,
+"price": "29.70",
+"chg_pct": "+0.51%",
+"rank": "99"
+},
+{
+"symbol": "4541.TWO",
+"name": "晟田",
+"volume": 2569000,
+"price": "53.9",
+"chg_pct": "+1.7%",
+"rank": "100"
+},
+{
+"symbol": "1815.TWO",
+"name": "富喬",
+"volume": 68464000,
+"price": "100.0",
+"chg_pct": "-6.1%",
+"rank": "1"
+},
+{
+"symbol": "3105.TWO",
+"name": "穩懋",
+"volume": 63628000,
+"price": "586",
+"chg_pct": "+0.17%",
+"rank": "2"
+},
+{
+"symbol": "5314.TWO",
+"name": "世紀*",
+"volume": 30297000,
+"price": "20.40",
+"chg_pct": "-2.86%",
+"rank": "3"
+},
+{
+"symbol": "00764B.TWO",
+"name": "群益25年美債",
+"volume": 26247000,
+"price": "27.46",
+"chg_pct": "-0.18%",
+"rank": "4"
+},
+{
+"symbol": "00937B.TWO",
+"name": "群益ESG投等債20+",
+"volume": 23534000,
+"price": "14.28",
+"chg_pct": "+0.42%",
+"rank": "5"
+},
+{
+"symbol": "6182.TWO",
+"name": "合晶",
+"volume": 18024000,
+"price": "60.4",
+"chg_pct": "-0.66%",
+"rank": "6"
+},
+{
+"symbol": "8932.TWO",
+"name": "智通*",
+"volume": 17969000,
+"price": "30.75",
+"chg_pct": "-5.96%",
+"rank": "7"
+},
+{
+"symbol": "3260.TWO",
+"name": "威剛",
+"volume": 17902000,
+"price": "318.0",
+"chg_pct": "+1.6%",
+"rank": "8"
+},
+{
+"symbol": "6147.TWO",
+"name": "頎邦",
+"volume": 16145000,
+"price": "134.0",
+"chg_pct": "-1.47%",
+"rank": "9"
+},
+{
+"symbol": "4979.TWO",
+"name": "華星光",
+"volume": 15744000,
+"price": "270.0",
+"chg_pct": "+2.08%",
+"rank": "10"
+},
+{
+"symbol": "8050.TWO",
+"name": "廣積",
+"volume": 14921000,
+"price": "64.9",
+"chg_pct": "+9.81%",
+"rank": "11"
+},
+{
+"symbol": "4533.TWO",
+"name": "協易機",
+"volume": 14579000,
+"price": "34.00",
+"chg_pct": "+6.42%",
+"rank": "12"
+},
+{
+"symbol": "5475.TWO",
+"name": "德宏",
+"volume": 13688000,
+"price": "152.5",
+"chg_pct": "-9.76%",
+"rank": "13"
+},
+{
+"symbol": "7767.TWO",
+"name": "仁大資訊",
+"volume": 13299000,
+"price": "92.9",
+"chg_pct": "-7.1%",
+"rank": "14"
+},
+{
+"symbol": "3264.TWO",
+"name": "欣銓",
+"volume": 13097000,
+"price": "147.5",
+"chg_pct": "-3.91%",
+"rank": "15"
+},
+{
+"symbol": "6221.TWO",
+"name": "晉泰",
+"volume": 13080000,
+"price": "46.50",
+"chg_pct": "-8.28%",
+"rank": "16"
+},
+{
+"symbol": "8358.TWO",
+"name": "金居",
+"volume": 12615000,
+"price": "260.5",
+"chg_pct": "-5.27%",
+"rank": "17"
+},
+{
+"symbol": "6148.TWO",
+"name": "驊宏資",
+"volume": 12418000,
+"price": "43.75",
+"chg_pct": "-8.57%",
+"rank": "18"
+},
+{
+"symbol": "3374.TWO",
+"name": "精材",
+"volume": 11320000,
+"price": "272.5",
+"chg_pct": "-2.33%",
+"rank": "19"
+},
+{
+"symbol": "00679B.TWO",
+"name": "元大美債20年",
+"volume": 11077000,
+"price": "26.50",
+"chg_pct": "-0.23%",
+"rank": "20"
+},
+{
+"symbol": "6697.TWO",
+"name": "東捷資訊",
+"volume": 10617000,
+"price": "67.6",
+"chg_pct": "-3.57%",
+"rank": "21"
+},
+{
+"symbol": "6488.TWO",
+"name": "環球晶",
+"volume": 10326000,
+"price": "529",
+"chg_pct": "-0.75%",
+"rank": "22"
+},
+{
+"symbol": "5392.TWO",
+"name": "能率",
+"volume": 10283000,
+"price": "36.75",
+"chg_pct": "+9.7%",
+"rank": "23"
+},
+{
+"symbol": "6199.TWO",
+"name": "天品",
+"volume": 9807000,
+"price": "183.5",
+"chg_pct": "-0.27%",
+"rank": "24"
+},
+{
+"symbol": "6163.TWO",
+"name": "華電網",
+"volume": 9366000,
+"price": "40.70",
+"chg_pct": "-3.78%",
+"rank": "25"
+},
+{
+"symbol": "00687B.TWO",
+"name": "國泰20年美債",
+"volume": 9154000,
+"price": "27.50",
+"chg_pct": "-0.33%",
+"rank": "26"
+},
+{
+"symbol": "8069.TWO",
+"name": "元太",
+"volume": 8746000,
+"price": "137.5",
+"chg_pct": "+2.23%",
+"rank": "27"
+},
+{
+"symbol": "00981B.TWO",
+"name": "第一金優選非投債",
+"volume": 8702000,
+"price": "8.90",
+"chg_pct": "+0.11%",
+"rank": "28"
+},
+{
+"symbol": "6173.TWO",
+"name": "信昌電",
+"volume": 8695000,
+"price": "151.5",
+"chg_pct": "-3.5%",
+"rank": "29"
+},
+{
+"symbol": "5351.TWO",
+"name": "鈺創",
+"volume": 8561000,
+"price": "85.0",
+"chg_pct": "-5.13%",
+"rank": "30"
+},
+{
+"symbol": "8234.TWO",
+"name": "新漢",
+"volume": 8481000,
+"price": "78.4",
+"chg_pct": "+9.96%",
+"rank": "31"
+},
+{
+"symbol": "6690.TWO",
+"name": "安碁資訊",
+"volume": 8342000,
+"price": "333.0",
+"chg_pct": "-4.03%",
+"rank": "32"
+},
+{
+"symbol": "4510.TWO",
+"name": "高鋒",
+"volume": 7882000,
+"price": "42.35",
+"chg_pct": "+9.43%",
+"rank": "33"
+},
+{
+"symbol": "00933B.TWO",
+"name": "國泰10Y+金融債",
+"volume": 7711000,
+"price": "15.73",
+"chg_pct": "+0.25%",
+"rank": "34"
+},
+{
+"symbol": "7777.TWO",
+"name": "能率亞洲",
+"volume": 7620000,
+"price": "30.75",
+"chg_pct": "+8.27%",
+"rank": "35"
+},
+{
+"symbol": "6140.TWO",
+"name": "訊達",
+"volume": 7501000,
+"price": "34.85",
+"chg_pct": "-7.19%",
+"rank": "36"
+},
+{
+"symbol": "3594.TWO",
+"name": "磐儀",
+"volume": 7273000,
+"price": "50.8",
+"chg_pct": "+3.04%",
+"rank": "37"
+},
+{
+"symbol": "3441.TWO",
+"name": "聯一光",
+"volume": 7023000,
+"price": "144.0",
+"chg_pct": "-9.72%",
+"rank": "38"
+},
+{
+"symbol": "8088.TWO",
+"name": "品安",
+"volume": 7006000,
+"price": "38.60",
+"chg_pct": "0%",
+"rank": "39"
+},
+{
+"symbol": "3081.TWO",
+"name": "聯亞",
+"volume": 6672000,
+"price": "1495",
+"chg_pct": "-4.17%",
+"rank": "40"
+},
+{
+"symbol": "5483.TWO",
+"name": "中美晶",
+"volume": 6442000,
+"price": "144.5",
+"chg_pct": "+1.76%",
+"rank": "41"
+},
+{
+"symbol": "5347.TWO",
+"name": "世界",
+"volume": 6125000,
+"price": "116.0",
+"chg_pct": "-0.43%",
+"rank": "42"
+},
+{
+"symbol": "6150.TWO",
+"name": "撼訊",
+"volume": 6056000,
+"price": "85.0",
+"chg_pct": "-6.59%",
+"rank": "43"
+},
+{
+"symbol": "6190.TWO",
+"name": "萬泰科",
+"volume": 5952000,
+"price": "58.7",
+"chg_pct": "-2.33%",
+"rank": "44"
+},
+{
+"symbol": "6245.TWO",
+"name": "立端",
+"volume": 5854000,
+"price": "140.0",
+"chg_pct": "+9.38%",
+"rank": "45"
+},
+{
+"symbol": "5457.TWO",
+"name": "宣德",
+"volume": 5800000,
+"price": "24.95",
+"chg_pct": "-1.58%",
+"rank": "46"
+},
+{
+"symbol": "3324.TWO",
+"name": "雙鴻",
+"volume": 5760000,
+"price": "886",
+"chg_pct": "+2.67%",
+"rank": "47"
+},
+{
+"symbol": "00990B.TWO",
+"name": "國泰收益非投等債",
+"volume": 5749000,
+"price": "9.88",
+"chg_pct": "+0.41%",
+"rank": "48"
+},
+{
+"symbol": "00411A.TWO",
+"name": "主動統一前沿科技",
+"volume": 5267000,
+"price": "9.34",
+"chg_pct": "+1.3%",
+"rank": "49"
+},
+{
+"symbol": "3147.TWO",
+"name": "大綜",
+"volume": 5042000,
+"price": "396.5",
+"chg_pct": "+9.99%",
+"rank": "50"
+},
+{
+"symbol": "2221.TWO",
+"name": "大甲",
+"volume": 5011000,
+"price": "127.0",
+"chg_pct": "-7.3%",
+"rank": "51"
+},
+{
+"symbol": "3685.TWO",
+"name": "元創精密",
+"volume": 4985000,
+"price": "38.40",
+"chg_pct": "+0.26%",
+"rank": "52"
+},
+{
+"symbol": "3379.TWO",
+"name": "彬台",
+"volume": 4866000,
+"price": "33.80",
+"chg_pct": "+5.13%",
+"rank": "53"
+},
+{
+"symbol": "00725B.TWO",
+"name": "國泰投資級公司債",
+"volume": 4836000,
+"price": "34.22",
+"chg_pct": "+0.35%",
+"rank": "54"
+},
+{
+"symbol": "3163.TWO",
+"name": "波若威",
+"volume": 4488000,
+"price": "345.0",
+"chg_pct": "-2.27%",
+"rank": "55"
+},
+{
+"symbol": "5340.TWO",
+"name": "建榮",
+"volume": 4487000,
+"price": "71.0",
+"chg_pct": "+0.57%",
+"rank": "56"
+},
+{
+"symbol": "5490.TWO",
+"name": "同亨",
+"volume": 4487000,
+"price": "50.5",
+"chg_pct": "+4.34%",
+"rank": "57"
+},
+{
+"symbol": "00887.TWO",
+"name": "永豐中國科技50大",
+"volume": 4437000,
+"price": "12.87",
+"chg_pct": "-0.69%",
+"rank": "58"
+},
+{
+"symbol": "3234.TWO",
+"name": "光環",
+"volume": 4428000,
+"price": "125.0",
+"chg_pct": "-0.4%",
+"rank": "59"
+},
+{
+"symbol": "00989B.TWO",
+"name": "台新美國非投等債",
+"volume": 4282000,
+"price": "9.81",
+"chg_pct": "+0.41%",
+"rank": "60"
+},
+{
+"symbol": "6620.TWO",
+"name": "漢達",
+"volume": 4279000,
+"price": "89.9",
+"chg_pct": "-9.92%",
+"rank": "61"
+},
+{
+"symbol": "6188.TWO",
+"name": "廣明",
+"volume": 4253000,
+"price": "51.9",
+"chg_pct": "+1.96%",
+"rank": "62"
+},
+{
+"symbol": "6925.TWO",
+"name": "意藍",
+"volume": 4159000,
+"price": "114.5",
+"chg_pct": "-7.66%",
+"rank": "63"
+},
+{
+"symbol": "4561.TWO",
+"name": "健椿",
+"volume": 4024000,
+"price": "49.30",
+"chg_pct": "+9.92%",
+"rank": "64"
+},
+{
+"symbol": "3624.TWO",
+"name": "光頡",
+"volume": 4019000,
+"price": "91.5",
+"chg_pct": "-3.79%",
+"rank": "65"
+},
+{
+"symbol": "7714.TWO",
+"name": "創泓科技",
+"volume": 4018000,
+"price": "214.0",
+"chg_pct": "+2.64%",
+"rank": "66"
+},
+{
+"symbol": "6244.TWO",
+"name": "茂迪",
+"volume": 4005000,
+"price": "16.95",
+"chg_pct": "-2.02%",
+"rank": "67"
+},
+{
+"symbol": "00724B.TWO",
+"name": "群益投資級金融債",
+"volume": 3961000,
+"price": "33.15",
+"chg_pct": "+0.27%",
+"rank": "68"
+},
+{
+"symbol": "8299.TWO",
+"name": "群聯",
+"volume": 3938000,
+"price": "1505",
+"chg_pct": "-3.53%",
+"rank": "69"
+},
+{
+"symbol": "6274.TWO",
+"name": "台燿",
+"volume": 3880000,
+"price": "576",
+"chg_pct": "-8.13%",
+"rank": "70"
+},
+{
+"symbol": "1785.TWO",
+"name": "光洋科",
+"volume": 3861000,
+"price": "80.7",
+"chg_pct": "-0.37%",
+"rank": "71"
+},
+{
+"symbol": "4743.TWO",
+"name": "合一",
+"volume": 3589000,
+"price": "46.35",
+"chg_pct": "+2.09%",
+"rank": "72"
+},
+{
+"symbol": "8415.TWO",
+"name": "大國鋼",
+"volume": 3548000,
+"price": "52.2",
+"chg_pct": "-2.61%",
+"rank": "73"
+},
+{
+"symbol": "3718.TWO",
+"name": "中光電投控",
+"volume": 3505000,
+"price": "44.95",
+"chg_pct": "+1.93%",
+"rank": "74"
+},
+{
+"symbol": "6231.TWO",
+"name": "系微",
+"volume": 3401000,
+"price": "250.0",
+"chg_pct": "+4.6%",
+"rank": "75"
+},
+{
+"symbol": "00722B.TWO",
+"name": "群益投資級電信債",
+"volume": 3387000,
+"price": "34.29",
+"chg_pct": "+0.44%",
+"rank": "76"
+},
+{
+"symbol": "4991.TWO",
+"name": "環宇-KY",
+"volume": 3362000,
+"price": "229.0",
+"chg_pct": "-5.37%",
+"rank": "77"
+},
+{
+"symbol": "00795B.TWO",
+"name": "中信美國公債20年",
+"volume": 3346000,
+"price": "26.60",
+"chg_pct": "-0.3%",
+"rank": "78"
+},
+{
+"symbol": "3491.TWO",
+"name": "昇達科",
+"volume": 3331000,
+"price": "1640",
+"chg_pct": "+5.47%",
+"rank": "79"
+},
+{
+"symbol": "1569.TWO",
+"name": "濱川",
+"volume": 3262000,
+"price": "66.6",
+"chg_pct": "+2.46%",
+"rank": "80"
+},
+{
+"symbol": "3293.TWO",
+"name": "鈊象",
+"volume": 3254000,
+"price": "817",
+"chg_pct": "-0.24%",
+"rank": "81"
+},
+{
+"symbol": "3211.TWO",
+"name": "順達",
+"volume": 3252000,
+"price": "163.0",
+"chg_pct": "-3.26%",
+"rank": "82"
+},
+{
+"symbol": "6418.TWO",
+"name": "詠昇",
+"volume": 3200000,
+"price": "41.70",
+"chg_pct": "-0.83%",
+"rank": "83"
+},
+{
+"symbol": "00859B.TWO",
+"name": "群益0-1年美債",
+"volume": 3200000,
+"price": "42.21",
+"chg_pct": "+0.38%",
+"rank": "84"
+},
+{
+"symbol": "5904.TWO",
+"name": "寶雅*",
+"volume": 3152000,
+"price": "59.3",
+"chg_pct": "-1.17%",
+"rank": "85"
+},
+{
+"symbol": "3707.TWO",
+"name": "漢磊",
+"volume": 3121000,
+"price": "44.85",
+"chg_pct": "-1.32%",
+"rank": "86"
+},
+{
+"symbol": "00751B.TWO",
+"name": "元大AAA至A公司債",
+"volume": 3101000,
+"price": "31.00",
+"chg_pct": "+0.29%",
+"rank": "87"
+},
+{
+"symbol": "00768B.TWO",
+"name": "復華20年美債",
+"volume": 3049000,
+"price": "48.96",
+"chg_pct": "-0.24%",
+"rank": "88"
+},
+{
+"symbol": "6263.TWO",
+"name": "普萊德",
+"volume": 3042000,
+"price": "180.5",
+"chg_pct": "+2.56%",
+"rank": "89"
+},
+{
+"symbol": "8071.TWO",
+"name": "能率網通",
+"volume": 2984000,
+"price": "17.90",
+"chg_pct": "+6.55%",
+"rank": "90"
+},
+{
+"symbol": "8099.TWO",
+"name": "大世科",
+"volume": 2955000,
+"price": "178.5",
+"chg_pct": "-1.38%",
+"rank": "91"
+},
+{
+"symbol": "6907.TWO",
+"name": "雅特力-KY",
+"volume": 2814000,
+"price": "117.0",
+"chg_pct": "+9.86%",
+"rank": "92"
+},
+{
+"symbol": "6538.TWO",
+"name": "倉和",
+"volume": 2794000,
+"price": "186.0",
+"chg_pct": "-5.82%",
+"rank": "93"
+},
+{
+"symbol": "8042.TWO",
+"name": "金山電",
+"volume": 2772000,
+"price": "77.4",
+"chg_pct": "-1.28%",
+"rank": "94"
+},
+{
+"symbol": "5202.TWO",
+"name": "力新",
+"volume": 2726000,
+"price": "14.50",
+"chg_pct": "-5.23%",
+"rank": "95"
+},
+{
+"symbol": "8076.TWO",
+"name": "伍豐",
+"volume": 2705000,
+"price": "19.25",
+"chg_pct": "+10%",
+"rank": "96"
+},
+{
+"symbol": "4903.TWO",
+"name": "聯光通",
+"volume": 2685000,
+"price": "39.45",
+"chg_pct": "-5.73%",
+"rank": "97"
+},
+{
+"symbol": "6217.TWO",
+"name": "中探針",
+"volume": 2666000,
+"price": "87.3",
+"chg_pct": "-3.75%",
+"rank": "98"
+},
+{
+"symbol": "6186.TWO",
+"name": "新潤",
+"volume": 2571000,
+"price": "29.70",
+"chg_pct": "+0.51%",
+"rank": "99"
+},
+{
+"symbol": "4541.TWO",
+"name": "晟田",
+"volume": 2569000,
+"price": "53.9",
+"chg_pct": "+1.7%",
+"rank": "100"
+}
+],
+"turnover_TAI": [
+{
+"symbol": "2330.TW",
+"name": "台積電",
+"volume": 48946000,
+"price": "2125",
+"chg_pct": "+1.67%",
+"rank": "1"
+},
+{
+"symbol": "2454.TW",
+"name": "聯發科",
+"volume": 9642000,
+"price": "3630",
+"chg_pct": "+0.55%",
+"rank": "2"
+},
+{
+"symbol": "3037.TW",
+"name": "欣興",
+"volume": 47335000,
+"price": "633",
+"chg_pct": "-3.51%",
+"rank": "3"
+},
+{
+"symbol": "1303.TW",
+"name": "南亞",
+"volume": 120006000,
+"price": "197.0",
+"chg_pct": "-8.58%",
+"rank": "4"
+},
+{
+"symbol": "2408.TW",
+"name": "南亞科",
+"volume": 76383000,
+"price": "289.0",
+"chg_pct": "-8.98%",
+"rank": "5"
+},
+{
+"symbol": "3661.TW",
+"name": "世芯-KY",
+"volume": 4644000,
+"price": "4585",
+"chg_pct": "+2.34%",
+"rank": "6"
+},
+{
+"symbol": "6213.TW",
+"name": "聯茂",
+"volume": 38846000,
+"price": "471.0",
+"chg_pct": "-8.9%",
+"rank": "7"
+},
+{
+"symbol": "2891.TW",
+"name": "中信金",
+"volume": 347753000,
+"price": "52.8",
+"chg_pct": "-3.3%",
+"rank": "8"
+},
+{
+"symbol": "3443.TW",
+"name": "創意",
+"volume": 2703000,
+"price": "6760",
+"chg_pct": "-1.96%",
+"rank": "9"
+},
+{
+"symbol": "6669.TW",
+"name": "緯穎",
+"volume": 11257000,
+"price": "1600",
+"chg_pct": "+2.24%",
+"rank": "10"
+},
+{
+"symbol": "3189.TW",
+"name": "景碩",
+"volume": 41677000,
+"price": "411.0",
+"chg_pct": "-7.95%",
+"rank": "11"
+},
+{
+"symbol": "2383.TW",
+"name": "台光電",
+"volume": 4368000,
+"price": "3780",
+"chg_pct": "-5.74%",
+"rank": "12"
+},
+{
+"symbol": "3711.TW",
+"name": "日月光投控",
+"volume": 31290000,
+"price": "526",
+"chg_pct": "-1.5%",
+"rank": "13"
+},
+{
+"symbol": "6285.TW",
+"name": "啟碁",
+"volume": 62106000,
+"price": "252.0",
+"chg_pct": "-1.37%",
+"rank": "14"
+},
+{
+"symbol": "00631L.TW",
+"name": "元大台灣50正2",
+"volume": 626829000,
+"price": "23.79",
+"chg_pct": "+0.21%",
+"rank": "15"
+},
+{
+"symbol": "2308.TW",
+"name": "台達電",
+"volume": 14029000,
+"price": "1050",
+"chg_pct": "+1.45%",
+"rank": "16"
+},
+{
+"symbol": "1802.TW",
+"name": "台玻",
+"volume": 242252000,
+"price": "54.1",
+"chg_pct": "-7.68%",
+"rank": "17"
+},
+{
+"symbol": "2327.TW",
+"name": "國巨*",
+"volume": 38474000,
+"price": "346.5",
+"chg_pct": "-1.28%",
+"rank": "18"
+},
+{
+"symbol": "0050.TW",
+"name": "元大台灣50",
+"volume": 148653000,
+"price": "90.00",
+"chg_pct": "+0.06%",
+"rank": "19"
+},
+{
+"symbol": "2313.TW",
+"name": "華通",
+"volume": 72035000,
+"price": "187.0",
+"chg_pct": "+0.54%",
+"rank": "20"
+},
+{
+"symbol": "2368.TW",
+"name": "金像電",
+"volume": 18720000,
+"price": "680",
+"chg_pct": "-5.29%",
+"rank": "21"
+},
+{
+"symbol": "2345.TW",
+"name": "智邦",
+"volume": 6997000,
+"price": "1840",
+"chg_pct": "+0.55%",
+"rank": "22"
+},
+{
+"symbol": "2344.TW",
+"name": "華邦電",
+"volume": 117678000,
+"price": "101.5",
+"chg_pct": "-9.78%",
+"rank": "23"
+},
+{
+"symbol": "2382.TW",
+"name": "廣達",
+"volume": 43026000,
+"price": "281.0",
+"chg_pct": "+3.88%",
+"rank": "24"
+},
+{
+"symbol": "2449.TW",
+"name": "京元電子",
+"volume": 68414000,
+"price": "171.0",
+"chg_pct": "-0.58%",
+"rank": "25"
+},
+{
+"symbol": "2317.TW",
+"name": "鴻海",
+"volume": 52153000,
+"price": "222.5",
+"chg_pct": "+3.01%",
+"rank": "26"
+},
+{
+"symbol": "3653.TW",
+"name": "健策",
+"volume": 2104000,
+"price": "5425",
+"chg_pct": "-1.45%",
+"rank": "27"
+},
+{
+"symbol": "2303.TW",
+"name": "聯電",
+"volume": 127775000,
+"price": "86.0",
+"chg_pct": "-0.12%",
+"rank": "28"
+},
+{
+"symbol": "3017.TW",
+"name": "奇鋐",
+"volume": 3999000,
+"price": "2505",
+"chg_pct": "-2.91%",
+"rank": "29"
+},
+{
+"symbol": "4958.TW",
+"name": "臻鼎-KY",
+"volume": 31109000,
+"price": "294.0",
+"chg_pct": "-4.85%",
+"rank": "30"
+},
+{
+"symbol": "1301.TW",
+"name": "台塑",
+"volume": 156383000,
+"price": "57.7",
+"chg_pct": "+0.17%",
+"rank": "31"
+},
+{
+"symbol": "3231.TW",
+"name": "緯創",
+"volume": 59442000,
+"price": "148.5",
+"chg_pct": "+3.12%",
+"rank": "32"
+},
+{
+"symbol": "2464.TW",
+"name": "盟立",
+"volume": 42662000,
+"price": "198.5",
+"chg_pct": "+9.97%",
+"rank": "33"
+},
+{
+"symbol": "3008.TW",
+"name": "大立光",
+"volume": 1935000,
+"price": "4030",
+"chg_pct": "-5.84%",
+"rank": "34"
+},
+{
+"symbol": "8996.TW",
+"name": "高力",
+"volume": 5863000,
+"price": "1360",
+"chg_pct": "+9.24%",
+"rank": "35"
+},
+{
+"symbol": "2395.TW",
+"name": "研華",
+"volume": 9968000,
+"price": "776",
+"chg_pct": "+9.92%",
+"rank": "36"
+},
+{
+"symbol": "7765.TW",
+"name": "中華資安",
+"volume": 14096000,
+"price": "516",
+"chg_pct": "+1.78%",
+"rank": "37"
+},
+{
+"symbol": "2049.TW",
+"name": "上銀",
+"volume": 20970000,
+"price": "348.0",
+"chg_pct": "+8.58%",
+"rank": "38"
+},
+{
+"symbol": "3036.TW",
+"name": "文曄",
+"volume": 34222000,
+"price": "194.0",
+"chg_pct": "+4.3%",
+"rank": "39"
+},
+{
+"symbol": "2880.TW",
+"name": "華南金",
+"volume": 174061000,
+"price": "37.00",
+"chg_pct": "-3.39%",
+"rank": "40"
+},
+{
+"symbol": "2492.TW",
+"name": "華新科",
+"volume": 27348000,
+"price": "225.5",
+"chg_pct": "-6.24%",
+"rank": "41"
+},
+{
+"symbol": "2886.TW",
+"name": "兆豐金",
+"volume": 137008000,
+"price": "44.75",
+"chg_pct": "-3.14%",
+"rank": "42"
+},
+{
+"symbol": "7750.TW",
+"name": "新代",
+"volume": 3878000,
+"price": "1630",
+"chg_pct": "+7.59%",
+"rank": "43"
+},
+{
+"symbol": "2379.TW",
+"name": "瑞昱",
+"volume": 8504000,
+"price": "703",
+"chg_pct": "+3.38%",
+"rank": "44"
+},
+{
+"symbol": "00406A.TW",
+"name": "主動中信台灣收益",
+"volume": 933295000,
+"price": "6.34",
+"chg_pct": "-2.01%",
+"rank": "45"
+},
+{
+"symbol": "00981A.TW",
+"name": "主動統一台股增長",
+"volume": 279585000,
+"price": "20.75",
+"chg_pct": "-2.67%",
+"rank": "46"
+},
+{
+"symbol": "2360.TW",
+"name": "致茂",
+"volume": 5422000,
+"price": "987",
+"chg_pct": "-3.24%",
+"rank": "47"
+},
+{
+"symbol": "3026.TW",
+"name": "禾伸堂",
+"volume": 14381000,
+"price": "349.0",
+"chg_pct": "-5.29%",
+"rank": "48"
+},
+{
+"symbol": "2376.TW",
+"name": "技嘉",
+"volume": 20893000,
+"price": "238.0",
+"chg_pct": "-0.42%",
+"rank": "49"
+},
+{
+"symbol": "00685L.TW",
+"name": "群益臺灣加權正2",
+"volume": 629690000,
+"price": "7.66",
+"chg_pct": "-0.26%",
+"rank": "50"
+},
+{
+"symbol": "2881.TW",
+"name": "富邦金",
+"volume": 37434000,
+"price": "128.5",
+"chg_pct": "-1.53%",
+"rank": "51"
+},
+{
+"symbol": "4916.TW",
+"name": "事欣科",
+"volume": 41339000,
+"price": "115.5",
+"chg_pct": "+3.12%",
+"rank": "52"
+},
+{
+"symbol": "3715.TW",
+"name": "定穎投控",
+"volume": 28604000,
+"price": "160.5",
+"chg_pct": "-5.59%",
+"rank": "53"
+},
+{
+"symbol": "2301.TW",
+"name": "光寶科",
+"volume": 21275000,
+"price": "211.0",
+"chg_pct": "-1.17%",
+"rank": "54"
+},
+{
+"symbol": "3665.TW",
+"name": "貿聯-KY",
+"volume": 3307000,
+"price": "1335",
+"chg_pct": "+0.38%",
+"rank": "55"
+},
+{
+"symbol": "2357.TW",
+"name": "華碩",
+"volume": 5667000,
+"price": "768",
+"chg_pct": "+1.19%",
+"rank": "56"
+},
+{
+"symbol": "2059.TW",
+"name": "川湖",
+"volume": 728000,
+"price": "5860",
+"chg_pct": "-2.17%",
+"rank": "57"
+},
+{
+"symbol": "2882.TW",
+"name": "國泰金",
+"volume": 41963000,
+"price": "94.2",
+"chg_pct": "-0.32%",
+"rank": "58"
+},
+{
+"symbol": "3167.TW",
+"name": "大量",
+"volume": 7057000,
+"price": "537",
+"chg_pct": "-6.28%",
+"rank": "59"
+},
+{
+"symbol": "00632R.TW",
+"name": "元大台灣50反1",
+"volume": 344210000,
+"price": "11.37",
+"chg_pct": "+0.18%",
+"rank": "60"
+},
+{
+"symbol": "1519.TW",
+"name": "華城",
+"volume": 5845000,
+"price": "617",
+"chg_pct": "+5.65%",
+"rank": "61"
+},
+{
+"symbol": "2355.TW",
+"name": "敬鵬",
+"volume": 57615000,
+"price": "60.4",
+"chg_pct": "-4.73%",
+"rank": "62"
+},
+{
+"symbol": "6614.TW",
+"name": "資拓宏宇",
+"volume": 41717000,
+"price": "78.1",
+"chg_pct": "-4.29%",
+"rank": "63"
+},
+{
+"symbol": "6442.TW",
+"name": "光聖",
+"volume": 3569000,
+"price": "942",
+"chg_pct": "-1.26%",
+"rank": "64"
+},
+{
+"symbol": "3702.TW",
+"name": "大聯大",
+"volume": 39819000,
+"price": "85.2",
+"chg_pct": "+0.59%",
+"rank": "65"
+},
+{
+"symbol": "6770.TW",
+"name": "力積電",
+"volume": 70993000,
+"price": "47.40",
+"chg_pct": "-3.27%",
+"rank": "66"
+},
+{
+"symbol": "3406.TW",
+"name": "玉晶光",
+"volume": 4882000,
+"price": "676",
+"chg_pct": "-1.46%",
+"rank": "67"
+},
+{
+"symbol": "6672.TW",
+"name": "騰輝電子-KY",
+"volume": 8755000,
+"price": "359.0",
+"chg_pct": "-4.77%",
+"rank": "68"
+},
+{
+"symbol": "7769.TW",
+"name": "鴻勁",
+"volume": 1162000,
+"price": "2750",
+"chg_pct": "-3.17%",
+"rank": "69"
+},
+{
+"symbol": "2887.TW",
+"name": "台新新光金",
+"volume": 106808000,
+"price": "30.55",
+"chg_pct": "+2.17%",
+"rank": "70"
+},
+{
+"symbol": "3533.TW",
+"name": "嘉澤",
+"volume": 1808000,
+"price": "1770",
+"chg_pct": "+2.61%",
+"rank": "71"
+},
+{
+"symbol": "3481.TW",
+"name": "群創",
+"volume": 98872000,
+"price": "31.15",
+"chg_pct": "-2.81%",
+"rank": "72"
+},
+{
+"symbol": "3029.TW",
+"name": "零壹",
+"volume": 18995000,
+"price": "161.5",
+"chg_pct": "+1.25%",
+"rank": "73"
+},
+{
+"symbol": "2468.TW",
+"name": "華經",
+"volume": 41935000,
+"price": "71.1",
+"chg_pct": "-4.31%",
+"rank": "74"
+},
+{
+"symbol": "6505.TW",
+"name": "台塑化",
+"volume": 41841000,
+"price": "72.3",
+"chg_pct": "-2.69%",
+"rank": "75"
+},
+{
+"symbol": "2451.TW",
+"name": "創見",
+"volume": 10966000,
+"price": "260.5",
+"chg_pct": "-1.51%",
+"rank": "76"
+},
+{
+"symbol": "2603.TW",
+"name": "長榮",
+"volume": 11526000,
+"price": "251.5",
+"chg_pct": "-0.2%",
+"rank": "77"
+},
+{
+"symbol": "2409.TW",
+"name": "友達",
+"volume": 125476000,
+"price": "22.20",
+"chg_pct": "-3.27%",
+"rank": "78"
+},
+{
+"symbol": "2615.TW",
+"name": "萬海",
+"volume": 28799000,
+"price": "98.5",
+"chg_pct": "-0.91%",
+"rank": "79"
+},
+{
+"symbol": "3035.TW",
+"name": "智原",
+"volume": 13901000,
+"price": "193.0",
+"chg_pct": "+0.26%",
+"rank": "80"
+},
+{
+"symbol": "6805.TW",
+"name": "富世達",
+"volume": 1923000,
+"price": "1380",
+"chg_pct": "0%",
+"rank": "81"
+},
+{
+"symbol": "2471.TW",
+"name": "資通",
+"volume": 26966000,
+"price": "95.2",
+"chg_pct": "-4.03%",
+"rank": "82"
+},
+{
+"symbol": "2890.TW",
+"name": "永豐金",
+"volume": 75678000,
+"price": "34.50",
+"chg_pct": "-3.63%",
+"rank": "83"
+},
+{
+"symbol": "2374.TW",
+"name": "佳能",
+"volume": 43109000,
+"price": "58.4",
+"chg_pct": "-0.34%",
+"rank": "84"
+},
+{
+"symbol": "2884.TW",
+"name": "玉山金",
+"volume": 66756000,
+"price": "38.00",
+"chg_pct": "+0.13%",
+"rank": "85"
+},
+{
+"symbol": "2337.TW",
+"name": "旺宏",
+"volume": 40276000,
+"price": "62.4",
+"chg_pct": "-1.73%",
+"rank": "86"
+},
+{
+"symbol": "2412.TW",
+"name": "中華電",
+"volume": 14542000,
+"price": "172.5",
+"chg_pct": "+0.88%",
+"rank": "87"
+},
+{
+"symbol": "2618.TW",
+"name": "長榮航",
+"volume": 55229000,
+"price": "45.05",
+"chg_pct": "-1.21%",
+"rank": "88"
+},
+{
+"symbol": "3045.TW",
+"name": "台灣大",
+"volume": 18798000,
+"price": "128.5",
+"chg_pct": "+1.18%",
+"rank": "89"
+},
+{
+"symbol": "6515.TW",
+"name": "穎崴",
+"volume": 690000,
+"price": "3105",
+"chg_pct": "-7.04%",
+"rank": "90"
+},
+{
+"symbol": "2455.TW",
+"name": "全新",
+"volume": 7548000,
+"price": "288.5",
+"chg_pct": "-7.23%",
+"rank": "91"
+},
+{
+"symbol": "3044.TW",
+"name": "健鼎",
+"volume": 4241000,
+"price": "524",
+"chg_pct": "-1.87%",
+"rank": "92"
+},
+{
+"symbol": "009816.TW",
+"name": "凱基台灣TOP50",
+"volume": 159222000,
+"price": "13.20",
+"chg_pct": "-0.15%",
+"rank": "93"
+},
+{
+"symbol": "2883.TW",
+"name": "凱基金",
+"volume": 74273000,
+"price": "28.05",
+"chg_pct": "+2.94%",
+"rank": "94"
+},
+{
+"symbol": "2885.TW",
+"name": "元大金",
+"volume": 35329000,
+"price": "58.4",
+"chg_pct": "+1.92%",
+"rank": "95"
+},
+{
+"symbol": "6416.TW",
+"name": "瑞祺電通",
+"volume": 12851000,
+"price": "159.5",
+"chg_pct": "+2.57%",
+"rank": "96"
+},
+{
+"symbol": "4576.TW",
+"name": "大銀微系統",
+"volume": 6862000,
+"price": "288.0",
+"chg_pct": "+9.92%",
+"rank": "97"
+},
+{
+"symbol": "5269.TW",
+"name": "祥碩",
+"volume": 1574000,
+"price": "1210",
+"chg_pct": "+2.54%",
+"rank": "98"
+},
+{
+"symbol": "00919.TW",
+"name": "群益台灣精選高息",
+"volume": 74559000,
+"price": "25.64",
+"chg_pct": "+0.27%",
+"rank": "99"
+},
+{
+"symbol": "6446.TW",
+"name": "藥華藥",
+"volume": 1498000,
+"price": "1225",
+"chg_pct": "-2.78%",
+"rank": "100"
+},
+{
+"symbol": "2330.TW",
+"name": "台積電",
+"volume": 48946000,
+"price": "2125",
+"chg_pct": "+1.67%",
+"rank": "1"
+},
+{
+"symbol": "2454.TW",
+"name": "聯發科",
+"volume": 9642000,
+"price": "3630",
+"chg_pct": "+0.55%",
+"rank": "2"
+},
+{
+"symbol": "3037.TW",
+"name": "欣興",
+"volume": 47335000,
+"price": "633",
+"chg_pct": "-3.51%",
+"rank": "3"
+},
+{
+"symbol": "1303.TW",
+"name": "南亞",
+"volume": 120006000,
+"price": "197.0",
+"chg_pct": "-8.58%",
+"rank": "4"
+},
+{
+"symbol": "2408.TW",
+"name": "南亞科",
+"volume": 76383000,
+"price": "289.0",
+"chg_pct": "-8.98%",
+"rank": "5"
+},
+{
+"symbol": "3661.TW",
+"name": "世芯-KY",
+"volume": 4644000,
+"price": "4585",
+"chg_pct": "+2.34%",
+"rank": "6"
+},
+{
+"symbol": "6213.TW",
+"name": "聯茂",
+"volume": 38846000,
+"price": "471.0",
+"chg_pct": "-8.9%",
+"rank": "7"
+},
+{
+"symbol": "2891.TW",
+"name": "中信金",
+"volume": 347753000,
+"price": "52.8",
+"chg_pct": "-3.3%",
+"rank": "8"
+},
+{
+"symbol": "3443.TW",
+"name": "創意",
+"volume": 2703000,
+"price": "6760",
+"chg_pct": "-1.96%",
+"rank": "9"
+},
+{
+"symbol": "6669.TW",
+"name": "緯穎",
+"volume": 11257000,
+"price": "1600",
+"chg_pct": "+2.24%",
+"rank": "10"
+},
+{
+"symbol": "3189.TW",
+"name": "景碩",
+"volume": 41677000,
+"price": "411.0",
+"chg_pct": "-7.95%",
+"rank": "11"
+},
+{
+"symbol": "2383.TW",
+"name": "台光電",
+"volume": 4368000,
+"price": "3780",
+"chg_pct": "-5.74%",
+"rank": "12"
+},
+{
+"symbol": "3711.TW",
+"name": "日月光投控",
+"volume": 31290000,
+"price": "526",
+"chg_pct": "-1.5%",
+"rank": "13"
+},
+{
+"symbol": "6285.TW",
+"name": "啟碁",
+"volume": 62106000,
+"price": "252.0",
+"chg_pct": "-1.37%",
+"rank": "14"
+},
+{
+"symbol": "00631L.TW",
+"name": "元大台灣50正2",
+"volume": 626829000,
+"price": "23.79",
+"chg_pct": "+0.21%",
+"rank": "15"
+},
+{
+"symbol": "2308.TW",
+"name": "台達電",
+"volume": 14029000,
+"price": "1050",
+"chg_pct": "+1.45%",
+"rank": "16"
+},
+{
+"symbol": "1802.TW",
+"name": "台玻",
+"volume": 242252000,
+"price": "54.1",
+"chg_pct": "-7.68%",
+"rank": "17"
+},
+{
+"symbol": "2327.TW",
+"name": "國巨*",
+"volume": 38474000,
+"price": "346.5",
+"chg_pct": "-1.28%",
+"rank": "18"
+},
+{
+"symbol": "0050.TW",
+"name": "元大台灣50",
+"volume": 148653000,
+"price": "90.00",
+"chg_pct": "+0.06%",
+"rank": "19"
+},
+{
+"symbol": "2313.TW",
+"name": "華通",
+"volume": 72035000,
+"price": "187.0",
+"chg_pct": "+0.54%",
+"rank": "20"
+},
+{
+"symbol": "2368.TW",
+"name": "金像電",
+"volume": 18720000,
+"price": "680",
+"chg_pct": "-5.29%",
+"rank": "21"
+},
+{
+"symbol": "2345.TW",
+"name": "智邦",
+"volume": 6997000,
+"price": "1840",
+"chg_pct": "+0.55%",
+"rank": "22"
+},
+{
+"symbol": "2344.TW",
+"name": "華邦電",
+"volume": 117678000,
+"price": "101.5",
+"chg_pct": "-9.78%",
+"rank": "23"
+},
+{
+"symbol": "2382.TW",
+"name": "廣達",
+"volume": 43026000,
+"price": "281.0",
+"chg_pct": "+3.88%",
+"rank": "24"
+},
+{
+"symbol": "2449.TW",
+"name": "京元電子",
+"volume": 68414000,
+"price": "171.0",
+"chg_pct": "-0.58%",
+"rank": "25"
+},
+{
+"symbol": "2317.TW",
+"name": "鴻海",
+"volume": 52153000,
+"price": "222.5",
+"chg_pct": "+3.01%",
+"rank": "26"
+},
+{
+"symbol": "3653.TW",
+"name": "健策",
+"volume": 2104000,
+"price": "5425",
+"chg_pct": "-1.45%",
+"rank": "27"
+},
+{
+"symbol": "2303.TW",
+"name": "聯電",
+"volume": 127775000,
+"price": "86.0",
+"chg_pct": "-0.12%",
+"rank": "28"
+},
+{
+"symbol": "3017.TW",
+"name": "奇鋐",
+"volume": 3999000,
+"price": "2505",
+"chg_pct": "-2.91%",
+"rank": "29"
+},
+{
+"symbol": "4958.TW",
+"name": "臻鼎-KY",
+"volume": 31109000,
+"price": "294.0",
+"chg_pct": "-4.85%",
+"rank": "30"
+},
+{
+"symbol": "1301.TW",
+"name": "台塑",
+"volume": 156383000,
+"price": "57.7",
+"chg_pct": "+0.17%",
+"rank": "31"
+},
+{
+"symbol": "3231.TW",
+"name": "緯創",
+"volume": 59442000,
+"price": "148.5",
+"chg_pct": "+3.12%",
+"rank": "32"
+},
+{
+"symbol": "2464.TW",
+"name": "盟立",
+"volume": 42662000,
+"price": "198.5",
+"chg_pct": "+9.97%",
+"rank": "33"
+},
+{
+"symbol": "3008.TW",
+"name": "大立光",
+"volume": 1935000,
+"price": "4030",
+"chg_pct": "-5.84%",
+"rank": "34"
+},
+{
+"symbol": "8996.TW",
+"name": "高力",
+"volume": 5863000,
+"price": "1360",
+"chg_pct": "+9.24%",
+"rank": "35"
+},
+{
+"symbol": "2395.TW",
+"name": "研華",
+"volume": 9968000,
+"price": "776",
+"chg_pct": "+9.92%",
+"rank": "36"
+},
+{
+"symbol": "7765.TW",
+"name": "中華資安",
+"volume": 14096000,
+"price": "516",
+"chg_pct": "+1.78%",
+"rank": "37"
+},
+{
+"symbol": "2049.TW",
+"name": "上銀",
+"volume": 20970000,
+"price": "348.0",
+"chg_pct": "+8.58%",
+"rank": "38"
+},
+{
+"symbol": "3036.TW",
+"name": "文曄",
+"volume": 34222000,
+"price": "194.0",
+"chg_pct": "+4.3%",
+"rank": "39"
+},
+{
+"symbol": "2880.TW",
+"name": "華南金",
+"volume": 174061000,
+"price": "37.00",
+"chg_pct": "-3.39%",
+"rank": "40"
+},
+{
+"symbol": "2492.TW",
+"name": "華新科",
+"volume": 27348000,
+"price": "225.5",
+"chg_pct": "-6.24%",
+"rank": "41"
+},
+{
+"symbol": "2886.TW",
+"name": "兆豐金",
+"volume": 137008000,
+"price": "44.75",
+"chg_pct": "-3.14%",
+"rank": "42"
+},
+{
+"symbol": "7750.TW",
+"name": "新代",
+"volume": 3878000,
+"price": "1630",
+"chg_pct": "+7.59%",
+"rank": "43"
+},
+{
+"symbol": "2379.TW",
+"name": "瑞昱",
+"volume": 8504000,
+"price": "703",
+"chg_pct": "+3.38%",
+"rank": "44"
+},
+{
+"symbol": "00406A.TW",
+"name": "主動中信台灣收益",
+"volume": 933295000,
+"price": "6.34",
+"chg_pct": "-2.01%",
+"rank": "45"
+},
+{
+"symbol": "00981A.TW",
+"name": "主動統一台股增長",
+"volume": 279585000,
+"price": "20.75",
+"chg_pct": "-2.67%",
+"rank": "46"
+},
+{
+"symbol": "2360.TW",
+"name": "致茂",
+"volume": 5422000,
+"price": "987",
+"chg_pct": "-3.24%",
+"rank": "47"
+},
+{
+"symbol": "3026.TW",
+"name": "禾伸堂",
+"volume": 14381000,
+"price": "349.0",
+"chg_pct": "-5.29%",
+"rank": "48"
+},
+{
+"symbol": "2376.TW",
+"name": "技嘉",
+"volume": 20893000,
+"price": "238.0",
+"chg_pct": "-0.42%",
+"rank": "49"
+},
+{
+"symbol": "00685L.TW",
+"name": "群益臺灣加權正2",
+"volume": 629690000,
+"price": "7.66",
+"chg_pct": "-0.26%",
+"rank": "50"
+},
+{
+"symbol": "2881.TW",
+"name": "富邦金",
+"volume": 37434000,
+"price": "128.5",
+"chg_pct": "-1.53%",
+"rank": "51"
+},
+{
+"symbol": "4916.TW",
+"name": "事欣科",
+"volume": 41339000,
+"price": "115.5",
+"chg_pct": "+3.12%",
+"rank": "52"
+},
+{
+"symbol": "3715.TW",
+"name": "定穎投控",
+"volume": 28604000,
+"price": "160.5",
+"chg_pct": "-5.59%",
+"rank": "53"
+},
+{
+"symbol": "2301.TW",
+"name": "光寶科",
+"volume": 21275000,
+"price": "211.0",
+"chg_pct": "-1.17%",
+"rank": "54"
+},
+{
+"symbol": "3665.TW",
+"name": "貿聯-KY",
+"volume": 3307000,
+"price": "1335",
+"chg_pct": "+0.38%",
+"rank": "55"
+},
+{
+"symbol": "2357.TW",
+"name": "華碩",
+"volume": 5667000,
+"price": "768",
+"chg_pct": "+1.19%",
+"rank": "56"
+},
+{
+"symbol": "2059.TW",
+"name": "川湖",
+"volume": 728000,
+"price": "5860",
+"chg_pct": "-2.17%",
+"rank": "57"
+},
+{
+"symbol": "2882.TW",
+"name": "國泰金",
+"volume": 41963000,
+"price": "94.2",
+"chg_pct": "-0.32%",
+"rank": "58"
+},
+{
+"symbol": "3167.TW",
+"name": "大量",
+"volume": 7057000,
+"price": "537",
+"chg_pct": "-6.28%",
+"rank": "59"
+},
+{
+"symbol": "00632R.TW",
+"name": "元大台灣50反1",
+"volume": 344210000,
+"price": "11.37",
+"chg_pct": "+0.18%",
+"rank": "60"
+},
+{
+"symbol": "1519.TW",
+"name": "華城",
+"volume": 5845000,
+"price": "617",
+"chg_pct": "+5.65%",
+"rank": "61"
+},
+{
+"symbol": "2355.TW",
+"name": "敬鵬",
+"volume": 57615000,
+"price": "60.4",
+"chg_pct": "-4.73%",
+"rank": "62"
+},
+{
+"symbol": "6614.TW",
+"name": "資拓宏宇",
+"volume": 41717000,
+"price": "78.1",
+"chg_pct": "-4.29%",
+"rank": "63"
+},
+{
+"symbol": "6442.TW",
+"name": "光聖",
+"volume": 3569000,
+"price": "942",
+"chg_pct": "-1.26%",
+"rank": "64"
+},
+{
+"symbol": "3702.TW",
+"name": "大聯大",
+"volume": 39819000,
+"price": "85.2",
+"chg_pct": "+0.59%",
+"rank": "65"
+},
+{
+"symbol": "6770.TW",
+"name": "力積電",
+"volume": 70993000,
+"price": "47.40",
+"chg_pct": "-3.27%",
+"rank": "66"
+},
+{
+"symbol": "3406.TW",
+"name": "玉晶光",
+"volume": 4882000,
+"price": "676",
+"chg_pct": "-1.46%",
+"rank": "67"
+},
+{
+"symbol": "6672.TW",
+"name": "騰輝電子-KY",
+"volume": 8755000,
+"price": "359.0",
+"chg_pct": "-4.77%",
+"rank": "68"
+},
+{
+"symbol": "7769.TW",
+"name": "鴻勁",
+"volume": 1162000,
+"price": "2750",
+"chg_pct": "-3.17%",
+"rank": "69"
+},
+{
+"symbol": "2887.TW",
+"name": "台新新光金",
+"volume": 106808000,
+"price": "30.55",
+"chg_pct": "+2.17%",
+"rank": "70"
+},
+{
+"symbol": "3533.TW",
+"name": "嘉澤",
+"volume": 1808000,
+"price": "1770",
+"chg_pct": "+2.61%",
+"rank": "71"
+},
+{
+"symbol": "3481.TW",
+"name": "群創",
+"volume": 98872000,
+"price": "31.15",
+"chg_pct": "-2.81%",
+"rank": "72"
+},
+{
+"symbol": "3029.TW",
+"name": "零壹",
+"volume": 18995000,
+"price": "161.5",
+"chg_pct": "+1.25%",
+"rank": "73"
+},
+{
+"symbol": "2468.TW",
+"name": "華經",
+"volume": 41935000,
+"price": "71.1",
+"chg_pct": "-4.31%",
+"rank": "74"
+},
+{
+"symbol": "6505.TW",
+"name": "台塑化",
+"volume": 41841000,
+"price": "72.3",
+"chg_pct": "-2.69%",
+"rank": "75"
+},
+{
+"symbol": "2451.TW",
+"name": "創見",
+"volume": 10966000,
+"price": "260.5",
+"chg_pct": "-1.51%",
+"rank": "76"
+},
+{
+"symbol": "2603.TW",
+"name": "長榮",
+"volume": 11526000,
+"price": "251.5",
+"chg_pct": "-0.2%",
+"rank": "77"
+},
+{
+"symbol": "2409.TW",
+"name": "友達",
+"volume": 125476000,
+"price": "22.20",
+"chg_pct": "-3.27%",
+"rank": "78"
+},
+{
+"symbol": "2615.TW",
+"name": "萬海",
+"volume": 28799000,
+"price": "98.5",
+"chg_pct": "-0.91%",
+"rank": "79"
+},
+{
+"symbol": "3035.TW",
+"name": "智原",
+"volume": 13901000,
+"price": "193.0",
+"chg_pct": "+0.26%",
+"rank": "80"
+},
+{
+"symbol": "6805.TW",
+"name": "富世達",
+"volume": 1923000,
+"price": "1380",
+"chg_pct": "0%",
+"rank": "81"
+},
+{
+"symbol": "2471.TW",
+"name": "資通",
+"volume": 26966000,
+"price": "95.2",
+"chg_pct": "-4.03%",
+"rank": "82"
+},
+{
+"symbol": "2890.TW",
+"name": "永豐金",
+"volume": 75678000,
+"price": "34.50",
+"chg_pct": "-3.63%",
+"rank": "83"
+},
+{
+"symbol": "2374.TW",
+"name": "佳能",
+"volume": 43109000,
+"price": "58.4",
+"chg_pct": "-0.34%",
+"rank": "84"
+},
+{
+"symbol": "2884.TW",
+"name": "玉山金",
+"volume": 66756000,
+"price": "38.00",
+"chg_pct": "+0.13%",
+"rank": "85"
+},
+{
+"symbol": "2337.TW",
+"name": "旺宏",
+"volume": 40276000,
+"price": "62.4",
+"chg_pct": "-1.73%",
+"rank": "86"
+},
+{
+"symbol": "2412.TW",
+"name": "中華電",
+"volume": 14542000,
+"price": "172.5",
+"chg_pct": "+0.88%",
+"rank": "87"
+},
+{
+"symbol": "2618.TW",
+"name": "長榮航",
+"volume": 55229000,
+"price": "45.05",
+"chg_pct": "-1.21%",
+"rank": "88"
+},
+{
+"symbol": "3045.TW",
+"name": "台灣大",
+"volume": 18798000,
+"price": "128.5",
+"chg_pct": "+1.18%",
+"rank": "89"
+},
+{
+"symbol": "6515.TW",
+"name": "穎崴",
+"volume": 690000,
+"price": "3105",
+"chg_pct": "-7.04%",
+"rank": "90"
+},
+{
+"symbol": "2455.TW",
+"name": "全新",
+"volume": 7548000,
+"price": "288.5",
+"chg_pct": "-7.23%",
+"rank": "91"
+},
+{
+"symbol": "3044.TW",
+"name": "健鼎",
+"volume": 4241000,
+"price": "524",
+"chg_pct": "-1.87%",
+"rank": "92"
+},
+{
+"symbol": "009816.TW",
+"name": "凱基台灣TOP50",
+"volume": 159222000,
+"price": "13.20",
+"chg_pct": "-0.15%",
+"rank": "93"
+},
+{
+"symbol": "2883.TW",
+"name": "凱基金",
+"volume": 74273000,
+"price": "28.05",
+"chg_pct": "+2.94%",
+"rank": "94"
+},
+{
+"symbol": "2885.TW",
+"name": "元大金",
+"volume": 35329000,
+"price": "58.4",
+"chg_pct": "+1.92%",
+"rank": "95"
+},
+{
+"symbol": "6416.TW",
+"name": "瑞祺電通",
+"volume": 12851000,
+"price": "159.5",
+"chg_pct": "+2.57%",
+"rank": "96"
+},
+{
+"symbol": "4576.TW",
+"name": "大銀微系統",
+"volume": 6862000,
+"price": "288.0",
+"chg_pct": "+9.92%",
+"rank": "97"
+},
+{
+"symbol": "5269.TW",
+"name": "祥碩",
+"volume": 1574000,
+"price": "1210",
+"chg_pct": "+2.54%",
+"rank": "98"
+},
+{
+"symbol": "00919.TW",
+"name": "群益台灣精選高息",
+"volume": 74559000,
+"price": "25.64",
+"chg_pct": "+0.27%",
+"rank": "99"
+},
+{
+"symbol": "6446.TW",
+"name": "藥華藥",
+"volume": 1498000,
+"price": "1225",
+"chg_pct": "-2.78%",
+"rank": "100"
+}
+],
+"turnover_TWO": [
+{
+"symbol": "3105.TWO",
+"name": "穩懋",
+"volume": 63628000,
+"price": "586",
+"chg_pct": "+0.17%",
+"rank": "1"
+},
+{
+"symbol": "3081.TWO",
+"name": "聯亞",
+"volume": 6672000,
+"price": "1495",
+"chg_pct": "-4.17%",
+"rank": "2"
+},
+{
+"symbol": "5274.TWO",
+"name": "信驊",
+"volume": 637000,
+"price": "12440",
+"chg_pct": "-3%",
+"rank": "3"
+},
+{
+"symbol": "1815.TWO",
+"name": "富喬",
+"volume": 68464000,
+"price": "100.0",
+"chg_pct": "-6.1%",
+"rank": "4"
+},
+{
+"symbol": "8299.TWO",
+"name": "群聯",
+"volume": 3938000,
+"price": "1505",
+"chg_pct": "-3.53%",
+"rank": "5"
+},
+{
+"symbol": "3260.TWO",
+"name": "威剛",
+"volume": 17902000,
+"price": "318.0",
+"chg_pct": "+1.6%",
+"rank": "6"
+},
+{
+"symbol": "6488.TWO",
+"name": "環球晶",
+"volume": 10326000,
+"price": "529",
+"chg_pct": "-0.75%",
+"rank": "7"
+},
+{
+"symbol": "6223.TWO",
+"name": "旺矽",
+"volume": 1372000,
+"price": "3745",
+"chg_pct": "-9.98%",
+"rank": "8"
+},
+{
+"symbol": "3491.TWO",
+"name": "昇達科",
+"volume": 3331000,
+"price": "1640",
+"chg_pct": "+5.47%",
+"rank": "9"
+},
+{
+"symbol": "3324.TWO",
+"name": "雙鴻",
+"volume": 5760000,
+"price": "886",
+"chg_pct": "+2.67%",
+"rank": "10"
+},
+{
+"symbol": "4979.TWO",
+"name": "華星光",
+"volume": 15744000,
+"price": "270.0",
+"chg_pct": "+2.08%",
+"rank": "11"
+},
+{
+"symbol": "8358.TWO",
+"name": "金居",
+"volume": 12615000,
+"price": "260.5",
+"chg_pct": "-5.27%",
+"rank": "12"
+},
+{
+"symbol": "3374.TWO",
+"name": "精材",
+"volume": 11320000,
+"price": "272.5",
+"chg_pct": "-2.33%",
+"rank": "13"
+},
+{
+"symbol": "6690.TWO",
+"name": "安碁資訊",
+"volume": 8342000,
+"price": "333.0",
+"chg_pct": "-4.03%",
+"rank": "14"
+},
+{
+"symbol": "3529.TWO",
+"name": "力旺",
+"volume": 827000,
+"price": "3470",
+"chg_pct": "+8.1%",
+"rank": "15"
+},
+{
+"symbol": "3293.TWO",
+"name": "鈊象",
+"volume": 3254000,
+"price": "817",
+"chg_pct": "-0.24%",
+"rank": "16"
+},
+{
+"symbol": "6274.TWO",
+"name": "台燿",
+"volume": 3880000,
+"price": "576",
+"chg_pct": "-8.13%",
+"rank": "17"
+},
+{
+"symbol": "5475.TWO",
+"name": "德宏",
+"volume": 13688000,
+"price": "152.5",
+"chg_pct": "-9.76%",
+"rank": "18"
+},
+{
+"symbol": "6147.TWO",
+"name": "頎邦",
+"volume": 16145000,
+"price": "134.0",
+"chg_pct": "-1.47%",
+"rank": "19"
+},
+{
+"symbol": "3264.TWO",
+"name": "欣銓",
+"volume": 13097000,
+"price": "147.5",
+"chg_pct": "-3.91%",
+"rank": "20"
+},
+{
+"symbol": "3147.TWO",
+"name": "大綜",
+"volume": 5042000,
+"price": "396.5",
+"chg_pct": "+9.99%",
+"rank": "21"
+},
+{
+"symbol": "6187.TWO",
+"name": "萬潤",
+"volume": 2537000,
+"price": "708",
+"chg_pct": "-3.15%",
+"rank": "22"
+},
+{
+"symbol": "6510.TWO",
+"name": "精測",
+"volume": 882000,
+"price": "2015",
+"chg_pct": "-7.57%",
+"rank": "23"
+},
+{
+"symbol": "6199.TWO",
+"name": "天品",
+"volume": 9807000,
+"price": "183.5",
+"chg_pct": "-0.27%",
+"rank": "24"
+},
+{
+"symbol": "3163.TWO",
+"name": "波若威",
+"volume": 4488000,
+"price": "345.0",
+"chg_pct": "-2.27%",
+"rank": "25"
+},
+{
+"symbol": "6173.TWO",
+"name": "信昌電",
+"volume": 8695000,
+"price": "151.5",
+"chg_pct": "-3.5%",
+"rank": "26"
+},
+{
+"symbol": "7767.TWO",
+"name": "仁大資訊",
+"volume": 13299000,
+"price": "92.9",
+"chg_pct": "-7.1%",
+"rank": "27"
+},
+{
+"symbol": "5289.TWO",
+"name": "宜鼎",
+"volume": 1600000,
+"price": "753",
+"chg_pct": "-2.21%",
+"rank": "28"
+},
+{
+"symbol": "8069.TWO",
+"name": "元太",
+"volume": 8746000,
+"price": "137.5",
+"chg_pct": "+2.23%",
+"rank": "29"
+},
+{
+"symbol": "3131.TWO",
+"name": "弘塑",
+"volume": 964000,
+"price": "1155",
+"chg_pct": "-5.33%",
+"rank": "30"
+},
+{
+"symbol": "6182.TWO",
+"name": "合晶",
+"volume": 18024000,
+"price": "60.4",
+"chg_pct": "-0.66%",
+"rank": "31"
+},
+{
+"symbol": "3441.TWO",
+"name": "聯一光",
+"volume": 7023000,
+"price": "144.0",
+"chg_pct": "-9.72%",
+"rank": "32"
+},
+{
+"symbol": "8050.TWO",
+"name": "廣積",
+"volume": 14921000,
+"price": "64.9",
+"chg_pct": "+9.81%",
+"rank": "33"
+},
+{
+"symbol": "5483.TWO",
+"name": "中美晶",
+"volume": 6442000,
+"price": "144.5",
+"chg_pct": "+1.76%",
+"rank": "34"
+},
+{
+"symbol": "7714.TWO",
+"name": "創泓科技",
+"volume": 4018000,
+"price": "214.0",
+"chg_pct": "+2.64%",
+"rank": "35"
+},
+{
+"symbol": "6231.TWO",
+"name": "系微",
+"volume": 3401000,
+"price": "250.0",
+"chg_pct": "+4.6%",
+"rank": "36"
+},
+{
+"symbol": "6245.TWO",
+"name": "立端",
+"volume": 5854000,
+"price": "140.0",
+"chg_pct": "+9.38%",
+"rank": "37"
+},
+{
+"symbol": "4991.TWO",
+"name": "環宇-KY",
+"volume": 3362000,
+"price": "229.0",
+"chg_pct": "-5.37%",
+"rank": "38"
+},
+{
+"symbol": "6697.TWO",
+"name": "東捷資訊",
+"volume": 10617000,
+"price": "67.6",
+"chg_pct": "-3.57%",
+"rank": "39"
+},
+{
+"symbol": "5351.TWO",
+"name": "鈺創",
+"volume": 8561000,
+"price": "85.0",
+"chg_pct": "-5.13%",
+"rank": "40"
+},
+{
+"symbol": "00764B.TWO",
+"name": "群益25年美債",
+"volume": 26247000,
+"price": "27.46",
+"chg_pct": "-0.18%",
+"rank": "41"
+},
+{
+"symbol": "5347.TWO",
+"name": "世界",
+"volume": 6125000,
+"price": "116.0",
+"chg_pct": "-0.43%",
+"rank": "42"
+},
+{
+"symbol": "2221.TWO",
+"name": "大甲",
+"volume": 5011000,
+"price": "127.0",
+"chg_pct": "-7.3%",
+"rank": "43"
+},
+{
+"symbol": "8234.TWO",
+"name": "新漢",
+"volume": 8481000,
+"price": "78.4",
+"chg_pct": "+9.96%",
+"rank": "44"
+},
+{
+"symbol": "7734.TWO",
+"name": "印能科技",
+"volume": 395000,
+"price": "1650",
+"chg_pct": "-5.17%",
+"rank": "45"
+},
+{
+"symbol": "6221.TWO",
+"name": "晉泰",
+"volume": 13080000,
+"price": "46.50",
+"chg_pct": "-8.28%",
+"rank": "46"
+},
+{
+"symbol": "5314.TWO",
+"name": "世紀*",
+"volume": 30297000,
+"price": "20.40",
+"chg_pct": "-2.86%",
+"rank": "47"
+},
+{
+"symbol": "7856.TWO",
+"name": "漢測",
+"volume": 410000,
+"price": "1410",
+"chg_pct": "-5.37%",
+"rank": "48"
+},
+{
+"symbol": "3363.TWO",
+"name": "上詮",
+"volume": 2449000,
+"price": "236.0",
+"chg_pct": "-1.26%",
+"rank": "49"
+},
+{
+"symbol": "6148.TWO",
+"name": "驊宏資",
+"volume": 12418000,
+"price": "43.75",
+"chg_pct": "-8.57%",
+"rank": "50"
+},
+{
+"symbol": "3234.TWO",
+"name": "光環",
+"volume": 4428000,
+"price": "125.0",
+"chg_pct": "-0.4%",
+"rank": "51"
+},
+{
+"symbol": "8932.TWO",
+"name": "智通*",
+"volume": 17969000,
+"price": "30.75",
+"chg_pct": "-5.96%",
+"rank": "52"
+},
+{
+"symbol": "6263.TWO",
+"name": "普萊德",
+"volume": 3042000,
+"price": "180.5",
+"chg_pct": "+2.56%",
+"rank": "53"
+},
+{
+"symbol": "6538.TWO",
+"name": "倉和",
+"volume": 2794000,
+"price": "186.0",
+"chg_pct": "-5.82%",
+"rank": "54"
+},
+{
+"symbol": "3211.TWO",
+"name": "順達",
+"volume": 3252000,
+"price": "163.0",
+"chg_pct": "-3.26%",
+"rank": "55"
+},
+{
+"symbol": "8099.TWO",
+"name": "大世科",
+"volume": 2955000,
+"price": "178.5",
+"chg_pct": "-1.38%",
+"rank": "56"
+},
+{
+"symbol": "6150.TWO",
+"name": "撼訊",
+"volume": 6056000,
+"price": "85.0",
+"chg_pct": "-6.59%",
+"rank": "57"
+},
+{
+"symbol": "6925.TWO",
+"name": "意藍",
+"volume": 4159000,
+"price": "114.5",
+"chg_pct": "-7.66%",
+"rank": "58"
+},
+{
+"symbol": "4533.TWO",
+"name": "協易機",
+"volume": 14579000,
+"price": "34.00",
+"chg_pct": "+6.42%",
+"rank": "59"
+},
+{
+"symbol": "6811.TWO",
+"name": "宏碁資訊",
+"volume": 1709000,
+"price": "272.0",
+"chg_pct": "-0.18%",
+"rank": "60"
+},
+{
+"symbol": "6121.TWO",
+"name": "新普",
+"volume": 1562000,
+"price": "304.0",
+"chg_pct": "0%",
+"rank": "61"
+},
+{
+"symbol": "3693.TWO",
+"name": "營邦",
+"volume": 911000,
+"price": "459.0",
+"chg_pct": "+0.11%",
+"rank": "62"
+},
+{
+"symbol": "6683.TWO",
+"name": "雍智科技",
+"volume": 561000,
+"price": "720",
+"chg_pct": "-5.64%",
+"rank": "63"
+},
+{
+"symbol": "5536.TWO",
+"name": "聖暉*",
+"volume": 595000,
+"price": "683",
+"chg_pct": "-0.29%",
+"rank": "64"
+},
+{
+"symbol": "6163.TWO",
+"name": "華電網",
+"volume": 9366000,
+"price": "40.70",
+"chg_pct": "-3.78%",
+"rank": "65"
+},
+{
+"symbol": "6620.TWO",
+"name": "漢達",
+"volume": 4279000,
+"price": "89.9",
+"chg_pct": "-9.92%",
+"rank": "66"
+},
+{
+"symbol": "3624.TWO",
+"name": "光頡",
+"volume": 4019000,
+"price": "91.5",
+"chg_pct": "-3.79%",
+"rank": "67"
+},
+{
+"symbol": "6290.TWO",
+"name": "良維",
+"volume": 2153000,
+"price": "171.5",
+"chg_pct": "-3.11%",
+"rank": "68"
+},
+{
+"symbol": "3594.TWO",
+"name": "磐儀",
+"volume": 7273000,
+"price": "50.8",
+"chg_pct": "+3.04%",
+"rank": "69"
+},
+{
+"symbol": "5392.TWO",
+"name": "能率",
+"volume": 10283000,
+"price": "36.75",
+"chg_pct": "+9.7%",
+"rank": "70"
+},
+{
+"symbol": "3498.TWO",
+"name": "陽程",
+"volume": 2264000,
+"price": "158.5",
+"chg_pct": "+0.63%",
+"rank": "71"
+},
+{
+"symbol": "8227.TWO",
+"name": "巨有科技",
+"volume": 1921000,
+"price": "180.0",
+"chg_pct": "-3.74%",
+"rank": "72"
+},
+{
+"symbol": "6190.TWO",
+"name": "萬泰科",
+"volume": 5952000,
+"price": "58.7",
+"chg_pct": "-2.33%",
+"rank": "73"
+},
+{
+"symbol": "3680.TWO",
+"name": "家登",
+"volume": 904000,
+"price": "377.0",
+"chg_pct": "0%",
+"rank": "74"
+},
+{
+"symbol": "00937B.TWO",
+"name": "群益ESG投等債20+",
+"volume": 23534000,
+"price": "14.28",
+"chg_pct": "+0.42%",
+"rank": "75"
+},
+{
+"symbol": "6907.TWO",
+"name": "雅特力-KY",
+"volume": 2814000,
+"price": "117.0",
+"chg_pct": "+9.86%",
+"rank": "76"
+},
+{
+"symbol": "4510.TWO",
+"name": "高鋒",
+"volume": 7882000,
+"price": "42.35",
+"chg_pct": "+9.43%",
+"rank": "77"
+},
+{
+"symbol": "5340.TWO",
+"name": "建榮",
+"volume": 4487000,
+"price": "71.0",
+"chg_pct": "+0.57%",
+"rank": "78"
+},
+{
+"symbol": "1785.TWO",
+"name": "光洋科",
+"volume": 3861000,
+"price": "80.7",
+"chg_pct": "-0.37%",
+"rank": "79"
+},
+{
+"symbol": "00679B.TWO",
+"name": "元大美債20年",
+"volume": 11077000,
+"price": "26.50",
+"chg_pct": "-0.23%",
+"rank": "80"
+},
+{
+"symbol": "7717.TWO",
+"name": "萊德光電-KY",
+"volume": 383000,
+"price": "765",
+"chg_pct": "-1.92%",
+"rank": "81"
+},
+{
+"symbol": "6727.TWO",
+"name": "亞泰金屬",
+"volume": 1037000,
+"price": "268.5",
+"chg_pct": "-2.89%",
+"rank": "82"
+},
+{
+"symbol": "8088.TWO",
+"name": "品安",
+"volume": 7006000,
+"price": "38.60",
+"chg_pct": "0%",
+"rank": "83"
+},
+{
+"symbol": "6140.TWO",
+"name": "訊達",
+"volume": 7501000,
+"price": "34.85",
+"chg_pct": "-7.19%",
+"rank": "84"
+},
+{
+"symbol": "4931.TWO",
+"name": "新盛力",
+"volume": 1920000,
+"price": "135.5",
+"chg_pct": "-2.87%",
+"rank": "85"
+},
+{
+"symbol": "4966.TWO",
+"name": "譜瑞-KY",
+"volume": 705000,
+"price": "365.5",
+"chg_pct": "-1.35%",
+"rank": "86"
+},
+{
+"symbol": "00687B.TWO",
+"name": "國泰20年美債",
+"volume": 9154000,
+"price": "27.50",
+"chg_pct": "-0.33%",
+"rank": "87"
+},
+{
+"symbol": "4749.TWO",
+"name": "新應材",
+"volume": 411000,
+"price": "596",
+"chg_pct": "-1.65%",
+"rank": "88"
+},
+{
+"symbol": "3691.TWO",
+"name": "碩禾",
+"volume": 2031000,
+"price": "120.0",
+"chg_pct": "+2.13%",
+"rank": "89"
+},
+{
+"symbol": "6217.TWO",
+"name": "中探針",
+"volume": 2666000,
+"price": "87.3",
+"chg_pct": "-3.75%",
+"rank": "90"
+},
+{
+"symbol": "7777.TWO",
+"name": "能率亞洲",
+"volume": 7620000,
+"price": "30.75",
+"chg_pct": "+8.27%",
+"rank": "91"
+},
+{
+"symbol": "6752.TWO",
+"name": "叡揚",
+"volume": 1826000,
+"price": "122.0",
+"chg_pct": "-5.79%",
+"rank": "92"
+},
+{
+"symbol": "5490.TWO",
+"name": "同亨",
+"volume": 4487000,
+"price": "50.5",
+"chg_pct": "+4.34%",
+"rank": "93"
+},
+{
+"symbol": "4971.TWO",
+"name": "IET-KY",
+"volume": 810000,
+"price": "271.0",
+"chg_pct": "-3.73%",
+"rank": "94"
+},
+{
+"symbol": "6188.TWO",
+"name": "廣明",
+"volume": 4253000,
+"price": "51.9",
+"chg_pct": "+1.96%",
+"rank": "95"
+},
+{
+"symbol": "3088.TWO",
+"name": "艾訊",
+"volume": 1899000,
+"price": "117.5",
+"chg_pct": "+8.29%",
+"rank": "96"
+},
+{
+"symbol": "1569.TWO",
+"name": "濱川",
+"volume": 3262000,
+"price": "66.6",
+"chg_pct": "+2.46%",
+"rank": "97"
+},
+{
+"symbol": "8042.TWO",
+"name": "金山電",
+"volume": 2772000,
+"price": "77.4",
+"chg_pct": "-1.28%",
+"rank": "98"
+},
+{
+"symbol": "8155.TWO",
+"name": "博智",
+"volume": 1233000,
+"price": "167.5",
+"chg_pct": "-4.29%",
+"rank": "99"
+},
+{
+"symbol": "4577.TWO",
+"name": "達航科技",
+"volume": 2011000,
+"price": "106.0",
+"chg_pct": "+9.5%",
+"rank": "100"
+},
+{
+"symbol": "3105.TWO",
+"name": "穩懋",
+"volume": 63628000,
+"price": "586",
+"chg_pct": "+0.17%",
+"rank": "1"
+},
+{
+"symbol": "3081.TWO",
+"name": "聯亞",
+"volume": 6672000,
+"price": "1495",
+"chg_pct": "-4.17%",
+"rank": "2"
+},
+{
+"symbol": "5274.TWO",
+"name": "信驊",
+"volume": 637000,
+"price": "12440",
+"chg_pct": "-3%",
+"rank": "3"
+},
+{
+"symbol": "1815.TWO",
+"name": "富喬",
+"volume": 68464000,
+"price": "100.0",
+"chg_pct": "-6.1%",
+"rank": "4"
+},
+{
+"symbol": "8299.TWO",
+"name": "群聯",
+"volume": 3938000,
+"price": "1505",
+"chg_pct": "-3.53%",
+"rank": "5"
+},
+{
+"symbol": "3260.TWO",
+"name": "威剛",
+"volume": 17902000,
+"price": "318.0",
+"chg_pct": "+1.6%",
+"rank": "6"
+},
+{
+"symbol": "6488.TWO",
+"name": "環球晶",
+"volume": 10326000,
+"price": "529",
+"chg_pct": "-0.75%",
+"rank": "7"
+},
+{
+"symbol": "6223.TWO",
+"name": "旺矽",
+"volume": 1372000,
+"price": "3745",
+"chg_pct": "-9.98%",
+"rank": "8"
+},
+{
+"symbol": "3491.TWO",
+"name": "昇達科",
+"volume": 3331000,
+"price": "1640",
+"chg_pct": "+5.47%",
+"rank": "9"
+},
+{
+"symbol": "3324.TWO",
+"name": "雙鴻",
+"volume": 5760000,
+"price": "886",
+"chg_pct": "+2.67%",
+"rank": "10"
+},
+{
+"symbol": "4979.TWO",
+"name": "華星光",
+"volume": 15744000,
+"price": "270.0",
+"chg_pct": "+2.08%",
+"rank": "11"
+},
+{
+"symbol": "8358.TWO",
+"name": "金居",
+"volume": 12615000,
+"price": "260.5",
+"chg_pct": "-5.27%",
+"rank": "12"
+},
+{
+"symbol": "3374.TWO",
+"name": "精材",
+"volume": 11320000,
+"price": "272.5",
+"chg_pct": "-2.33%",
+"rank": "13"
+},
+{
+"symbol": "6690.TWO",
+"name": "安碁資訊",
+"volume": 8342000,
+"price": "333.0",
+"chg_pct": "-4.03%",
+"rank": "14"
+},
+{
+"symbol": "3529.TWO",
+"name": "力旺",
+"volume": 827000,
+"price": "3470",
+"chg_pct": "+8.1%",
+"rank": "15"
+},
+{
+"symbol": "3293.TWO",
+"name": "鈊象",
+"volume": 3254000,
+"price": "817",
+"chg_pct": "-0.24%",
+"rank": "16"
+},
+{
+"symbol": "6274.TWO",
+"name": "台燿",
+"volume": 3880000,
+"price": "576",
+"chg_pct": "-8.13%",
+"rank": "17"
+},
+{
+"symbol": "5475.TWO",
+"name": "德宏",
+"volume": 13688000,
+"price": "152.5",
+"chg_pct": "-9.76%",
+"rank": "18"
+},
+{
+"symbol": "6147.TWO",
+"name": "頎邦",
+"volume": 16145000,
+"price": "134.0",
+"chg_pct": "-1.47%",
+"rank": "19"
+},
+{
+"symbol": "3264.TWO",
+"name": "欣銓",
+"volume": 13097000,
+"price": "147.5",
+"chg_pct": "-3.91%",
+"rank": "20"
+},
+{
+"symbol": "3147.TWO",
+"name": "大綜",
+"volume": 5042000,
+"price": "396.5",
+"chg_pct": "+9.99%",
+"rank": "21"
+},
+{
+"symbol": "6187.TWO",
+"name": "萬潤",
+"volume": 2537000,
+"price": "708",
+"chg_pct": "-3.15%",
+"rank": "22"
+},
+{
+"symbol": "6510.TWO",
+"name": "精測",
+"volume": 882000,
+"price": "2015",
+"chg_pct": "-7.57%",
+"rank": "23"
+},
+{
+"symbol": "6199.TWO",
+"name": "天品",
+"volume": 9807000,
+"price": "183.5",
+"chg_pct": "-0.27%",
+"rank": "24"
+},
+{
+"symbol": "3163.TWO",
+"name": "波若威",
+"volume": 4488000,
+"price": "345.0",
+"chg_pct": "-2.27%",
+"rank": "25"
+},
+{
+"symbol": "6173.TWO",
+"name": "信昌電",
+"volume": 8695000,
+"price": "151.5",
+"chg_pct": "-3.5%",
+"rank": "26"
+},
+{
+"symbol": "7767.TWO",
+"name": "仁大資訊",
+"volume": 13299000,
+"price": "92.9",
+"chg_pct": "-7.1%",
+"rank": "27"
+},
+{
+"symbol": "5289.TWO",
+"name": "宜鼎",
+"volume": 1600000,
+"price": "753",
+"chg_pct": "-2.21%",
+"rank": "28"
+},
+{
+"symbol": "8069.TWO",
+"name": "元太",
+"volume": 8746000,
+"price": "137.5",
+"chg_pct": "+2.23%",
+"rank": "29"
+},
+{
+"symbol": "3131.TWO",
+"name": "弘塑",
+"volume": 964000,
+"price": "1155",
+"chg_pct": "-5.33%",
+"rank": "30"
+},
+{
+"symbol": "6182.TWO",
+"name": "合晶",
+"volume": 18024000,
+"price": "60.4",
+"chg_pct": "-0.66%",
+"rank": "31"
+},
+{
+"symbol": "3441.TWO",
+"name": "聯一光",
+"volume": 7023000,
+"price": "144.0",
+"chg_pct": "-9.72%",
+"rank": "32"
+},
+{
+"symbol": "8050.TWO",
+"name": "廣積",
+"volume": 14921000,
+"price": "64.9",
+"chg_pct": "+9.81%",
+"rank": "33"
+},
+{
+"symbol": "5483.TWO",
+"name": "中美晶",
+"volume": 6442000,
+"price": "144.5",
+"chg_pct": "+1.76%",
+"rank": "34"
+},
+{
+"symbol": "7714.TWO",
+"name": "創泓科技",
+"volume": 4018000,
+"price": "214.0",
+"chg_pct": "+2.64%",
+"rank": "35"
+},
+{
+"symbol": "6231.TWO",
+"name": "系微",
+"volume": 3401000,
+"price": "250.0",
+"chg_pct": "+4.6%",
+"rank": "36"
+},
+{
+"symbol": "6245.TWO",
+"name": "立端",
+"volume": 5854000,
+"price": "140.0",
+"chg_pct": "+9.38%",
+"rank": "37"
+},
+{
+"symbol": "4991.TWO",
+"name": "環宇-KY",
+"volume": 3362000,
+"price": "229.0",
+"chg_pct": "-5.37%",
+"rank": "38"
+},
+{
+"symbol": "6697.TWO",
+"name": "東捷資訊",
+"volume": 10617000,
+"price": "67.6",
+"chg_pct": "-3.57%",
+"rank": "39"
+},
+{
+"symbol": "5351.TWO",
+"name": "鈺創",
+"volume": 8561000,
+"price": "85.0",
+"chg_pct": "-5.13%",
+"rank": "40"
+},
+{
+"symbol": "00764B.TWO",
+"name": "群益25年美債",
+"volume": 26247000,
+"price": "27.46",
+"chg_pct": "-0.18%",
+"rank": "41"
+},
+{
+"symbol": "5347.TWO",
+"name": "世界",
+"volume": 6125000,
+"price": "116.0",
+"chg_pct": "-0.43%",
+"rank": "42"
+},
+{
+"symbol": "2221.TWO",
+"name": "大甲",
+"volume": 5011000,
+"price": "127.0",
+"chg_pct": "-7.3%",
+"rank": "43"
+},
+{
+"symbol": "8234.TWO",
+"name": "新漢",
+"volume": 8481000,
+"price": "78.4",
+"chg_pct": "+9.96%",
+"rank": "44"
+},
+{
+"symbol": "7734.TWO",
+"name": "印能科技",
+"volume": 395000,
+"price": "1650",
+"chg_pct": "-5.17%",
+"rank": "45"
+},
+{
+"symbol": "6221.TWO",
+"name": "晉泰",
+"volume": 13080000,
+"price": "46.50",
+"chg_pct": "-8.28%",
+"rank": "46"
+},
+{
+"symbol": "5314.TWO",
+"name": "世紀*",
+"volume": 30297000,
+"price": "20.40",
+"chg_pct": "-2.86%",
+"rank": "47"
+},
+{
+"symbol": "7856.TWO",
+"name": "漢測",
+"volume": 410000,
+"price": "1410",
+"chg_pct": "-5.37%",
+"rank": "48"
+},
+{
+"symbol": "3363.TWO",
+"name": "上詮",
+"volume": 2449000,
+"price": "236.0",
+"chg_pct": "-1.26%",
+"rank": "49"
+},
+{
+"symbol": "6148.TWO",
+"name": "驊宏資",
+"volume": 12418000,
+"price": "43.75",
+"chg_pct": "-8.57%",
+"rank": "50"
+},
+{
+"symbol": "3234.TWO",
+"name": "光環",
+"volume": 4428000,
+"price": "125.0",
+"chg_pct": "-0.4%",
+"rank": "51"
+},
+{
+"symbol": "8932.TWO",
+"name": "智通*",
+"volume": 17969000,
+"price": "30.75",
+"chg_pct": "-5.96%",
+"rank": "52"
+},
+{
+"symbol": "6263.TWO",
+"name": "普萊德",
+"volume": 3042000,
+"price": "180.5",
+"chg_pct": "+2.56%",
+"rank": "53"
+},
+{
+"symbol": "6538.TWO",
+"name": "倉和",
+"volume": 2794000,
+"price": "186.0",
+"chg_pct": "-5.82%",
+"rank": "54"
+},
+{
+"symbol": "3211.TWO",
+"name": "順達",
+"volume": 3252000,
+"price": "163.0",
+"chg_pct": "-3.26%",
+"rank": "55"
+},
+{
+"symbol": "8099.TWO",
+"name": "大世科",
+"volume": 2955000,
+"price": "178.5",
+"chg_pct": "-1.38%",
+"rank": "56"
+},
+{
+"symbol": "6150.TWO",
+"name": "撼訊",
+"volume": 6056000,
+"price": "85.0",
+"chg_pct": "-6.59%",
+"rank": "57"
+},
+{
+"symbol": "6925.TWO",
+"name": "意藍",
+"volume": 4159000,
+"price": "114.5",
+"chg_pct": "-7.66%",
+"rank": "58"
+},
+{
+"symbol": "4533.TWO",
+"name": "協易機",
+"volume": 14579000,
+"price": "34.00",
+"chg_pct": "+6.42%",
+"rank": "59"
+},
+{
+"symbol": "6811.TWO",
+"name": "宏碁資訊",
+"volume": 1709000,
+"price": "272.0",
+"chg_pct": "-0.18%",
+"rank": "60"
+},
+{
+"symbol": "6121.TWO",
+"name": "新普",
+"volume": 1562000,
+"price": "304.0",
+"chg_pct": "0%",
+"rank": "61"
+},
+{
+"symbol": "3693.TWO",
+"name": "營邦",
+"volume": 911000,
+"price": "459.0",
+"chg_pct": "+0.11%",
+"rank": "62"
+},
+{
+"symbol": "6683.TWO",
+"name": "雍智科技",
+"volume": 561000,
+"price": "720",
+"chg_pct": "-5.64%",
+"rank": "63"
+},
+{
+"symbol": "5536.TWO",
+"name": "聖暉*",
+"volume": 595000,
+"price": "683",
+"chg_pct": "-0.29%",
+"rank": "64"
+},
+{
+"symbol": "6163.TWO",
+"name": "華電網",
+"volume": 9366000,
+"price": "40.70",
+"chg_pct": "-3.78%",
+"rank": "65"
+},
+{
+"symbol": "6620.TWO",
+"name": "漢達",
+"volume": 4279000,
+"price": "89.9",
+"chg_pct": "-9.92%",
+"rank": "66"
+},
+{
+"symbol": "3624.TWO",
+"name": "光頡",
+"volume": 4019000,
+"price": "91.5",
+"chg_pct": "-3.79%",
+"rank": "67"
+},
+{
+"symbol": "6290.TWO",
+"name": "良維",
+"volume": 2153000,
+"price": "171.5",
+"chg_pct": "-3.11%",
+"rank": "68"
+},
+{
+"symbol": "3594.TWO",
+"name": "磐儀",
+"volume": 7273000,
+"price": "50.8",
+"chg_pct": "+3.04%",
+"rank": "69"
+},
+{
+"symbol": "5392.TWO",
+"name": "能率",
+"volume": 10283000,
+"price": "36.75",
+"chg_pct": "+9.7%",
+"rank": "70"
+},
+{
+"symbol": "3498.TWO",
+"name": "陽程",
+"volume": 2264000,
+"price": "158.5",
+"chg_pct": "+0.63%",
+"rank": "71"
+},
+{
+"symbol": "8227.TWO",
+"name": "巨有科技",
+"volume": 1921000,
+"price": "180.0",
+"chg_pct": "-3.74%",
+"rank": "72"
+},
+{
+"symbol": "6190.TWO",
+"name": "萬泰科",
+"volume": 5952000,
+"price": "58.7",
+"chg_pct": "-2.33%",
+"rank": "73"
+},
+{
+"symbol": "3680.TWO",
+"name": "家登",
+"volume": 904000,
+"price": "377.0",
+"chg_pct": "0%",
+"rank": "74"
+},
+{
+"symbol": "00937B.TWO",
+"name": "群益ESG投等債20+",
+"volume": 23534000,
+"price": "14.28",
+"chg_pct": "+0.42%",
+"rank": "75"
+},
+{
+"symbol": "6907.TWO",
+"name": "雅特力-KY",
+"volume": 2814000,
+"price": "117.0",
+"chg_pct": "+9.86%",
+"rank": "76"
+},
+{
+"symbol": "4510.TWO",
+"name": "高鋒",
+"volume": 7882000,
+"price": "42.35",
+"chg_pct": "+9.43%",
+"rank": "77"
+},
+{
+"symbol": "5340.TWO",
+"name": "建榮",
+"volume": 4487000,
+"price": "71.0",
+"chg_pct": "+0.57%",
+"rank": "78"
+},
+{
+"symbol": "1785.TWO",
+"name": "光洋科",
+"volume": 3861000,
+"price": "80.7",
+"chg_pct": "-0.37%",
+"rank": "79"
+},
+{
+"symbol": "00679B.TWO",
+"name": "元大美債20年",
+"volume": 11077000,
+"price": "26.50",
+"chg_pct": "-0.23%",
+"rank": "80"
+},
+{
+"symbol": "7717.TWO",
+"name": "萊德光電-KY",
+"volume": 383000,
+"price": "765",
+"chg_pct": "-1.92%",
+"rank": "81"
+},
+{
+"symbol": "6727.TWO",
+"name": "亞泰金屬",
+"volume": 1037000,
+"price": "268.5",
+"chg_pct": "-2.89%",
+"rank": "82"
+},
+{
+"symbol": "8088.TWO",
+"name": "品安",
+"volume": 7006000,
+"price": "38.60",
+"chg_pct": "0%",
+"rank": "83"
+},
+{
+"symbol": "6140.TWO",
+"name": "訊達",
+"volume": 7501000,
+"price": "34.85",
+"chg_pct": "-7.19%",
+"rank": "84"
+},
+{
+"symbol": "4931.TWO",
+"name": "新盛力",
+"volume": 1920000,
+"price": "135.5",
+"chg_pct": "-2.87%",
+"rank": "85"
+},
+{
+"symbol": "4966.TWO",
+"name": "譜瑞-KY",
+"volume": 705000,
+"price": "365.5",
+"chg_pct": "-1.35%",
+"rank": "86"
+},
+{
+"symbol": "00687B.TWO",
+"name": "國泰20年美債",
+"volume": 9154000,
+"price": "27.50",
+"chg_pct": "-0.33%",
+"rank": "87"
+},
+{
+"symbol": "4749.TWO",
+"name": "新應材",
+"volume": 411000,
+"price": "596",
+"chg_pct": "-1.65%",
+"rank": "88"
+},
+{
+"symbol": "3691.TWO",
+"name": "碩禾",
+"volume": 2031000,
+"price": "120.0",
+"chg_pct": "+2.13%",
+"rank": "89"
+},
+{
+"symbol": "6217.TWO",
+"name": "中探針",
+"volume": 2666000,
+"price": "87.3",
+"chg_pct": "-3.75%",
+"rank": "90"
+},
+{
+"symbol": "7777.TWO",
+"name": "能率亞洲",
+"volume": 7620000,
+"price": "30.75",
+"chg_pct": "+8.27%",
+"rank": "91"
+},
+{
+"symbol": "6752.TWO",
+"name": "叡揚",
+"volume": 1826000,
+"price": "122.0",
+"chg_pct": "-5.79%",
+"rank": "92"
+},
+{
+"symbol": "5490.TWO",
+"name": "同亨",
+"volume": 4487000,
+"price": "50.5",
+"chg_pct": "+4.34%",
+"rank": "93"
+},
+{
+"symbol": "4971.TWO",
+"name": "IET-KY",
+"volume": 810000,
+"price": "271.0",
+"chg_pct": "-3.73%",
+"rank": "94"
+},
+{
+"symbol": "6188.TWO",
+"name": "廣明",
+"volume": 4253000,
+"price": "51.9",
+"chg_pct": "+1.96%",
+"rank": "95"
+},
+{
+"symbol": "3088.TWO",
+"name": "艾訊",
+"volume": 1899000,
+"price": "117.5",
+"chg_pct": "+8.29%",
+"rank": "96"
+},
+{
+"symbol": "1569.TWO",
+"name": "濱川",
+"volume": 3262000,
+"price": "66.6",
+"chg_pct": "+2.46%",
+"rank": "97"
+},
+{
+"symbol": "8042.TWO",
+"name": "金山電",
+"volume": 2772000,
+"price": "77.4",
+"chg_pct": "-1.28%",
+"rank": "98"
+},
+{
+"symbol": "8155.TWO",
+"name": "博智",
+"volume": 1233000,
+"price": "167.5",
+"chg_pct": "-4.29%",
+"rank": "99"
+},
+{
+"symbol": "4577.TWO",
+"name": "達航科技",
+"volume": 2011000,
+"price": "106.0",
+"chg_pct": "+9.5%",
+"rank": "100"
+}
+]
+},
+"profiles": {
+"1503.TW": {
+"name": "士電",
+"shares": 520972223
+},
+"1513.TW": {
+"name": "中興電",
+"shares": 503112515
+},
+"1519.TW": {
+"name": "華城",
+"shares": 347468929
+},
+"2059.TW": {
+"name": "川湖",
+"shares": 95297072
+},
+"2301.TW": {
+"name": "光寶科",
+"shares": 2276107763
+},
+"2303.TW": {
+"name": "聯電",
+"shares": 12569520480
+},
+"2308.TW": {
+"name": "台達電",
+"shares": 2597543329
+},
+"2317.TW": {
+"name": "鴻海",
+"shares": 14075746497
+},
+"2324.TW": {
+"name": "仁寶",
+"shares": 4407146625
+},
+"2327.TW": {
+"name": "國巨*",
+"shares": 2063128462
+},
+"2330.TW": {
+"name": "台積電",
+"shares": 25932364970
+},
+"2344.TW": {
+"name": "華邦電",
+"shares": 4720490802
+},
+"2345.TW": {
+"name": "智邦",
+"shares": 561117897
+},
+"2353.TW": {
+"name": "宏碁",
+"shares": 3047853828
+},
+"2356.TW": {
+"name": "英業達",
+"shares": 3587475066
+},
+"2357.TW": {
+"name": "華碩",
+"shares": 742760280
+},
+"2360.TW": {
+"name": "致茂",
+"shares": 425245742
+},
+"2368.TW": {
+"name": "金像電",
+"shares": 530594972
+},
+"2376.TW": {
+"name": "技嘉",
+"shares": 719888886
+},
+"2377.TW": {
+"name": "微星",
+"shares": 844856199
+},
+"2379.TW": {
+"name": "瑞昱",
+"shares": 515512641
+},
+"2382.TW": {
+"name": "廣達",
+"shares": 4107627432
+},
+"2383.TW": {
+"name": "台光電",
+"shares": 358321114
+},
+"2408.TW": {
+"name": "南亞科",
+"shares": 3450205894
+},
+"2412.TW": {
+"name": "中華電",
+"shares": 7757446545
+},
+"2454.TW": {
+"name": "聯發科",
+"shares": 1604923907
+},
+"2603.TW": {
+"name": "長榮",
+"shares": 2165042996
+},
+"2609.TW": {
+"name": "陽明",
+"shares": 3492104270
+},
+"2881.TW": {
+"name": "富邦金",
+"shares": 14007364952
+},
+"2882.TW": {
+"name": "國泰金",
+"shares": 14669210128
+},
+"2891.TW": {
+"name": "中信金",
+"shares": 19675932806
+},
+"3008.TW": {
+"name": "大立光",
+"shares": 130798197
+},
+"3017.TW": {
+"name": "奇鋐",
+"shares": 394478607
+},
+"3034.TW": {
+"name": "聯詠",
+"shares": 611511469
+},
+"3037.TW": {
+"name": "欣興",
+"shares": 1643873216
+},
+"3105.TWO": {
+"name": "穩懋",
+"shares": 423940384
+},
+"3231.TW": {
+"name": "緯創",
+"shares": 3429842250
+},
+"3293.TWO": {
+"name": "鈊象",
+"shares": 281801560
+},
+"3324.TWO": {
+"name": "雙鴻",
+"shares": 93661403
+},
+"3443.TW": {
+"name": "創意",
+"shares": 134011911
+},
+"3529.TWO": {
+"name": "力旺",
+"shares": 74686492
+},
+"3533.TW": {
+"name": "嘉澤",
+"shares": 112534691
+},
+"3653.TW": {
+"name": "健策",
+"shares": 147203558
+},
+"3661.TW": {
+"name": "世芯-KY",
+"shares": 86409664
+},
+"3711.TW": {
+"name": "日月光投控",
+"shares": 4488089243
+},
+"4958.TW": {
+"name": "臻鼎-KY",
+"shares": 1135510067
+},
+"5274.TWO": {
+"name": "信驊",
+"shares": 41582953
+},
+"6274.TWO": {
+"name": "台燿",
+"shares": 299460093
+},
+"6415.TW": {
+"name": "矽力*-KY",
+"shares": 390362929
+},
+"6488.TWO": {
+"name": "環球晶",
+"shares": 528113725
+},
+"6669.TW": {
+"name": "緯穎",
+"shares": 584025499
+},
+"8046.TW": {
+"name": "南電",
+"shares": 646165487
+},
+"8299.TWO": {
+"name": "群聯",
+"shares": 221439247
+},
+"2395.TW": {
+"name": "研華",
+"shares": 869046008
+},
+"1802.TW": {
+"name": "台玻",
+"shares": 2908060800
+},
+"2880.TW": {
+"name": "華南金",
+"shares": 14056134739
+},
+"1301.TW": {
+"name": "台塑",
+"shares": 6365740781
+},
+"2886.TW": {
+"name": "兆豐金",
+"shares": 14833378282
+},
+"2409.TW": {
+"name": "友達",
+"shares": 7547098972
+},
+"1303.TW": {
+"name": "南亞",
+"shares": 7930821589
+},
+"2887.TW": {
+"name": "台新新光金",
+"shares": 25115061997
+},
+"3481.TW": {
+"name": "群創",
+"shares": 8024373337
+},
+"2890.TW": {
+"name": "永豐金",
+"shares": 15422168721
+},
+"2883.TW": {
+"name": "凱基金",
+"shares": 16974612475
+},
+"2313.TW": {
+"name": "華通",
+"shares": 1233820589
+},
+"6770.TW": {
+"name": "力積電",
+"shares": 4719067104
+},
+"2449.TW": {
+"name": "京元電子",
+"shares": 1283882318
+},
+"2884.TW": {
+"name": "玉山金",
+"shares": 17723510471
+},
+"6285.TW": {
+"name": "啟碁",
+"shares": 483391039
+},
+"2355.TW": {
+"name": "敬鵬",
+"shares": 397495420
+},
+"2618.TW": {
+"name": "長榮航",
+"shares": 5400444335
+},
+"2374.TW": {
+"name": "佳能",
+"shares": 337963133
+},
+"2002.TW": {
+"name": "中鋼",
+"shares": 15734860997
+},
+"2464.TW": {
+"name": "盟立",
+"shares": 229261886
+},
+"2468.TW": {
+"name": "華經",
+"shares": 69961249
+},
+"6505.TW": {
+"name": "台塑化",
+"shares": 9525959652
+},
+"6614.TW": {
+"name": "資拓宏宇",
+"shares": 80660521
+},
+"3189.TW": {
+"name": "景碩",
+"shares": 526900160
+},
+"4916.TW": {
+"name": "事欣科",
+"shares": 124082539
+},
+"2337.TW": {
+"name": "旺宏",
+"shares": 1986260975
+},
+"3702.TW": {
+"name": "大聯大",
+"shares": 1751374307
+},
+"6213.TW": {
+"name": "聯茂",
+"shares": 363617218
+},
+"2105.TW": {
+"name": "正新",
+"shares": 3241415536
+},
+"2892.TW": {
+"name": "第一金",
+"shares": 14379468650
+},
+"1402.TW": {
+"name": "遠東新",
+"shares": 5352875227
+},
+"2885.TW": {
+"name": "元大金",
+"shares": 13864395944
+},
+"3036.TW": {
+"name": "文曄",
+"shares": 1346546851
+},
+"2542.TW": {
+"name": "興富發",
+"shares": 2153083539
+},
+"1101.TW": {
+"name": "台泥",
+"shares": 7523181742
+},
+"2801.TW": {
+"name": "彰銀",
+"shares": 12060197409
+},
+"2615.TW": {
+"name": "萬海",
+"shares": 2806146293
+},
+"3715.TW": {
+"name": "定穎投控",
+"shares": 283575302
+},
+"3706.TW": {
+"name": "神達",
+"shares": 1459933715
+},
+"2610.TW": {
+"name": "華航",
+"shares": 6144988558
+},
+"2492.TW": {
+"name": "華新科",
+"shares": 485204774
+},
+"2471.TW": {
+"name": "資通",
+"shares": 47253890
+},
+"3704.TW": {
+"name": "合勤控",
+"shares": 415444970
+},
+"2027.TW": {
+"name": "大成鋼",
+"shares": 2584260615
+},
+"2845.TW": {
+"name": "遠東銀",
+"shares": 4923424883
+},
+"2049.TW": {
+"name": "上銀",
+"shares": 353792240
+},
+"6949.TW": {
+"name": "沛爾*-創",
+"shares": 1315601000
+},
+"2834.TW": {
+"name": "臺企銀",
+"shares": 10398326179
+},
+"6116.TW": {
+"name": "彩晶",
+"shares": 2858654851
+},
+"3029.TW": {
+"name": "零壹",
+"shares": 167005212
+},
+"3045.TW": {
+"name": "台灣大",
+"shares": 3723431015
+},
+"6919.TW": {
+"name": "康霈*",
+"shares": 1560448860
+},
+"1216.TW": {
+"name": "統一",
+"shares": 5682015421
+},
+"8926.TW": {
+"name": "台汽電",
+"shares": 830282000
+},
+"1815.TWO": {
+"name": "富喬",
+"shares": 614627462
+},
+"5314.TWO": {
+"name": "世紀*",
+"shares": 1203460000
+},
+"6182.TWO": {
+"name": "合晶",
+"shares": 640970339
+},
+"8932.TWO": {
+"name": "智通*",
+"shares": 426013152
+},
+"3260.TWO": {
+"name": "威剛",
+"shares": 356463418
+},
+"6147.TWO": {
+"name": "頎邦",
+"shares": 744577539
+},
+"4979.TWO": {
+"name": "華星光",
+"shares": 142941655
+},
+"8050.TWO": {
+"name": "廣積",
+"shares": 205204891
+},
+"4533.TWO": {
+"name": "協易機",
+"shares": 178434110
+},
+"5475.TWO": {
+"name": "德宏",
+"shares": 127127017
+},
+"7767.TWO": {
+"name": "仁大資訊",
+"shares": 30100000
+},
+"3264.TWO": {
+"name": "欣銓",
+"shares": 490170076
+},
+"6221.TWO": {
+"name": "晉泰",
+"shares": 168601206
+},
+"8358.TWO": {
+"name": "金居",
+"shares": 252588000
+},
+"6148.TWO": {
+"name": "驊宏資",
+"shares": 46603757
+},
+"3374.TWO": {
+"name": "精材",
+"shares": 271364316
+},
+"6697.TWO": {
+"name": "東捷資訊",
+"shares": 27323364
+},
+"5392.TWO": {
+"name": "能率",
+"shares": 180093388
+},
+"6199.TWO": {
+"name": "天品",
+"shares": 61760018
+},
+"6163.TWO": {
+"name": "華電網",
+"shares": 148838747
+},
+"8069.TWO": {
+"name": "元太",
+"shares": 1155193105
+},
+"6173.TWO": {
+"name": "信昌電",
+"shares": 160928000
+},
+"5351.TWO": {
+"name": "鈺創",
+"shares": 329020781
+},
+"8234.TWO": {
+"name": "新漢",
+"shares": 141226472
+},
+"6690.TWO": {
+"name": "安碁資訊",
+"shares": 29999720
+},
+"4510.TWO": {
+"name": "高鋒",
+"shares": 108977724
+},
+"7777.TWO": {
+"name": "能率亞洲",
+"shares": 202606250
+},
+"6140.TWO": {
+"name": "訊達",
+"shares": 54897760
+},
+"3594.TWO": {
+"name": "磐儀",
+"shares": 95948358
+},
+"3441.TWO": {
+"name": "聯一光",
+"shares": 40039920
+},
+"8088.TWO": {
+"name": "品安",
+"shares": 60921749
+},
+"3081.TWO": {
+"name": "聯亞",
+"shares": 101869004
+},
+"5483.TWO": {
+"name": "中美晶",
+"shares": 641221651
+},
+"5347.TWO": {
+"name": "世界",
+"shares": 1878502192
+},
+"6150.TWO": {
+"name": "撼訊",
+"shares": 48345985
+},
+"6190.TWO": {
+"name": "萬泰科",
+"shares": 197317109
+},
+"6245.TWO": {
+"name": "立端",
+"shares": 146608303
+},
+"5457.TWO": {
+"name": "宣德",
+"shares": 196237000
+},
+"3147.TWO": {
+"name": "大綜",
+"shares": 43686831
+},
+"2221.TWO": {
+"name": "大甲",
+"shares": 42325000
+},
+"3685.TWO": {
+"name": "元創精密",
+"shares": 79574000
+},
+"3379.TWO": {
+"name": "彬台",
+"shares": 38041748
+},
+"3163.TWO": {
+"name": "波若威",
+"shares": 94635370
+},
+"5340.TWO": {
+"name": "建榮",
+"shares": 194893964
+},
+"5490.TWO": {
+"name": "同亨",
+"shares": 96152201
+},
+"3234.TWO": {
+"name": "光環",
+"shares": 127259692
+},
+"6620.TWO": {
+"name": "漢達",
+"shares": 166063400
+},
+"6188.TWO": {
+"name": "廣明",
+"shares": 278358910
+},
+"6925.TWO": {
+"name": "意藍",
+"shares": 20000300
+},
+"4561.TWO": {
+"name": "健椿",
+"shares": 58521619
+},
+"3624.TWO": {
+"name": "光頡",
+"shares": 117340842
+},
+"7714.TWO": {
+"name": "創泓科技",
+"shares": 21000000
+},
+"6244.TWO": {
+"name": "茂迪",
+"shares": 387041875
+},
+"1785.TWO": {
+"name": "光洋科",
+"shares": 595950743
+},
+"4743.TWO": {
+"name": "合一",
+"shares": 480548486
+},
+"8415.TWO": {
+"name": "大國鋼",
+"shares": 1031500000
+},
+"3718.TWO": {
+"name": "中光電投控",
+"shares": 390981110
+},
+"6231.TWO": {
+"name": "系微",
+"shares": 45652186
+},
+"4991.TWO": {
+"name": "環宇-KY",
+"shares": 121455705
+},
+"3491.TWO": {
+"name": "昇達科",
+"shares": 68875125
+},
+"1569.TWO": {
+"name": "濱川",
+"shares": 144247441
+},
+"3211.TWO": {
+"name": "順達",
+"shares": 155479823
+},
+"6418.TWO": {
+"name": "詠昇",
+"shares": 34522000
+},
+"5904.TWO": {
+"name": "寶雅*",
+"shares": 1064438260
+},
+"3707.TWO": {
+"name": "漢磊",
+"shares": 401125241
+},
+"6263.TWO": {
+"name": "普萊德",
+"shares": 62500964
+},
+"8071.TWO": {
+"name": "能率網通",
+"shares": 60084283
+},
+"8099.TWO": {
+"name": "大世科",
+"shares": 100072800
+},
+"6907.TWO": {
+"name": "雅特力-KY",
+"shares": 62597000
+},
+"6538.TWO": {
+"name": "倉和",
+"shares": 37270493
+},
+"8042.TWO": {
+"name": "金山電",
+"shares": 142860418
+},
+"5202.TWO": {
+"name": "力新",
+"shares": 89094000
+},
+"8076.TWO": {
+"name": "伍豐",
+"shares": 292213592
+},
+"4903.TWO": {
+"name": "聯光通",
+"shares": 105343714
+},
+"6217.TWO": {
+"name": "中探針",
+"shares": 117210018
+},
+"6186.TWO": {
+"name": "新潤",
+"shares": 226907598
+},
+"4541.TWO": {
+"name": "晟田",
+"shares": 72647068
+},
+"8996.TW": {
+"name": "高力",
+"shares": 93627273
+},
+"7765.TW": {
+"name": "中華資安",
+"shares": 40681000
+},
+"7750.TW": {
+"name": "新代",
+"shares": 71843000
+},
+"3026.TW": {
+"name": "禾伸堂",
+"shares": 165890318
+},
+"3665.TW": {
+"name": "貿聯-KY",
+"shares": 199578405
+},
+"3167.TW": {
+"name": "大量",
+"shares": 89513491
+},
+"6442.TW": {
+"name": "光聖",
+"shares": 81862552
+},
+"3406.TW": {
+"name": "玉晶光",
+"shares": 118277503
+},
+"6672.TW": {
+"name": "騰輝電子-KY",
+"shares": 82311633
+},
+"7769.TW": {
+"name": "鴻勁",
+"shares": 179930000
+},
+"2451.TW": {
+"name": "創見",
+"shares": 431294675
+},
+"3035.TW": {
+"name": "智原",
+"shares": 260550313
+},
+"6805.TW": {
+"name": "富世達",
+"shares": 68553896
+},
+"6515.TW": {
+"name": "穎崴",
+"shares": 36478653
+},
+"2455.TW": {
+"name": "全新",
+"shares": 186983443
+},
+"3044.TW": {
+"name": "健鼎",
+"shares": 525605898
+},
+"6416.TW": {
+"name": "瑞祺電通",
+"shares": 73348460
+},
+"4576.TW": {
+"name": "大銀微系統",
+"shares": 119801848
+},
+"5269.TW": {
+"name": "祥碩",
+"shares": 74155499
+},
+"6446.TW": {
+"name": "藥華藥",
+"shares": 422442636
+},
+"6223.TWO": {
+"name": "旺矽",
+"shares": 97981309
+},
+"6187.TWO": {
+"name": "萬潤",
+"shares": 98262739
+},
+"6510.TWO": {
+"name": "精測",
+"shares": 32929138
+},
+"5289.TWO": {
+"name": "宜鼎",
+"shares": 98340331
+},
+"3131.TWO": {
+"name": "弘塑",
+"shares": 30413601
+},
+"7734.TWO": {
+"name": "印能科技",
+"shares": 112000000
+},
+"7856.TWO": {
+"name": "漢測",
+"shares": 33000000
+},
+"3363.TWO": {
+"name": "上詮",
+"shares": 113640567
+},
+"6811.TWO": {
+"name": "宏碁資訊",
+"shares": 41449000
+},
+"6121.TWO": {
+"name": "新普",
+"shares": 184970519
+},
+"3693.TWO": {
+"name": "營邦",
+"shares": 42990694
+},
+"6683.TWO": {
+"name": "雍智科技",
+"shares": 27552661
+},
+"5536.TWO": {
+"name": "聖暉*",
+"shares": 124080930
+},
+"6290.TWO": {
+"name": "良維",
+"shares": 169735741
+},
+"3498.TWO": {
+"name": "陽程",
+"shares": 61273008
+},
+"8227.TWO": {
+"name": "巨有科技",
+"shares": 39543000
+},
+"3680.TWO": {
+"name": "家登",
+"shares": 97038990
+},
+"7717.TWO": {
+"name": "萊德光電-KY",
+"shares": 24831518
+},
+"6727.TWO": {
+"name": "亞泰金屬",
+"shares": 26884177
+},
+"4931.TWO": {
+"name": "新盛力",
+"shares": 65710019
+},
+"4966.TWO": {
+"name": "譜瑞-KY",
+"shares": 78957788
+},
+"4749.TWO": {
+"name": "新應材",
+"shares": 94732865
+},
+"3691.TWO": {
+"name": "碩禾",
+"shares": 101883420
+},
+"6752.TWO": {
+"name": "叡揚",
+"shares": 38258471
+},
+"4971.TWO": {
+"name": "IET-KY",
+"shares": 47309743
+},
+"3088.TWO": {
+"name": "艾訊",
+"shares": 113011197
+},
+"8155.TWO": {
+"name": "博智",
+"shares": 62885179
+},
+"4577.TWO": {
+"name": "達航科技",
+"shares": 49137998
+}
+},
+"turnover": [
+{
+"symbol": "2468.TW",
+"name": "華經",
+"volume": 41935000,
+"shares": 69961249,
+"turnover": 0.5994032496475299,
+"rank": 1,
+"top": true
+},
+{
+"symbol": "2471.TW",
+"name": "資通",
+"volume": 26966000,
+"shares": 47253890,
+"turnover": 0.5706620132226151,
+"rank": 2,
+"top": true
+},
+{
+"symbol": "6614.TW",
+"name": "資拓宏宇",
+"volume": 41717000,
+"shares": 80660521,
+"turnover": 0.517192295348551,
+"rank": 3,
+"top": true
+},
+{
+"symbol": "7767.TWO",
+"name": "仁大資訊",
+"volume": 13299000,
+"shares": 30100000,
+"turnover": 0.44182724252491695,
+"rank": 4,
+"top": true
+},
+{
+"symbol": "6697.TWO",
+"name": "東捷資訊",
+"volume": 10617000,
+"shares": 27323364,
+"turnover": 0.38856855253987027,
+"rank": 5,
+"top": true
+},
+{
+"symbol": "7765.TW",
+"name": "中華資安",
+"volume": 14096000,
+"shares": 40681000,
+"turnover": 0.34650082348024874,
+"rank": 6,
+"top": true
+},
+{
+"symbol": "4916.TW",
+"name": "事欣科",
+"volume": 41339000,
+"shares": 124082539,
+"turnover": 0.3331572704198131,
+"rank": 7,
+"top": true
+},
+{
+"symbol": "6690.TWO",
+"name": "安碁資訊",
+"volume": 8342000,
+"shares": 29999720,
+"turnover": 0.2780692619797785,
+"rank": 8,
+"top": true
+},
+{
+"symbol": "6148.TWO",
+"name": "驊宏資",
+"volume": 12418000,
+"shares": 46603757,
+"turnover": 0.26645920413669655,
+"rank": 9,
+"top": true
+},
+{
+"symbol": "6925.TWO",
+"name": "意藍",
+"volume": 4159000,
+"shares": 20000300,
+"turnover": 0.20794688079678805,
+"rank": 10,
+"top": true
+},
+{
+"symbol": "7714.TWO",
+"name": "創泓科技",
+"volume": 4018000,
+"shares": 21000000,
+"turnover": 0.19133333333333333,
+"rank": 11,
+"top": true
+},
+{
+"symbol": "2464.TW",
+"name": "盟立",
+"volume": 42662000,
+"shares": 229261886,
+"turnover": 0.1860841361132308,
+"rank": 12,
+"top": true
+},
+{
+"symbol": "3441.TWO",
+"name": "聯一光",
+"volume": 7023000,
+"shares": 40039920,
+"turnover": 0.17539995084905263,
+"rank": 13,
+"top": true
+},
+{
+"symbol": "6416.TW",
+"name": "瑞祺電通",
+"volume": 12851000,
+"shares": 73348460,
+"turnover": 0.1752047691253504,
+"rank": 14,
+"top": true
+},
+{
+"symbol": "6199.TWO",
+"name": "天品",
+"volume": 9807000,
+"shares": 61760018,
+"turnover": 0.15879205216552883,
+"rank": 15,
+"top": true
+},
+{
+"symbol": "3105.TWO",
+"name": "穩懋",
+"volume": 63628000,
+"shares": 423940384,
+"turnover": 0.15008714055417754,
+"rank": 16,
+"top": true
+},
+{
+"symbol": "2355.TW",
+"name": "敬鵬",
+"volume": 57615000,
+"shares": 397495420,
+"turnover": 0.14494506628529205,
+"rank": 17,
+"top": true
+},
+{
+"symbol": "6140.TWO",
+"name": "訊達",
+"volume": 7501000,
+"shares": 54897760,
+"turnover": 0.13663581173439499,
+"rank": 18,
+"top": true
+},
+{
+"symbol": "6285.TW",
+"name": "啟碁",
+"volume": 62106000,
+"shares": 483391039,
+"turnover": 0.12847983307361227,
+"rank": 19,
+"top": true
+},
+{
+"symbol": "3379.TWO",
+"name": "彬台",
+"volume": 4866000,
+"shares": 38041748,
+"turnover": 0.12791210330292918,
+"rank": 20,
+"top": true
+},
+{
+"symbol": "2374.TW",
+"name": "佳能",
+"volume": 43109000,
+"shares": 337963133,
+"turnover": 0.12755533308421543,
+"rank": 21,
+"top": true
+},
+{
+"symbol": "6150.TWO",
+"name": "撼訊",
+"volume": 6056000,
+"shares": 48345985,
+"turnover": 0.12526376285435079,
+"rank": 22,
+"top": true
+},
+{
+"symbol": "2221.TWO",
+"name": "大甲",
+"volume": 5011000,
+"shares": 42325000,
+"turnover": 0.1183933845245127,
+"rank": 23,
+"top": true
+},
+{
+"symbol": "3147.TWO",
+"name": "大綜",
+"volume": 5042000,
+"shares": 43686831,
+"turnover": 0.11541235389676124,
+"rank": 24,
+"top": true
+},
+{
+"symbol": "8088.TWO",
+"name": "品安",
+"volume": 7006000,
+"shares": 60921749,
+"turnover": 0.11499998136954341,
+"rank": 25,
+"top": true
+},
+{
+"symbol": "3029.TW",
+"name": "零壹",
+"volume": 18995000,
+"shares": 167005212,
+"turnover": 0.11373896522463023,
+"rank": 26,
+"top": true
+},
+{
+"symbol": "1815.TWO",
+"name": "富喬",
+"volume": 68464000,
+"shares": 614627462,
+"turnover": 0.11139105268290143,
+"rank": 27,
+"top": true
+},
+{
+"symbol": "4979.TWO",
+"name": "華星光",
+"volume": 15744000,
+"shares": 142941655,
+"turnover": 0.11014284114731986,
+"rank": 28,
+"top": true
+},
+{
+"symbol": "5475.TWO",
+"name": "德宏",
+"volume": 13688000,
+"shares": 127127017,
+"turnover": 0.10767184130498397,
+"rank": 29,
+"top": true
+},
+{
+"symbol": "6213.TW",
+"name": "聯茂",
+"volume": 38846000,
+"shares": 363617218,
+"turnover": 0.10683212476478493,
+"rank": 30,
+"top": true
+},
+{
+"symbol": "6672.TW",
+"name": "騰輝電子-KY",
+"volume": 8755000,
+"shares": 82311633,
+"turnover": 0.10636406642545897,
+"rank": 31,
+"top": true
+},
+{
+"symbol": "3715.TW",
+"name": "定穎投控",
+"volume": 28604000,
+"shares": 283575302,
+"turnover": 0.10086915115054695,
+"rank": 32,
+"top": true
+},
+{
+"symbol": "6418.TWO",
+"name": "詠昇",
+"volume": 3200000,
+"shares": 34522000,
+"turnover": 0.09269451364347372,
+"rank": 33,
+"top": true
+},
+{
+"symbol": "3026.TW",
+"name": "禾伸堂",
+"volume": 14381000,
+"shares": 165890318,
+"turnover": 0.08668980910627949,
+"rank": 34,
+"top": true
+},
+{
+"symbol": "1802.TW",
+"name": "台玻",
+"volume": 242252000,
+"shares": 2908060800,
+"turnover": 0.08330362281283803,
+"rank": 35,
+"top": true
+},
+{
+"symbol": "4533.TWO",
+"name": "協易機",
+"volume": 14579000,
+"shares": 178434110,
+"turnover": 0.08170523001459755,
+"rank": 36,
+"top": true
+},
+{
+"symbol": "3189.TW",
+"name": "景碩",
+"volume": 41677000,
+"shares": 526900160,
+"turnover": 0.07909847664498716,
+"rank": 37,
+"top": true
+},
+{
+"symbol": "3167.TW",
+"name": "大量",
+"volume": 7057000,
+"shares": 89513491,
+"turnover": 0.07883727828244348,
+"rank": 38,
+"top": true
+},
+{
+"symbol": "6221.TWO",
+"name": "晉泰",
+"volume": 13080000,
+"shares": 168601206,
+"turnover": 0.07757951624616492,
+"rank": 39,
+"top": true
+},
+{
+"symbol": "3594.TWO",
+"name": "磐儀",
+"volume": 7273000,
+"shares": 95948358,
+"turnover": 0.07580119297091045,
+"rank": 40,
+"top": true
+},
+{
+"symbol": "6538.TWO",
+"name": "倉和",
+"volume": 2794000,
+"shares": 37270493,
+"turnover": 0.07496546933253606,
+"rank": 41,
+"top": true
+},
+{
+"symbol": "6231.TWO",
+"name": "系微",
+"volume": 3401000,
+"shares": 45652186,
+"turnover": 0.07449807551384287,
+"rank": 42,
+"top": true
+},
+{
+"symbol": "8050.TWO",
+"name": "廣積",
+"volume": 14921000,
+"shares": 205204891,
+"turnover": 0.07271269182370511,
+"rank": 43,
+"top": true
+},
+{
+"symbol": "4510.TWO",
+"name": "高鋒",
+"volume": 7882000,
+"shares": 108977724,
+"turnover": 0.07232670779580605,
+"rank": 44,
+"top": true
+},
+{
+"symbol": "4561.TWO",
+"name": "健椿",
+"volume": 4024000,
+"shares": 58521619,
+"turnover": 0.06876091380862173,
+"rank": 45,
+"top": true
+},
+{
+"symbol": "3081.TWO",
+"name": "聯亞",
+"volume": 6672000,
+"shares": 101869004,
+"turnover": 0.06549587939428562,
+"rank": 46,
+"top": true
+},
+{
+"symbol": "3704.TW",
+"name": "合勤控",
+"volume": 26835000,
+"shares": 415444970,
+"turnover": 0.06459339247746819,
+"rank": 47,
+"top": true
+},
+{
+"symbol": "6163.TWO",
+"name": "華電網",
+"volume": 9366000,
+"shares": 148838747,
+"turnover": 0.06292716237392136,
+"rank": 48,
+"top": true
+},
+{
+"symbol": "3685.TWO",
+"name": "元創精密",
+"volume": 4985000,
+"shares": 79574000,
+"turnover": 0.062646090431548,
+"rank": 49,
+"top": true
+},
+{
+"symbol": "8996.TW",
+"name": "高力",
+"volume": 5863000,
+"shares": 93627273,
+"turnover": 0.06262064259844458,
+"rank": 50,
+"top": true
+},
+{
+"symbol": "3324.TWO",
+"name": "雙鴻",
+"volume": 5760000,
+"shares": 93661403,
+"turnover": 0.061498117853306125,
+"rank": 51,
+"top": true
+},
+{
+"symbol": "8234.TWO",
+"name": "新漢",
+"volume": 8481000,
+"shares": 141226472,
+"turnover": 0.06005248081252076,
+"rank": 52,
+"top": true
+},
+{
+"symbol": "2049.TW",
+"name": "上銀",
+"volume": 20970000,
+"shares": 353792240,
+"turnover": 0.059272074480774366,
+"rank": 53,
+"top": true
+},
+{
+"symbol": "2313.TW",
+"name": "華通",
+"volume": 72035000,
+"shares": 1233820589,
+"turnover": 0.05838369098572402,
+"rank": 54,
+"top": true
+},
+{
+"symbol": "4576.TW",
+"name": "大銀微系統",
+"volume": 6862000,
+"shares": 119801848,
+"turnover": 0.05727791444419121,
+"rank": 55,
+"top": true
+},
+{
+"symbol": "5392.TWO",
+"name": "能率",
+"volume": 10283000,
+"shares": 180093388,
+"turnover": 0.05709815398664164,
+"rank": 56,
+"top": true
+},
+{
+"symbol": "2492.TW",
+"name": "華新科",
+"volume": 27348000,
+"shares": 485204774,
+"turnover": 0.05636383124293002,
+"rank": 57,
+"top": true
+},
+{
+"symbol": "6173.TWO",
+"name": "信昌電",
+"volume": 8695000,
+"shares": 160928000,
+"turnover": 0.0540303738317757,
+"rank": 58,
+"top": true
+},
+{
+"symbol": "7750.TW",
+"name": "新代",
+"volume": 3878000,
+"shares": 71843000,
+"turnover": 0.05397881491585819,
+"rank": 59,
+"top": true
+},
+{
+"symbol": "3661.TW",
+"name": "世芯-KY",
+"volume": 4644000,
+"shares": 86409664,
+"turnover": 0.053743988635345234,
+"rank": 60,
+"top": true
+},
+{
+"symbol": "3035.TW",
+"name": "智原",
+"volume": 13901000,
+"shares": 260550313,
+"turnover": 0.053352459415391296,
+"rank": 61,
+"top": true
+},
+{
+"symbol": "2449.TW",
+"name": "京元電子",
+"volume": 68414000,
+"shares": 1283882318,
+"turnover": 0.0532868153419027,
+"rank": 62,
+"top": true
+},
+{
+"symbol": "3260.TWO",
+"name": "威剛",
+"volume": 17902000,
+"shares": 356463418,
+"turnover": 0.0502211421874432,
+"rank": 63,
+"top": true
+},
+{
+"symbol": "8358.TWO",
+"name": "金居",
+"volume": 12615000,
+"shares": 252588000,
+"turnover": 0.0499429901658036,
+"rank": 64,
+"top": true
+},
+{
+"symbol": "8071.TWO",
+"name": "能率網通",
+"volume": 2984000,
+"shares": 60084283,
+"turnover": 0.04966357008870356,
+"rank": 65,
+"top": true
+},
+{
+"symbol": "6263.TWO",
+"name": "普萊德",
+"volume": 3042000,
+"shares": 62500964,
+"turnover": 0.04867124929465088,
+"rank": 66,
+"top": true
+},
+{
+"symbol": "8227.TWO",
+"name": "巨有科技",
+"volume": 1921000,
+"shares": 39543000,
+"turnover": 0.048580026806261535,
+"rank": 67,
+"top": true
+},
+{
+"symbol": "3491.TWO",
+"name": "昇達科",
+"volume": 3331000,
+"shares": 68875125,
+"turnover": 0.048362888633595946,
+"rank": 68,
+"top": true
+},
+{
+"symbol": "6752.TWO",
+"name": "叡揚",
+"volume": 1826000,
+"shares": 38258471,
+"turnover": 0.04772799205697478,
+"rank": 69,
+"top": true
+},
+{
+"symbol": "3163.TWO",
+"name": "波若威",
+"volume": 4488000,
+"shares": 94635370,
+"turnover": 0.04742412905449622,
+"rank": 70,
+"top": true
+},
+{
+"symbol": "5490.TWO",
+"name": "同亨",
+"volume": 4487000,
+"shares": 96152201,
+"turnover": 0.04666559842972289,
+"rank": 71,
+"top": true
+},
+{
+"symbol": "6907.TWO",
+"name": "雅特力-KY",
+"volume": 2814000,
+"shares": 62597000,
+"turnover": 0.044954231033436105,
+"rank": 72,
+"top": true
+},
+{
+"symbol": "6442.TW",
+"name": "光聖",
+"volume": 3569000,
+"shares": 81862552,
+"turnover": 0.043597468107273274,
+"rank": 73,
+"top": true
+},
+{
+"symbol": "8932.TWO",
+"name": "智通*",
+"volume": 17969000,
+"shares": 426013152,
+"turnover": 0.04217944895748195,
+"rank": 74,
+"top": true
+},
+{
+"symbol": "3374.TWO",
+"name": "精材",
+"volume": 11320000,
+"shares": 271364316,
+"turnover": 0.04171513840456458,
+"rank": 75,
+"top": true
+},
+{
+"symbol": "3406.TW",
+"name": "玉晶光",
+"volume": 4882000,
+"shares": 118277503,
+"turnover": 0.04127581218889952,
+"rank": 76,
+"top": true
+},
+{
+"symbol": "6811.TWO",
+"name": "宏碁資訊",
+"volume": 1709000,
+"shares": 41449000,
+"turnover": 0.041231392795966125,
+"rank": 77,
+"top": true
+},
+{
+"symbol": "4577.TWO",
+"name": "達航科技",
+"volume": 2011000,
+"shares": 49137998,
+"turnover": 0.040925558261449724,
+"rank": 78,
+"top": true
+},
+{
+"symbol": "2455.TW",
+"name": "全新",
+"volume": 7548000,
+"shares": 186983443,
+"turnover": 0.04036721048076968,
+"rank": 79,
+"top": true
+},
+{
+"symbol": "6245.TWO",
+"name": "立端",
+"volume": 5854000,
+"shares": 146608303,
+"turnover": 0.03992952568313952,
+"rank": 80,
+"top": true
+},
+{
+"symbol": "6727.TWO",
+"name": "亞泰金屬",
+"volume": 1037000,
+"shares": 26884177,
+"turnover": 0.038572875040958104,
+"rank": 81,
+"top": true
+},
+{
+"symbol": "7777.TWO",
+"name": "能率亞洲",
+"volume": 7620000,
+"shares": 202606250,
+"turnover": 0.03760989604220008,
+"rank": 82,
+"top": true
+},
+{
+"symbol": "3498.TWO",
+"name": "陽程",
+"volume": 2264000,
+"shares": 61273008,
+"turnover": 0.036949385608749614,
+"rank": 83,
+"top": true
+},
+{
+"symbol": "4541.TWO",
+"name": "晟田",
+"volume": 2569000,
+"shares": 72647068,
+"turnover": 0.03536274856956374,
+"rank": 84,
+"top": true
+},
+{
+"symbol": "2368.TW",
+"name": "金像電",
+"volume": 18720000,
+"shares": 530594972,
+"turnover": 0.035281148499085285,
+"rank": 85,
+"top": true
+},
+{
+"symbol": "3234.TWO",
+"name": "光環",
+"volume": 4428000,
+"shares": 127259692,
+"turnover": 0.03479499227453733,
+"rank": 86,
+"top": true
+},
+{
+"symbol": "3624.TWO",
+"name": "光頡",
+"volume": 4019000,
+"shares": 117340842,
+"turnover": 0.03425064906215689,
+"rank": 87,
+"top": true
+},
+{
+"symbol": "3131.TWO",
+"name": "弘塑",
+"volume": 964000,
+"shares": 30413601,
+"turnover": 0.03169634532918348,
+"rank": 88,
+"top": true
+},
+{
+"symbol": "5202.TWO",
+"name": "力新",
+"volume": 2726000,
+"shares": 89094000,
+"turnover": 0.030596897658652658,
+"rank": 89,
+"top": true
+},
+{
+"symbol": "6190.TWO",
+"name": "萬泰科",
+"volume": 5952000,
+"shares": 197317109,
+"turnover": 0.030164642235864098,
+"rank": 90,
+"top": true
+},
+{
+"symbol": "5457.TWO",
+"name": "宣德",
+"volume": 5800000,
+"shares": 196237000,
+"turnover": 0.029556097983560695,
+"rank": 91,
+"top": true
+},
+{
+"symbol": "8099.TWO",
+"name": "大世科",
+"volume": 2955000,
+"shares": 100072800,
+"turnover": 0.029528503249634266,
+"rank": 92,
+"top": true
+},
+{
+"symbol": "4931.TWO",
+"name": "新盛力",
+"volume": 1920000,
+"shares": 65710019,
+"turnover": 0.029219288461931506,
+"rank": 93,
+"top": true
+},
+{
+"symbol": "2376.TW",
+"name": "技嘉",
+"volume": 20893000,
+"shares": 719888886,
+"turnover": 0.029022534458185815,
+"rank": 94,
+"top": true
+},
+{
+"symbol": "3037.TW",
+"name": "欣興",
+"volume": 47335000,
+"shares": 1643873216,
+"turnover": 0.02879479970795996,
+"rank": 95,
+"top": true
+},
+{
+"symbol": "6182.TWO",
+"name": "合晶",
+"volume": 18024000,
+"shares": 640970339,
+"turnover": 0.028119865933453125,
+"rank": 96,
+"top": true
+},
+{
+"symbol": "6805.TW",
+"name": "富世達",
+"volume": 1923000,
+"shares": 68553896,
+"turnover": 0.028050922153279225,
+"rank": 97,
+"top": true
+},
+{
+"symbol": "4991.TWO",
+"name": "環宇-KY",
+"volume": 3362000,
+"shares": 121455705,
+"turnover": 0.027680873450942466,
+"rank": 98,
+"top": true
+},
+{
+"symbol": "4958.TW",
+"name": "臻鼎-KY",
+"volume": 31109000,
+"shares": 1135510067,
+"turnover": 0.02739649863447666,
+"rank": 99,
+"top": true
+},
+{
+"symbol": "6510.TWO",
+"name": "精測",
+"volume": 882000,
+"shares": 32929138,
+"turnover": 0.026784788596652606,
+"rank": 100,
+"top": true
+},
+{
+"symbol": "3264.TWO",
+"name": "欣銓",
+"volume": 13097000,
+"shares": 490170076,
+"turnover": 0.026719297324057784,
+"rank": 101,
+"top": false
+},
+{
+"symbol": "5351.TWO",
+"name": "鈺創",
+"volume": 8561000,
+"shares": 329020781,
+"turnover": 0.026019633088160472,
+"rank": 102,
+"top": false
+},
+{
+"symbol": "6187.TWO",
+"name": "萬潤",
+"volume": 2537000,
+"shares": 98262739,
+"turnover": 0.025818535345325556,
+"rank": 103,
+"top": false
+},
+{
+"symbol": "6620.TWO",
+"name": "漢達",
+"volume": 4279000,
+"shares": 166063400,
+"turnover": 0.025767267200358417,
+"rank": 104,
+"top": false
+},
+{
+"symbol": "4903.TWO",
+"name": "聯光通",
+"volume": 2685000,
+"shares": 105343714,
+"turnover": 0.02548799447112715,
+"rank": 105,
+"top": false
+},
+{
+"symbol": "2451.TW",
+"name": "創見",
+"volume": 10966000,
+"shares": 431294675,
+"turnover": 0.02542577183453517,
+"rank": 106,
+"top": false
+},
+{
+"symbol": "3036.TW",
+"name": "文曄",
+"volume": 34222000,
+"shares": 1346546851,
+"turnover": 0.02541463742950003,
+"rank": 107,
+"top": false
+},
+{
+"symbol": "5314.TWO",
+"name": "世紀*",
+"volume": 30297000,
+"shares": 1203460000,
+"turnover": 0.025174912336097584,
+"rank": 108,
+"top": false
+},
+{
+"symbol": "2344.TW",
+"name": "華邦電",
+"volume": 117678000,
+"shares": 4720490802,
+"turnover": 0.024929187437488835,
+"rank": 109,
+"top": false
+},
+{
+"symbol": "1301.TW",
+"name": "台塑",
+"volume": 156383000,
+"shares": 6365740781,
+"turnover": 0.024566347480997123,
+"rank": 110,
+"top": false
+},
+{
+"symbol": "5340.TWO",
+"name": "建榮",
+"volume": 4487000,
+"shares": 194893964,
+"turnover": 0.023022775605302994,
+"rank": 111,
+"top": false
+},
+{
+"symbol": "6217.TWO",
+"name": "中探針",
+"volume": 2666000,
+"shares": 117210018,
+"turnover": 0.022745496037719234,
+"rank": 112,
+"top": false
+},
+{
+"symbol": "3702.TW",
+"name": "大聯大",
+"volume": 39819000,
+"shares": 1751374307,
+"turnover": 0.02273585939958636,
+"rank": 113,
+"top": false
+},
+{
+"symbol": "1569.TWO",
+"name": "濱川",
+"volume": 3262000,
+"shares": 144247441,
+"turnover": 0.02261391936928711,
+"rank": 114,
+"top": false
+},
+{
+"symbol": "2408.TW",
+"name": "南亞科",
+"volume": 76383000,
+"shares": 3450205894,
+"turnover": 0.022138678776484635,
+"rank": 115,
+"top": false
+},
+{
+"symbol": "8926.TW",
+"name": "台汽電",
+"volume": 18182000,
+"shares": 830282000,
+"turnover": 0.02189858385464216,
+"rank": 116,
+"top": false
+},
+{
+"symbol": "6147.TWO",
+"name": "頎邦",
+"volume": 16145000,
+"shares": 744577539,
+"turnover": 0.02168343678709868,
+"rank": 117,
+"top": false
+},
+{
+"symbol": "3363.TWO",
+"name": "上詮",
+"volume": 2449000,
+"shares": 113640567,
+"turnover": 0.021550402859218398,
+"rank": 118,
+"top": false
+},
+{
+"symbol": "5269.TW",
+"name": "祥碩",
+"volume": 1574000,
+"shares": 74155499,
+"turnover": 0.021225667971029365,
+"rank": 119,
+"top": false
+},
+{
+"symbol": "3693.TWO",
+"name": "營邦",
+"volume": 911000,
+"shares": 42990694,
+"turnover": 0.02119063255875795,
+"rank": 120,
+"top": false
+},
+{
+"symbol": "3211.TWO",
+"name": "順達",
+"volume": 3252000,
+"shares": 155479823,
+"turnover": 0.020915897235102975,
+"rank": 121,
+"top": false
+},
+{
+"symbol": "6683.TWO",
+"name": "雍智科技",
+"volume": 561000,
+"shares": 27552661,
+"turnover": 0.02036100977687781,
+"rank": 122,
+"top": false
+},
+{
+"symbol": "2337.TW",
+"name": "旺宏",
+"volume": 40276000,
+"shares": 1986260975,
+"turnover": 0.02027729513237806,
+"rank": 123,
+"top": false
+},
+{
+"symbol": "3443.TW",
+"name": "創意",
+"volume": 2703000,
+"shares": 134011911,
+"turnover": 0.02016984893230871,
+"rank": 124,
+"top": false
+},
+{
+"symbol": "3691.TWO",
+"name": "碩禾",
+"volume": 2031000,
+"shares": 101883420,
+"turnover": 0.019934548722451602,
+"rank": 125,
+"top": false
+},
+{
+"symbol": "8155.TWO",
+"name": "博智",
+"volume": 1233000,
+"shares": 62885179,
+"turnover": 0.019607163716588927,
+"rank": 126,
+"top": false
+},
+{
+"symbol": "6488.TWO",
+"name": "環球晶",
+"volume": 10326000,
+"shares": 528113725,
+"turnover": 0.01955260677991279,
+"rank": 127,
+"top": false
+},
+{
+"symbol": "3706.TW",
+"name": "神達",
+"volume": 28457000,
+"shares": 1459933715,
+"turnover": 0.019491980839691753,
+"rank": 128,
+"top": false
+},
+{
+"symbol": "8042.TWO",
+"name": "金山電",
+"volume": 2772000,
+"shares": 142860418,
+"turnover": 0.01940355515409454,
+"rank": 129,
+"top": false
+},
+{
+"symbol": "6669.TW",
+"name": "緯穎",
+"volume": 11257000,
+"shares": 584025499,
+"turnover": 0.019274843340359015,
+"rank": 130,
+"top": false
+},
+{
+"symbol": "6515.TW",
+"name": "穎崴",
+"volume": 690000,
+"shares": 36478653,
+"turnover": 0.018915172114496663,
+"rank": 131,
+"top": false
+},
+{
+"symbol": "2327.TW",
+"name": "國巨*",
+"volume": 38474000,
+"shares": 2063128462,
+"turnover": 0.01864837828018874,
+"rank": 132,
+"top": false
+},
+{
+"symbol": "8299.TWO",
+"name": "群聯",
+"volume": 3938000,
+"shares": 221439247,
+"turnover": 0.017783658738687817,
+"rank": 133,
+"top": false
+},
+{
+"symbol": "2891.TW",
+"name": "中信金",
+"volume": 347753000,
+"shares": 19675932806,
+"turnover": 0.017674028643458056,
+"rank": 134,
+"top": false
+},
+{
+"symbol": "3231.TW",
+"name": "緯創",
+"volume": 59442000,
+"shares": 3429842250,
+"turnover": 0.017330826220943542,
+"rank": 135,
+"top": false
+},
+{
+"symbol": "4971.TWO",
+"name": "IET-KY",
+"volume": 810000,
+"shares": 47309743,
+"turnover": 0.017121209049899087,
+"rank": 136,
+"top": false
+},
+{
+"symbol": "1519.TW",
+"name": "華城",
+"volume": 5845000,
+"shares": 347468929,
+"turnover": 0.016821647958053826,
+"rank": 137,
+"top": false
+},
+{
+"symbol": "3088.TWO",
+"name": "艾訊",
+"volume": 1899000,
+"shares": 113011197,
+"turnover": 0.016803644686641094,
+"rank": 138,
+"top": false
+},
+{
+"symbol": "2409.TW",
+"name": "友達",
+"volume": 125476000,
+"shares": 7547098972,
+"turnover": 0.016625726052556133,
+"rank": 139,
+"top": false
+},
+{
+"symbol": "3665.TW",
+"name": "貿聯-KY",
+"volume": 3307000,
+"shares": 199578405,
+"turnover": 0.0165699289960755,
+"rank": 140,
+"top": false
+},
+{
+"symbol": "2379.TW",
+"name": "瑞昱",
+"volume": 8504000,
+"shares": 515512641,
+"turnover": 0.016496200720711326,
+"rank": 141,
+"top": false
+},
+{
+"symbol": "5289.TWO",
+"name": "宜鼎",
+"volume": 1600000,
+"shares": 98340331,
+"turnover": 0.01627002862131916,
+"rank": 142,
+"top": false
+},
+{
+"symbol": "3533.TW",
+"name": "嘉澤",
+"volume": 1808000,
+"shares": 112534691,
+"turnover": 0.016066156879570585,
+"rank": 143,
+"top": false
+},
+{
+"symbol": "6949.TW",
+"name": "沛爾*-創",
+"volume": 20592000,
+"shares": 1315601000,
+"turnover": 0.015652162015687126,
+"rank": 144,
+"top": false
+},
+{
+"symbol": "7717.TWO",
+"name": "萊德光電-KY",
+"volume": 383000,
+"shares": 24831518,
+"turnover": 0.015423946292771952,
+"rank": 145,
+"top": false
+},
+{
+"symbol": "5274.TWO",
+"name": "信驊",
+"volume": 637000,
+"shares": 41582953,
+"turnover": 0.015318777384569104,
+"rank": 146,
+"top": false
+},
+{
+"symbol": "6188.TWO",
+"name": "廣明",
+"volume": 4253000,
+"shares": 278358910,
+"turnover": 0.015278835514911306,
+"rank": 147,
+"top": false
+},
+{
+"symbol": "1303.TW",
+"name": "南亞",
+"volume": 120006000,
+"shares": 7930821589,
+"turnover": 0.015131597483726979,
+"rank": 148,
+"top": false
+},
+{
+"symbol": "6770.TW",
+"name": "力積電",
+"volume": 70993000,
+"shares": 4719067104,
+"turnover": 0.015043863211825182,
+"rank": 149,
+"top": false
+},
+{
+"symbol": "2542.TW",
+"name": "興富發",
+"volume": 32088000,
+"shares": 2153083539,
+"turnover": 0.014903276820788514,
+"rank": 150,
+"top": false
+},
+{
+"symbol": "3008.TW",
+"name": "大立光",
+"volume": 1935000,
+"shares": 130798197,
+"turnover": 0.014793781905112957,
+"rank": 151,
+"top": false
+},
+{
+"symbol": "3653.TW",
+"name": "健策",
+"volume": 2104000,
+"shares": 147203558,
+"turnover": 0.014293132778760688,
+"rank": 152,
+"top": false
+},
+{
+"symbol": "6223.TWO",
+"name": "旺矽",
+"volume": 1372000,
+"shares": 97981309,
+"turnover": 0.014002670652215924,
+"rank": 153,
+"top": false
+},
+{
+"symbol": "6274.TWO",
+"name": "台燿",
+"volume": 3880000,
+"shares": 299460093,
+"turnover": 0.012956651289091799,
+"rank": 154,
+"top": false
+},
+{
+"symbol": "2360.TW",
+"name": "致茂",
+"volume": 5422000,
+"shares": 425245742,
+"turnover": 0.012750274640022145,
+"rank": 155,
+"top": false
+},
+{
+"symbol": "6290.TWO",
+"name": "良維",
+"volume": 2153000,
+"shares": 169735741,
+"turnover": 0.012684423370797315,
+"rank": 156,
+"top": false
+},
+{
+"symbol": "2345.TW",
+"name": "智邦",
+"volume": 6997000,
+"shares": 561117897,
+"turnover": 0.012469750185138009,
+"rank": 157,
+"top": false
+},
+{
+"symbol": "7856.TWO",
+"name": "漢測",
+"volume": 410000,
+"shares": 33000000,
+"turnover": 0.012424242424242424,
+"rank": 158,
+"top": false
+},
+{
+"symbol": "2880.TW",
+"name": "華南金",
+"volume": 174061000,
+"shares": 14056134739,
+"turnover": 0.012383276286976122,
+"rank": 159,
+"top": false
+},
+{
+"symbol": "3481.TW",
+"name": "群創",
+"volume": 98872000,
+"shares": 8024373337,
+"turnover": 0.01232146061102441,
+"rank": 160,
+"top": false
+},
+{
+"symbol": "2383.TW",
+"name": "台光電",
+"volume": 4368000,
+"shares": 358321114,
+"turnover": 0.012190183132775145,
+"rank": 161,
+"top": false
+},
+{
+"symbol": "2105.TW",
+"name": "正新",
+"volume": 38690000,
+"shares": 3241415536,
+"turnover": 0.011936143197408306,
+"rank": 162,
+"top": false
+},
+{
+"symbol": "6919.TW",
+"name": "康霈*",
+"volume": 18455000,
+"shares": 1560448860,
+"turnover": 0.011826725292362353,
+"rank": 163,
+"top": false
+},
+{
+"symbol": "3293.TWO",
+"name": "鈊象",
+"volume": 3254000,
+"shares": 281801560,
+"turnover": 0.011547132670237879,
+"rank": 164,
+"top": false
+},
+{
+"symbol": "2395.TW",
+"name": "研華",
+"volume": 9968000,
+"shares": 869046008,
+"turnover": 0.011470048660530755,
+"rank": 165,
+"top": false
+},
+{
+"symbol": "6186.TWO",
+"name": "新潤",
+"volume": 2571000,
+"shares": 226907598,
+"turnover": 0.01133060339389781,
+"rank": 166,
+"top": false
+},
+{
+"symbol": "3529.TWO",
+"name": "力旺",
+"volume": 827000,
+"shares": 74686492,
+"turnover": 0.011072952790445694,
+"rank": 167,
+"top": false
+},
+{
+"symbol": "2382.TW",
+"name": "廣達",
+"volume": 43026000,
+"shares": 4107627432,
+"turnover": 0.01047465981573959,
+"rank": 168,
+"top": false
+},
+{
+"symbol": "2324.TW",
+"name": "仁寶",
+"volume": 45762000,
+"shares": 4407146625,
+"turnover": 0.010383589177725623,
+"rank": 169,
+"top": false
+},
+{
+"symbol": "6244.TWO",
+"name": "茂迪",
+"volume": 4005000,
+"shares": 387041875,
+"turnover": 0.010347717543482859,
+"rank": 170,
+"top": false
+},
+{
+"symbol": "2615.TW",
+"name": "萬海",
+"volume": 28799000,
+"shares": 2806146293,
+"turnover": 0.010262829158921544,
+"rank": 171,
+"top": false
+},
+{
+"symbol": "2618.TW",
+"name": "長榮航",
+"volume": 55229000,
+"shares": 5400444335,
+"turnover": 0.010226751091954362,
+"rank": 172,
+"top": false
+},
+{
+"symbol": "2303.TW",
+"name": "聯電",
+"volume": 127775000,
+"shares": 12569520480,
+"turnover": 0.010165463368575538,
+"rank": 173,
+"top": false
+},
+{
+"symbol": "3017.TW",
+"name": "奇鋐",
+"volume": 3999000,
+"shares": 394478607,
+"turnover": 0.010137431863320284,
+"rank": 174,
+"top": false
+},
+{
+"symbol": "5483.TWO",
+"name": "中美晶",
+"volume": 6442000,
+"shares": 641221651,
+"turnover": 0.010046448041724032,
+"rank": 175,
+"top": false
+},
+{
+"symbol": "2027.TW",
+"name": "大成鋼",
+"volume": 24873000,
+"shares": 2584260615,
+"turnover": 0.00962480326311826,
+"rank": 176,
+"top": false
+},
+{
+"symbol": "2301.TW",
+"name": "光寶科",
+"volume": 21275000,
+"shares": 2276107763,
+"turnover": 0.009347096981014075,
+"rank": 177,
+"top": false
+},
+{
+"symbol": "3680.TWO",
+"name": "家登",
+"volume": 904000,
+"shares": 97038990,
+"turnover": 0.009315843044120718,
+"rank": 178,
+"top": false
+},
+{
+"symbol": "8076.TWO",
+"name": "伍豐",
+"volume": 2705000,
+"shares": 292213592,
+"turnover": 0.009256927377970837,
+"rank": 179,
+"top": false
+},
+{
+"symbol": "2886.TW",
+"name": "兆豐金",
+"volume": 137008000,
+"shares": 14833378282,
+"turnover": 0.009236466393246129,
+"rank": 180,
+"top": false
+},
+{
+"symbol": "3718.TWO",
+"name": "中光電投控",
+"volume": 3505000,
+"shares": 390981110,
+"turnover": 0.008964627472667413,
+"rank": 181,
+"top": false
+},
+{
+"symbol": "4966.TWO",
+"name": "譜瑞-KY",
+"volume": 705000,
+"shares": 78957788,
+"turnover": 0.008928821562225122,
+"rank": 182,
+"top": false
+},
+{
+"symbol": "6121.TWO",
+"name": "新普",
+"volume": 1562000,
+"shares": 184970519,
+"turnover": 0.00844458894554975,
+"rank": 183,
+"top": false
+},
+{
+"symbol": "3044.TW",
+"name": "健鼎",
+"volume": 4241000,
+"shares": 525605898,
+"turnover": 0.008068783124652075,
+"rank": 184,
+"top": false
+},
+{
+"symbol": "3707.TWO",
+"name": "漢磊",
+"volume": 3121000,
+"shares": 401125241,
+"turnover": 0.007780612339974886,
+"rank": 185,
+"top": false
+},
+{
+"symbol": "2059.TW",
+"name": "川湖",
+"volume": 728000,
+"shares": 95297072,
+"turnover": 0.007639269336627677,
+"rank": 186,
+"top": false
+},
+{
+"symbol": "2357.TW",
+"name": "華碩",
+"volume": 5667000,
+"shares": 742760280,
+"turnover": 0.007629648693653893,
+"rank": 187,
+"top": false
+},
+{
+"symbol": "8069.TWO",
+"name": "元太",
+"volume": 8746000,
+"shares": 1155193105,
+"turnover": 0.007571028568422766,
+"rank": 188,
+"top": false
+},
+{
+"symbol": "4743.TWO",
+"name": "合一",
+"volume": 3589000,
+"shares": 480548486,
+"turnover": 0.0074685491777826555,
+"rank": 189,
+"top": false
+},
+{
+"symbol": "3711.TW",
+"name": "日月光投控",
+"volume": 31290000,
+"shares": 4488089243,
+"turnover": 0.006971786501082282,
+"rank": 190,
+"top": false
+},
+{
+"symbol": "1402.TW",
+"name": "遠東新",
+"volume": 36660000,
+"shares": 5352875227,
+"turnover": 0.0068486558055914125,
+"rank": 191,
+"top": false
+},
+{
+"symbol": "6116.TW",
+"name": "彩晶",
+"volume": 19051000,
+"shares": 2858654851,
+"turnover": 0.006664323254462034,
+"rank": 192,
+"top": false
+},
+{
+"symbol": "1785.TWO",
+"name": "光洋科",
+"volume": 3861000,
+"shares": 595950743,
+"turnover": 0.006478723359859961,
+"rank": 193,
+"top": false
+},
+{
+"symbol": "7769.TW",
+"name": "鴻勁",
+"volume": 1162000,
+"shares": 179930000,
+"turnover": 0.006458067026065693,
+"rank": 194,
+"top": false
+},
+{
+"symbol": "2454.TW",
+"name": "聯發科",
+"volume": 9642000,
+"shares": 1604923907,
+"turnover": 0.006007761463297836,
+"rank": 195,
+"top": false
+},
+{
+"symbol": "2356.TW",
+"name": "英業達",
+"volume": 20277000,
+"shares": 3587475066,
+"turnover": 0.005652164719463447,
+"rank": 196,
+"top": false
+},
+{
+"symbol": "2308.TW",
+"name": "台達電",
+"volume": 14029000,
+"shares": 2597543329,
+"turnover": 0.005400872371742447,
+"rank": 197,
+"top": false
+},
+{
+"symbol": "2603.TW",
+"name": "長榮",
+"volume": 11526000,
+"shares": 2165042996,
+"turnover": 0.0053236818027608355,
+"rank": 198,
+"top": false
+},
+{
+"symbol": "3045.TW",
+"name": "台灣大",
+"volume": 18798000,
+"shares": 3723431015,
+"turnover": 0.005048569430794195,
+"rank": 199,
+"top": false
+},
+{
+"symbol": "2890.TW",
+"name": "永豐金",
+"volume": 75678000,
+"shares": 15422168721,
+"turnover": 0.00490709195114375,
+"rank": 200,
+"top": false
+},
+{
+"symbol": "2845.TW",
+"name": "遠東銀",
+"volume": 23882000,
+"shares": 4923424883,
+"turnover": 0.004850688406450904,
+"rank": 201,
+"top": false
+},
+{
+"symbol": "5536.TWO",
+"name": "聖暉*",
+"volume": 595000,
+"shares": 124080930,
+"turnover": 0.004795257417880411,
+"rank": 202,
+"top": false
+},
+{
+"symbol": "2610.TW",
+"name": "華航",
+"volume": 27672000,
+"shares": 6144988558,
+"turnover": 0.004503181696567124,
+"rank": 203,
+"top": false
+},
+{
+"symbol": "6505.TW",
+"name": "台塑化",
+"volume": 41841000,
+"shares": 9525959652,
+"turnover": 0.0043923133761348,
+"rank": 204,
+"top": false
+},
+{
+"symbol": "2883.TW",
+"name": "凱基金",
+"volume": 74273000,
+"shares": 16974612475,
+"turnover": 0.004375534352220904,
+"rank": 205,
+"top": false
+},
+{
+"symbol": "4749.TWO",
+"name": "新應材",
+"volume": 411000,
+"shares": 94732865,
+"turnover": 0.004338515466622908,
+"rank": 206,
+"top": false
+},
+{
+"symbol": "2887.TW",
+"name": "台新新光金",
+"volume": 106808000,
+"shares": 25115061997,
+"turnover": 0.004252746818333884,
+"rank": 207,
+"top": false
+},
+{
+"symbol": "1101.TW",
+"name": "台泥",
+"volume": 31717000,
+"shares": 7523181742,
+"turnover": 0.004215902405086415,
+"rank": 208,
+"top": false
+},
+{
+"symbol": "2884.TW",
+"name": "玉山金",
+"volume": 66756000,
+"shares": 17723510471,
+"turnover": 0.00376652244538288,
+"rank": 209,
+"top": false
+},
+{
+"symbol": "2317.TW",
+"name": "鴻海",
+"volume": 52153000,
+"shares": 14075746497,
+"turnover": 0.003705167609484549,
+"rank": 210,
+"top": false
+},
+{
+"symbol": "6446.TW",
+"name": "藥華藥",
+"volume": 1498000,
+"shares": 422442636,
+"turnover": 0.003546043586377015,
+"rank": 211,
+"top": false
+},
+{
+"symbol": "7734.TWO",
+"name": "印能科技",
+"volume": 395000,
+"shares": 112000000,
+"turnover": 0.003526785714285714,
+"rank": 212,
+"top": false
+},
+{
+"symbol": "8415.TWO",
+"name": "大國鋼",
+"volume": 3548000,
+"shares": 1031500000,
+"turnover": 0.0034396509936984974,
+"rank": 213,
+"top": false
+},
+{
+"symbol": "5347.TWO",
+"name": "世界",
+"volume": 6125000,
+"shares": 1878502192,
+"turnover": 0.0032605764454705518,
+"rank": 214,
+"top": false
+},
+{
+"symbol": "1216.TW",
+"name": "統一",
+"volume": 18299000,
+"shares": 5682015421,
+"turnover": 0.003220512202830222,
+"rank": 215,
+"top": false
+},
+{
+"symbol": "5904.TWO",
+"name": "寶雅*",
+"volume": 3152000,
+"shares": 1064438260,
+"turnover": 0.002961186306850714,
+"rank": 216,
+"top": false
+},
+{
+"symbol": "2882.TW",
+"name": "國泰金",
+"volume": 41963000,
+"shares": 14669210128,
+"turnover": 0.0028606175543087154,
+"rank": 217,
+"top": false
+},
+{
+"symbol": "2002.TW",
+"name": "中鋼",
+"volume": 42737000,
+"shares": 15734860997,
+"turnover": 0.002716071022689569,
+"rank": 218,
+"top": false
+},
+{
+"symbol": "2881.TW",
+"name": "富邦金",
+"volume": 37434000,
+"shares": 14007364952,
+"turnover": 0.0026724512517720257,
+"rank": 219,
+"top": false
+},
+{
+"symbol": "2892.TW",
+"name": "第一金",
+"volume": 38368000,
+"shares": 14379468650,
+"turnover": 0.0026682488020862995,
+"rank": 220,
+"top": false
+},
+{
+"symbol": "2801.TW",
+"name": "彰銀",
+"volume": 30849000,
+"shares": 12060197409,
+"turnover": 0.0025579183286816463,
+"rank": 221,
+"top": false
+},
+{
+"symbol": "2885.TW",
+"name": "元大金",
+"volume": 35329000,
+"shares": 13864395944,
+"turnover": 0.002548181698120724,
+"rank": 222,
+"top": false
+},
+{
+"symbol": "2330.TW",
+"name": "台積電",
+"volume": 48946000,
+"shares": 25932364970,
+"turnover": 0.0018874483702748844,
+"rank": 223,
+"top": false
+},
+{
+"symbol": "2412.TW",
+"name": "中華電",
+"volume": 14542000,
+"shares": 7757446545,
+"turnover": 0.0018745859111814222,
+"rank": 224,
+"top": false
+},
+{
+"symbol": "2834.TW",
+"name": "臺企銀",
+"volume": 19114000,
+"shares": 10398326179,
+"turnover": 0.0018381804601015296,
+"rank": 225,
+"top": false
+}
+]
+}
