@@ -316,7 +316,7 @@ def second_signal(day: list[Bar], prev_close: float | None, zones, last_min: int
     return None, p1
 
 
-def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min: int | None = None,
+def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min: int | None = None,
           min_up: float = 0.01, second: bool = True) -> None:
     """盤中盯盤：每 poll 秒抓一次今天的 5 分 K，只用收完的 K 棒判斷；出現訊號就響鈴＋印出。
     second＝True（預設，高週轉股）：二攻不過才進場，第一次收回下緣先發「預備」；False：第一次收回下緣就進（舊版 Z）。"""
@@ -364,19 +364,24 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
     while plan and len(done) < len(plan):
         now = dt.datetime.now(TZ)
         mnow = now.hour * 60 + now.minute - 9 * 60
-        if mnow >= last_min + 30:      # 資料晚約 20 分鐘，多等一下才看得到最後一根
+        if mnow >= last_min + 30:      # 萬一退回國際版（晚約 20 分鐘），多等一下才看得到最後一根
             break
         lag = []
         for sym, (pc, zs) in plan.items():
             if sym in done:
                 continue
-            try:
-                bars = [b for b in chart(sym, "1d", "5m") if b.time().date() == today]
-            except Exception:  # noqa: BLE001
-                continue
-            # 只用已經收完的 K 棒：用 Yahoo 的最新成交時間判斷（不能用現在時間：資料晚約 20 分鐘，
-            # 最新那根其實只有一兩分鐘的資料）；時間不在 5 分鐘整點上的那根是 Yahoo 的「進行中」K 棒，不用。
-            t_data = LAST_TRADE.get(sym) or now.timestamp()
+            live = tw_live_5m(sym, now.timestamp())   # 先用 Yahoo 奇摩（即時）
+            if live and live[0]:
+                bars, t_data = live
+                bars = [b for b in bars if b.time().date() == today]
+            else:                                      # 抓不到才退回 Yahoo 國際版（台股晚約 20 分鐘）
+                try:
+                    bars = [b for b in chart(sym, "1d", "5m") if b.time().date() == today]
+                except Exception:  # noqa: BLE001
+                    continue
+                t_data = LAST_TRADE.get(sym) or now.timestamp()
+            # 只用已經收完的 K 棒：用資料的最新成交時間判斷（國際版晚約 20 分鐘，最新那根其實只有一兩分鐘的資料）；
+            # 時間不在 5 分鐘整點上的那根是國際版的「進行中」K 棒，不用。
             closed = [b for b in bars if b.ts % 300 == 0 and b.ts + 300 <= t_data + 5]
             lag.append(now.timestamp() - t_data)
             if second:
@@ -412,7 +417,8 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
                           f"（區間 {fp(lo)}～{fp(hi)}）→ 下一根開盤空，停損 {fp(stop)}，抱到 13:20\n")
             time.sleep(0.5)
         if lag:
-            print(f"{now:%H:%M:%S} 掃描完，Yahoo 資料比現在晚 {max(0, min(lag)) / 60:.0f} 分鐘（通知也會晚這麼多，進場請看券商即時圖）")
+            lg = max(0, max(lag)) / 60
+            print(f"{now:%H:%M:%S} 掃描完，資料最慢的一檔比現在晚 {lg:.0f} 分鐘" + ("（Yahoo 奇摩抓不到，用了國際版：通知會晚這麼多，進場請看券商即時圖）" if lg >= 3 else "（即時）"))
         time.sleep(poll)
     print("訊號時段結束。" if plan else "沒有可以盯的股票。")
 
@@ -456,6 +462,38 @@ def chart(sym: str, range_: str, interval: str) -> list[Bar]:
         if None not in (o, h, l, c):
             out.append(Bar(t, float(o), float(h), float(l), float(c), float((qt.get("volume") or [0] * (i + 1))[i] or 0)))
     return out
+
+
+def tw_live_5m(sym: str, now_ts: float | None = None) -> tuple[list[Bar], float] | None:
+    """Yahoo 奇摩股市（tw.stock.yahoo.com）報價頁內嵌的當天 1 分 K（即時，約晚十幾秒），合成 5 分 K。
+    頁面的 1 分 K 時間標的是「那一分鐘結束」（標 09:01 的是 09:00～09:01），成交量單位是張。
+    回傳（今天的 5 分 K，開始時間在 5 分鐘整點上；資料時間＝min(現在, 最新成交時間)），抓不到回 None。"""
+    try:
+        s = _get(f"https://tw.stock.yahoo.com/quote/{sym}", 2).decode("utf-8", "replace")
+        k = s.find('"libra":{"' + sym + '":')
+        k = s.find("{", k + 10) if k >= 0 else s.rfind('{"meta":', 0, s.index('"timestamp":['))
+        o, _ = json.JSONDecoder().raw_decode(s[k:])
+        if (o.get("meta") or {}).get("symbol", sym) != sym:
+            return None
+        q = o["indicators"]["quote"][0]
+    except Exception:  # noqa: BLE001
+        return None
+    now_ts = now_ts or time.time()
+    t_data = min(now_ts, float(o["meta"].get("regularMarketTime") or now_ts))
+    buck: dict[int, list] = {}
+    for i, t in enumerate(o.get("timestamp") or []):
+        op, hi, lo, cl = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
+        if None in (op, hi, lo, cl):
+            continue
+        st = t - 60
+        b0 = st - st % 300
+        v = float(q["volume"][i] or 0) * 1000
+        if b0 not in buck:
+            buck[b0] = [float(op), float(hi), float(lo), float(cl), v]
+        else:
+            x = buck[b0]
+            x[1], x[2], x[3], x[4] = max(x[1], hi), min(x[2], lo), float(cl), x[4] + v
+    return [Bar(t, *x) for t, x in sorted(buck.items())], t_data
 
 
 def get_data(code: str):
