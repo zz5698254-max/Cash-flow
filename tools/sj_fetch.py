@@ -127,14 +127,37 @@ def find_contract(api, code: str):
     return None
 
 
-def default_symbols() -> list[str]:
+def default_symbols(start: dt.date, end: dt.date, every: bool = False) -> list[str]:
+    """data/raw/daily5y 的股票，照「start～end 進現行名單的天數」由多到少排（先抓最常用到的）；
+    從來沒進過名單的不抓（every=True 就全部抓，排在最後）。
+    現行名單＝前一天量 ≥5,000 張且週轉前 100、昨漲 ≥1%、昨收 ≥50 元、非嚴重套牢。"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import case_book as CB
+    import zone_tool as ZT
+    from market_data import load
     d = os.path.join(ROOT, "data/raw/daily5y")
-    return sorted(f[:-11] for f in os.listdir(d) if f.endswith("_1d_5y.json"))
+    names = json.load(open(os.path.join(ROOT, "data/tw_profiles.json"), encoding="utf-8"))
+    ds = {f[:-11]: [b for b in load(os.path.join(d, f)) if b.time(8).date() <= end]
+          for f in os.listdir(d) if f.endswith("_1d_5y.json")}
+    tags = CB.tag_table(ds, {k: v.get("shares") for k, v in names.items()})
+    cnt = {s: 0 for s in ds}
+    for s, bars in ds.items():
+        for i in range(121, len(bars)):
+            if bars[i].time(8).date() < start:
+                continue
+            r = tags.get(bars[i - 1].time(8).date(), {}).get(s)
+            h = bars[i - 120:i]
+            if (r and r[2] and bars[i - 1].close / bars[i - 2].close - 1 >= 0.01 and h[-1].close >= 50
+                    and not ZT.trapped(ZT.overhead(h))):
+                cnt[s] += 1
+    order = sorted(ds, key=lambda s: (-cnt[s], s))
+    return order if every else [s for s in order if cnt[s] > 0]
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--symbols", nargs="*", help="預設＝data/raw/daily5y 裡的 227 檔")
+    ap.add_argument("--symbols", nargs="*", help="預設＝data/raw/daily5y 裡曾經進過現行名單的股票，常進名單的先抓")
+    ap.add_argument("--all", action="store_true", help="227 檔全部抓（沒進過名單的排最後）")
     ap.add_argument("--start", default="2024-12-01")
     ap.add_argument("--end", default=dt.date.today().isoformat())
     ap.add_argument("--out", default=os.path.join(ROOT, "data/raw/sj5m"))
@@ -166,7 +189,7 @@ def main(argv=None):
     print("登入成功，開始抓資料", flush=True)
     os.makedirs(a.out, exist_ok=True)
     start, end = dt.date.fromisoformat(a.start), dt.date.fromisoformat(a.end)
-    syms = a.symbols or default_symbols()
+    syms = a.symbols or default_symbols(start, end, a.all)
     try:
         for n, sym in enumerate(syms, 1):
             path = os.path.join(a.out, f"{sym}_5m_sj.json")
