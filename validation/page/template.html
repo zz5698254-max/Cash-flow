@@ -75,12 +75,21 @@ tr.tzr td{text-align:left;white-space:normal;background:var(--panel)}
 .nav a{color:#e6f5c8;flex:none}
 a{color:var(--acc)}
 .disc{font-size:15px;color:var(--mute)}
+.ecards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px;margin-top:18px}
+.ecard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.ecard h3{margin:0 0 4px;font-size:19px}
+.ecard .rule{margin:0 0 8px;font-size:15px}
+.ecard .chart{padding:0}
+.ecard .k{display:inline-block;font:700 13px "Inter Tight";padding:2px 8px;border-radius:6px;background:var(--acc);color:var(--bg);margin-right:6px;vertical-align:2px}
+.ecard .k.bad{background:var(--bad)}
+tr.best td{font-weight:700}
+.ecard figcaption b{color:var(--ink)}
 </style>
 </head>
 <body>
 <section class="band hero">
 <div class="wrap">
-<nav class="nav scroll"><a href="#steps">五個步驟</a><a href="#zones">區間怎麼畫</a><a href="#loss">輸的樣子</a><a href="#exit">出場</a><a href="#watch">觀察名單</a><a href="#limits">限制</a></nav>
+<nav class="nav scroll"><a href="#steps">五個步驟</a><a href="#entries">進場結構</a><a href="#zones">區間怎麼畫</a><a href="#loss">輸的樣子</a><a href="#exit">出場</a><a href="#watch">觀察名單</a><a href="#limits">限制</a></nav>
 <h1>昨天漲、碰區間收不上去，5 分 K 收回下緣就空</h1>
 <p>這是回測裡唯一扣完成本還賺錢的打法：54 檔大型股、2026-10-22～12-16 共 39 個交易日。</p>
 <div class="figs">
@@ -101,9 +110,34 @@ a{color:var(--acc)}
 <div class="step"><h3>選日子</h3><p>昨天收漲 1% 以上。昨天沒漲 1% 的日子，同樣的打法每筆是虧的（−0.17%）。</p></div>
 <div class="step"><h3>盤前畫區間</h3><p>前 20 天 15 分 K 轉折最密的區（下一節）。盤中不改。</p></div>
 <div class="step"><h3>等它從下面碰進來</h3><p>前一根收在下緣以下，這根最高碰到下緣，才算「到了」。開盤就在區間裡不算。</p></div>
-<div class="step"><h3>收不上去、收回下緣</h3><p>還沒有一根收在上緣以上，就出現一根收在下緣以下 → 下一根開盤空。收上上緣＝突破，這次不做。12:30 以後不做。</p></div>
+<div class="step"><h3>收不上去、收回下緣</h3><p>還沒有一根收在上緣以上，就出現一根收在下緣以下 → 下一根開盤空。收上上緣＝突破，這次不做。高週轉股改成等二攻不過才空（下一節）。</p></div>
 <div class="step"><h3>停損上緣＋1 檔，抱到 13:20</h3><p>停損中位數離進場約 2.4%。抱不住就用「跌了 1 個區間寬度以後，停損移到進場價」。</p></div>
 </div>
+</div>
+</section>
+
+<section class="band" id="entries">
+<div class="wrap">
+<h2>進場結構：高週轉股不要第一次收回就空，等二攻不過</h2>
+<p>高週轉股影線長，第一次收回下緣就空，四成會被掃到停損。改成等「二攻」：第一次收回下緣只是<b>預備</b>，等它再攻一次、攻不過、再收下去才空。停損和出場都不變：碰進來以來最高（至少上緣）＋1 檔，盤中碰到就出，沒碰到抱到 13:20。</p>
+<div class="scroll"><table aria-label="五種進場結構在高週轉股的回測結果">
+<thead><tr><th>進場結構（訊號在 10:00 前）</th><th>筆數</th><th>每筆淨</th><th>分群 t</th><th>被停損</th><th>每個股票日</th></tr></thead>
+<tbody>
+<tr><td>Z 現行：第一次收回下緣就空</td><td>134</td><td>+0.95%</td><td>1.2</td><td>39%</td><td>+0.54%</td></tr>
+<tr><td>M 區間內二攻（M 頭）</td><td>8</td><td>+2.60%</td><td>1.7</td><td>25%</td><td>+0.09%</td></tr>
+<tr><td>RH 脫離下緣後二攻、沒過一攻高</td><td>64</td><td>+1.90%</td><td>2.7</td><td>30%</td><td>+0.52%</td></tr>
+<tr><td>RN 下緣下二攻、沒碰回區間</td><td>28</td><td>+2.10%</td><td>2.6</td><td>11%</td><td>+0.25%</td></tr>
+<tr class="best"><td>RH＋RN 哪個先到做哪個（現在用的）</td><td>81</td><td>+1.90%</td><td>3.0</td><td>23%</td><td>+0.66%</td></tr>
+</tbody></table></div>
+<p class="muted">每天照前一天的兩個標籤挑（量 ≥5 千張、週轉率前 100），昨漲 ≥1%、50 元以上、非套牢，2026-10-20～12-17 約 40 個交易日、233 個股票日。「每個股票日」＝總報酬 ÷ 符合條件的股票日，沒進場的算 0，用來比「少做幾筆」值不值得。扣不打折成本。訊號放寬到 11:00 前，RH＋RN 每筆 +1.60%、每個股票日 +0.75%。</p>
+<div class="ecards">
+<div class="ecard"><h3><span class="k bad">Z</span>第一次收回就空：被掃</h3><p class="rule">碰進區間、第一根收回下緣以下就空。高週轉股常常再拉一根影線把停損掃掉。</p><figure class="chart"><svg id="exZ" role="img" aria-label="第一次收回就空、被停損的真實案例"></svg><figcaption id="exZcap"></figcaption></figure></div>
+<div class="ecard"><h3><span class="k">RH</span>脫離下緣後二攻、沒過一攻高</h3><p class="rule">第一次收破下緣不做（預備）。之後反彈又碰回下緣以上＝二攻，二攻最高沒超過一攻高點，再一根收回下緣以下 → 下一根開盤空。過了一攻高就取消。</p><figure class="chart"><svg id="exRH" role="img" aria-label="脫離下緣後二攻不過的真實案例"></svg><figcaption id="exRHcap"></figcaption></figure></div>
+<div class="ecard"><h3><span class="k">RN</span>下緣下二攻、沒碰回區間</h3><p class="rule">第一次收破下緣後，反彈到下緣下方半個區間寬以內，但連下緣都碰不到，再收破第一次收破那根的低點 → 空。壓力最重的一種，被停損最少，但次數少。碰回下緣就改看 RH。</p><figure class="chart"><svg id="exRN" role="img" aria-label="下緣下二攻、沒碰回區間的真實案例"></svg><figcaption id="exRNcap"></figcaption></figure></div>
+<div class="ecard"><h3><span class="k">M</span>區間內二攻（M 頭）</h3><p class="rule">碰進區間後，在區間裡做出兩個高點，第二個沒過第一個，然後收破下緣 → 空。很少見（40 天 8 筆），只當參考，沒有放進手機訊號。</p><figure class="chart"><svg id="exM" role="img" aria-label="區間內 M 頭的真實案例"></svg><figcaption id="exMcap"></figcaption></figure></div>
+</div>
+<div class="note"><b>兩種合起來（RH＋RN）</b>：第一次收破下緣後，哪一種先成立就做哪一種，一個區間一天只做一次。這是手機盯盤現在用的訊號：第一次收破先響「◎ 預備」，二攻不過再響「★ 進場」，09:00～11:00。<br>週轉沒那麼高的備選股反過來：第一次收回就很少被掃，等二攻只會錯過行情，照舊用 Z（手機版加 <code>--first</code>）。</div>
+<p class="muted">案例怎麼挑（不是挑最賺的）：M、RH、RN 各取「照規則抱到 13:20 而且賺錢」的案例裡報酬排中間的那筆；Z 取「被停損、而且同一天二攻沒成立（等二攻就不會進場）」的案例裡排中間的那筆。這三種結構也都有被停損的時候（被停損比例見上表）。</p>
 </div>
 </section>
 
@@ -307,9 +341,68 @@ document.querySelectorAll(".flt button[data-f]").forEach(b => b.addEventListener
 }));
 drawWatch();
 
-const draw = () => { candle(document.getElementById("win"), w); candle(document.getElementById("losschart"), l); build(document.getElementById("build"), z); };
+
+function exChart(svg, e0, kind) {
+  const W = svg.clientWidth || 600, H = Math.max(260, Math.min(400, W * 0.66));
+  const cut = e0.i_exit > e0.i_entry + 12;          // 抱到 13:20 的單只畫到進場後 1 小時，出場標在右邊
+  const a0 = Math.max(0, e0.i_arr - 3);             // 碰進來前 3 根開始畫
+  const e = {...e0, bars: e0.bars.slice(a0, cut ? e0.i_entry + 13 : e0.bars.length)};
+  for (const k in e0) if (k.startsWith("i_")) e[k] = e0[k] - a0;
+  if (cut) e.i_exit = e.bars.length - 1;
+  const L = 6, R = 50, T = 14, B = 24, n = e.bars.length;
+  const xs = i => L + (i + 0.5) * (W - L - R) / n;
+  const w = e.zone[1] - e.zone[0], d = dec(e.entry);
+  let lo = Math.min(...e.bars.map(b => b[3]), e.zone[0] - (kind === "RN" ? w * 0.5 : 0)), hi = Math.max(...e.bars.map(b => b[2]), e.stop, e.zone[1]);
+  const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+  const ys = p => T + (hi - p) * (H - T - B) / (hi - lo);
+  const bw = Math.max(1.5, (W - L - R) / n * 0.62);
+  const lab = (x, y, t, anchor, col) => { const tw = t.length * 12.5; if (anchor === "middle") { if (x - tw / 2 < L) { anchor = "start"; x = L + 2; } else if (x + tw / 2 > W - R) { anchor = "end"; x = W - R - 2; } } return `<text x="${Math.max(L + 2, Math.min(W - R - 2, x))}" y="${y}" text-anchor="${anchor}" font-size="12.5" font-weight="700" fill="${col || "currentColor"}" paint-order="stroke" stroke="var(--panel)" stroke-width="3">${esc(t)}</text>`; };
+  const hl = (p, col, dash, t, tx) => `<line x1="${L}" x2="${W - R}" y1="${ys(p)}" y2="${ys(p)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="${dash}"/>` + (t ? lab(tx ?? (W - R - 4), ys(p) - 5, t, "end", col) : "");
+  let s = "";
+  const rng = hi - lo, st0 = [1, 2, 5, 10, 20, 50].find(v => rng / v <= 6) || 100;
+  for (let p = Math.ceil(lo / st0) * st0; p <= hi; p += st0)
+    s += `<line x1="${L}" x2="${W - R}" y1="${ys(p)}" y2="${ys(p)}" stroke="currentColor" stroke-opacity=".08"/><text x="${W - R + 5}" y="${ys(p) + 4}" font-size="11.5" fill="currentColor" fill-opacity=".55">${p}</text>`;
+  if (kind === "RN") s += `<rect x="${L}" width="${W - L - R}" y="${ys(e.zone[0])}" height="${ys(e.zone[0] - w * 0.5) - ys(e.zone[0])}" fill="var(--zone)" fill-opacity=".35"/>` + lab(L + 4, ys(e.zone[0] - w * 0.5) + 14, "↑ 下緣下方半個寬", "start", "var(--zoneb)");
+  s += `<rect x="${L}" width="${W - L - R}" y="${ys(e.zone[1])}" height="${ys(e.zone[0]) - ys(e.zone[1])}" fill="var(--zone)"/>`;
+  s += `<line x1="${L}" x2="${W - R}" y1="${ys(e.zone[0])}" y2="${ys(e.zone[0])}" stroke="var(--zoneb)" stroke-width="1.5"/>`;
+  s += lab(L + 4, ys(e.zone[1]) - 5, `區間 ${fmt(e.zone[0], d)}～${fmt(e.zone[1], d)}`, "start", "var(--zoneb)");
+  if (kind === "RH") s += hl(e.h1, "var(--up)", "2 3", `一攻高 ${fmt(e.h1, d)}`);
+  if (kind === "RN") s += hl(e.low1, "var(--down)", "2 3", `收破那根低點 ${fmt(e.low1, d)}`);
+  e.bars.forEach((b, i) => {
+    const c = b[4] >= b[1] ? "var(--up)" : "var(--down)";
+    s += `<line x1="${xs(i)}" x2="${xs(i)}" y1="${ys(b[2])}" y2="${ys(b[3])}" stroke="${c}"/><rect x="${xs(i) - bw / 2}" width="${bw}" y="${ys(Math.max(b[1], b[4]))}" height="${Math.max(1, Math.abs(ys(b[1]) - ys(b[4])))}" fill="${c}"/>`;
+  });
+  const xe = xs(e.i_entry), xx = xs(e.i_exit);
+  s += `<line x1="${xe}" x2="${W - R}" y1="${ys(e.stop)}" y2="${ys(e.stop)}" stroke="var(--bad)" stroke-width="2" stroke-dasharray="6 4"/>` + lab(W - R - 4, ys(e.stop) - 6, `停損 ${fmt(e.stop, d)}`, "end", "var(--bad)");
+  if (cut) s += `<circle cx="${xe}" cy="${ys(e.entry)}" r="5.5" fill="var(--acc)"/>`;
+  else s += `<line x1="${xe}" x2="${xx}" y1="${ys(e.entry)}" y2="${ys(e.exit)}" stroke="var(--acc)" stroke-width="2"/><circle cx="${xe}" cy="${ys(e.entry)}" r="5.5" fill="var(--acc)"/><circle cx="${xx}" cy="${ys(e.exit)}" r="5.5" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+  const top = i => ys(e.bars[i][2]) - 7, bot = i => ys(e.bars[i][3]) + 17;
+  const num = (i, t, up, col) => `<text x="${xs(i)}" y="${up ? top(i) : bot(i)}" text-anchor="middle" font-size="15" font-weight="700" fill="${col || "currentColor"}" paint-order="stroke" stroke="var(--panel)" stroke-width="3">${t}</text>`;
+  const seq = kind === "Z" ? [[e.i_arr, true], [e.i_sig, false]]
+    : kind === "M" ? [[e.i_p1, true, "var(--up)"], [e.i_p2, true, "var(--up)"], [e.i_sig, false]]
+    : [[e.i_arr, true], [e.i_first, false], [e.i_2, true, "var(--up)"], [e.i_sig, false]];
+  const used = {};
+  seq.forEach(([i, up, col], k) => { const key = i + (up ? "u" : "d"); used[key] = (used[key] || "") + "①②③④"[k]; });
+  seq.forEach(([i, up, col], k) => { const key = i + (up ? "u" : "d"); if (used[key] !== null) { s += num(i, used[key], up, col); used[key] = null; } });
+  s += lab(xe + 8, ys(e.entry) + 5, `空 ${fmt(e.entry, d)}`, "start", "var(--acc)");
+  if (cut) s += lab(W - R - 4, H - B - 8, `→ 抱到 13:20 出 ${fmt(e0.exit, d)}（後面省略）`, "end", "var(--acc)");
+  else if (e.reason !== "stop") s += lab(Math.min(xx, W - R - 4), ys(e.exit) + 20, `13:20 出 ${fmt(e.exit, d)}`, "end", "var(--acc)");
+  else s += lab(xx, ys(e.stop) - 22, `× ${e.bars[e.i_exit][0]} 被掃`, "middle", "var(--bad)");
+  [0, Math.floor(n / 3), Math.floor(2 * n / 3), n - 1].forEach(i => s += `<text x="${xs(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}" font-size="11.5" fill="currentColor" fill-opacity=".55">${e.bars[i][0]}</text>`);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+const EXS = DATA.entries || {};
+const EXTXT = {
+  Z: e => `${e.sym} ${e.name} ${e.day}（昨天 ${pct(e.prev_ret)}）：①${e.bars[e.i_arr][0]} 從下面碰進區間，②${e.bars[e.i_sig][0]} 收回下緣就空 ${fmt(e.entry, dec(e.entry))}，${e.bars[e.i_exit][0]} 被掃到停損，扣成本 <b>${pct(e.net)}</b>。這天後來沒有出現二攻不過，等二攻就不會進場。`,
+  RH: e => `${e.sym} ${e.name} ${e.day}（昨天 ${pct(e.prev_ret)}）：①${e.bars[e.i_arr][0]} 碰進區間，②${e.bars[e.i_first][0]} 第一次收破下緣（預備），③${e.bars[e.i_2][0]} 反彈碰回下緣、最高沒過一攻高 ${fmt(e.h1, dec(e.h1))}，④${e.bars[e.i_sig][0]} 收回下緣以下，下一根空 ${fmt(e.entry, dec(e.entry))}，扣成本 <b>${pct(e.net)}</b>。`,
+  RN: e => `${e.sym} ${e.name} ${e.day}（昨天 ${pct(e.prev_ret)}）：①${e.bars[e.i_arr][0]} 碰進區間，②${e.bars[e.i_first][0]} 第一次收破下緣（預備，那根低點 ${fmt(e.low1, dec(e.low1))}），③${e.bars[e.i_2][0]} 反彈到下緣下方但沒碰到，④${e.bars[e.i_sig][0]} 收破 ${fmt(e.low1, dec(e.low1))}，下一根空 ${fmt(e.entry, dec(e.entry))}，扣成本 <b>${pct(e.net)}</b>。`,
+  M: e => `${e.sym} ${e.name} ${e.day}（昨天 ${pct(e.prev_ret)}）：①${e.bars[e.i_p1][0]} 一攻高 ${fmt(e.bars[e.i_p1][2], dec(e.entry))}，②${e.bars[e.i_p2][0]} 二攻 ${fmt(e.bars[e.i_p2][2], dec(e.entry))} 沒過，③${e.bars[e.i_sig][0]} 收破下緣，下一根空 ${fmt(e.entry, dec(e.entry))}，扣成本 <b>${pct(e.net)}</b>。`,
+};
+Object.keys(EXTXT).forEach(k => { if (EXS[k]) document.getElementById(`ex${k}cap`).innerHTML = EXTXT[k](EXS[k]); else document.getElementById(`ex${k}`).closest(".ecard").hidden = true; });
+const draw = () => { candle(document.getElementById("win"), w); candle(document.getElementById("losschart"), l); build(document.getElementById("build"), z); Object.keys(EXTXT).forEach(k => EXS[k] && exChart(document.getElementById(`ex${k}`), EXS[k], k)); };
 const ro = new ResizeObserver(draw);
-["win", "losschart", "build"].forEach(id => ro.observe(document.getElementById(id)));
+["win", "losschart", "build", "exZ", "exRH", "exRN", "exM"].forEach(id => ro.observe(document.getElementById(id)));
 draw();
 }
 </script>

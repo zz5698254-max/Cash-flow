@@ -95,6 +95,22 @@ class TestSecond(unittest.TestCase):
         one = [(690, 698, 689, 697), (697, 700, 695, 696), (696, 697, 690, 691)]
         self.assertIsNone(setup_second(ctx(one), Z, "M"))      # 只有一個高點就收破
 
+    def test_example_marks(self):
+        import entry_examples as EX
+        p = [(690, 696, 689, 695), (695, 699, 693, 693), (693, 697, 692, 696), (696, 697, 690, 691)]
+        c = ctx(p)
+        e = setup_second(c, Z, "RH")
+        m = EX.marks(c, e, None, "RH")
+        self.assertEqual((m["i_arr"], m["i_first"], m["i_2"], m["i_sig"], m["h1"]), (0, 1, 2, 3, 699))
+        q = [(690, 696, 689, 695), (695, 699, 690, 692), (692, 693.5, 691, 693), (693, 693, 688, 689)]
+        c = ctx(q)
+        m = EX.marks(c, setup_second(c, Z, "RN"), None, "RN")
+        self.assertEqual((m["i_first"], m["i_2"], m["low1"]), (1, 2, 690))
+        r = [(690, 698, 689, 697), (697, 700, 695, 696), (696, 697, 694.5, 695), (695, 699, 694.5, 698), (698, 698.5, 690, 691)]
+        c = ctx(r)
+        m = EX.marks(c, setup_second(c, Z, "M"), None, "M")
+        self.assertEqual((m["i_p1"], m["i_p2"], m["i_sig"]), (1, 3, 4))
+
 
 class TestCaseBook(unittest.TestCase):
     def test_arrival_and_alt_exits(self):
