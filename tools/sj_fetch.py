@@ -112,6 +112,17 @@ def yahoo_json(sym: str, bars5: list[tuple]) -> dict:
                                                             "volume": [b[5] for b in bars5]}]}}], "error": None}}
 
 
+MIN_LEFT = 20_000_000          # 一檔兩年 1 分 K 約 5～10MB；剩不到 20MB 就不開新的一檔
+
+
+def remaining(api):
+    """今日剩下的流量（bytes）；查不到回 None。"""
+    try:
+        return getattr(api.usage(), "remaining_bytes", None)
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
 def find_contract(api, code: str):
     """先用舊寫法 api.Contracts（第一次實測可用，只會跳棄用警告），不行再試新寫法 api.contracts。"""
     import warnings
@@ -195,6 +206,9 @@ def main(argv=None):
             path = os.path.join(a.out, f"{sym}_5m_sj.json")
             if os.path.exists(path):
                 continue
+            left = remaining(api)
+            if left is not None and left < MIN_LEFT:
+                raise SystemExit(f"今日流量剩 {left} bytes，不夠抓下一檔（一檔約 5～10MB），先停；明天重跑同一行會從 {sym} 續抓")
             code = sym.split(".")[0]
             c = None
             for _ in range(10):
@@ -220,17 +234,15 @@ def main(argv=None):
                 for ts, o, h, l, cl, v in zip(k.ts, k.Open, k.High, k.Low, k.Close, k.Volume):
                     rows.append((dt.datetime(1970, 1, 1) + dt.timedelta(microseconds=ts // 1000), o, h, l, cl, v))
                 time.sleep(a.sleep)
+            if not rows:
+                raise SystemExit(f"{sym} 一根都沒抓到（可能流量用完），不存檔，先停；明天重跑會從這檔續抓")
             bars5 = to_5m(rows)
             with open(path + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(yahoo_json(sym, bars5), f, separators=(",", ":"))
             os.replace(path + ".tmp", path)
             days = len({dt.datetime.fromtimestamp(b[0] + TZ, dt.timezone.utc).date() for b in bars5})
             msg = f"[{n}/{len(syms)}] {sym}：1 分 K {len(rows)} 根 → 5 分 K {len(bars5)} 根、{days} 天"
-            try:
-                u = api.usage()
-                msg += f"（今日流量剩 {getattr(u, 'remaining_bytes', '?')} bytes）"
-            except Exception:                               # noqa: BLE001
-                pass
+            msg += f"（今日流量剩 {remaining(api)} bytes）"
             print(msg, flush=True)
             if a.show and bars5:
                 last = dt.datetime.fromtimestamp(bars5[-1][0] + TZ, dt.timezone.utc).date()
