@@ -101,6 +101,7 @@ details pre{max-height:50vh;overflow:auto;font:12px/1.45 ui-monospace,Menlo,mono
 <li>09:00～11:00 每分鐘抓一次 5 分 K，只看已經收完的 K 棒。碰進區間後<b>第一次</b>收回下緣以下，先響一聲「<b>◎ 預備</b>」，印出二攻的條件價位（不進場）。</li>
 <li>接著 ① 反彈碰回區間、沒過一攻高、5 分 K 再收回下緣以下，或 ② 反彈到下緣下方半個區間寬內、沒碰回區間、5 分 K 收破第一次那根的低點 → 響一聲「<b class="u">★ 進場 … 下一根開盤空，停損 …，抱到 13:20</b>」。看到就直接下單，每晚 1 分鐘平均少賺約 0.05%。</li>
 <li>週轉沒那麼高的股票（例如備選的 2395）加 <code>--first</code>：舊版，09:00～10:00 第一次收回下緣就進。</li>
+<li>要換股票或重新盯：先按 ctrl＋C 停掉，再<b>把 a-Shell 從背景完全滑掉、重新打開</b>，才輸入新的指令。同一個 a-Shell 視窗裡中斷後又跑一次，Python 可能閃退，出現 <code>Fatal Python error: pyinit_core_reconfigure</code>、<code>segmentation fault</code>（這是 a-Shell 的限制，和盯幾檔無關）。</li>
 <li>App 要留在前景、螢幕不要鎖（設定 → 螢幕顯示與亮度 → 自動鎖定 → 永不，盯完再改回來）；手機切走程式可能會被暫停。</li>
 <li>響鈴是終端機的提示音：手機開<b>靜音</b>就聽不到，盯盤時把側邊靜音關掉、音量調大，或把螢幕放在看得到的地方。</li>
 </ol>
@@ -718,8 +719,10 @@ def main(argv=None):
 
 
 if __name__ == &quot;__main__&quot;:
-    main()
-
+    try:
+        main()
+    except KeyboardInterrupt:      # Ctrl-C 正常結束（a-Shell 裡 Python 被硬中斷，下一次執行可能閃退）
+        print(&quot;\n已停止。a-Shell 要換股票重盯：建議先把 a-Shell 從背景完全關掉再打開。&quot;)
 </pre></details>
 <p class="m">僅供研究討論，不構成投資建議。</p>
 </section>

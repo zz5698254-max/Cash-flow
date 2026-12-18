@@ -604,4 +604,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:      # Ctrl-C 正常結束（a-Shell 裡 Python 被硬中斷，下一次執行可能閃退）
+        print("\n已停止。a-Shell 要換股票重盯：建議先把 a-Shell 從背景完全關掉再打開。")
