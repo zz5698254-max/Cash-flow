@@ -112,6 +112,18 @@ def yahoo_json(sym: str, bars5: list[tuple]) -> dict:
                                                             "volume": [b[5] for b in bars5]}]}}], "error": None}}
 
 
+def done(path: str) -> bool:
+    """檔案在、而且真的有 K 棒才算抓完（流量用完時舊版會存成 0 根的空檔）。"""
+    if not os.path.exists(path):
+        return False
+    try:
+        with open(path, encoding="utf-8") as f:
+            ts = json.load(f)["chart"]["result"][0]["timestamp"]
+    except Exception:                                       # noqa: BLE001
+        ts = None
+    return bool(ts)
+
+
 MIN_LEFT = 20_000_000          # 一檔兩年 1 分 K 約 5～10MB；剩不到 20MB 就不開新的一檔
 
 
@@ -204,7 +216,7 @@ def main(argv=None):
     try:
         for n, sym in enumerate(syms, 1):
             path = os.path.join(a.out, f"{sym}_5m_sj.json")
-            if os.path.exists(path):
+            if done(path):
                 continue
             left = remaining(api)
             if left is not None and left < MIN_LEFT:

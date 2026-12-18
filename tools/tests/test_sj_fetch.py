@@ -1,4 +1,5 @@
 import datetime as dt
+import json
 import os
 import sys
 import tempfile
@@ -51,6 +52,20 @@ class TestSjFetch(unittest.TestCase):
         m = list(S.months(dt.date(2026, 11, 15), dt.date(2026, 12, 17)))
         self.assertEqual(m, [(dt.date(2026, 11, 15), dt.date(2026, 11, 30)), (dt.date(2026, 12, 1), dt.date(2026, 12, 17))])
 
+
+
+class TestDone(unittest.TestCase):
+    def test_empty_file_not_done(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "x.json")
+            self.assertFalse(S.done(p))
+            json.dump(S.yahoo_json("X", []), open(p, "w"))
+            self.assertFalse(S.done(p))
+            json.dump(S.yahoo_json("X", [(1, 1, 1, 1, 1, 1)]), open(p, "w"))
+            self.assertTrue(S.done(p))
+            open(p, "w").write("{")
+            self.assertFalse(S.done(p))
 
 if __name__ == "__main__":
     unittest.main()
