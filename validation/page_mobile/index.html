@@ -62,7 +62,8 @@ details pre{max-height:50vh;overflow:auto;font:12px/1.45 ui-monospace,Menlo,mono
 <div id="ios" role="tabpanel"><ol>
 <li>App Store 裝 <b>a-Shell</b>（免費）。</li>
 <li>這一頁按「複製整份程式」。</li>
-<li>打開 a-Shell，輸入 <code>pbpaste &gt; zone.py</code> 按 Enter，程式就存好了。</li>
+<li>打開 a-Shell，輸入 <code>pbpaste &gt; zone.py</code> 按 Enter（沒有任何輸出就是存好了）。<b class="u">不要把程式直接貼到 a-Shell 裡</b>：那樣每一行都會被當成指令，出現一長串 <code>: command not found</code>。</li>
+<li>檢查：輸入 <code>head -1 zone.py</code>，應該看到 <code>"""區間工具・手機版</code>；輸入 <code>wc -l zone.py</code>，應該是 600 行左右。</li>
 <li>之後每次輸入 <code>python3 zone.py</code>，再輸入代號（空白隔開），例如 <code>2368 3105</code>。</li>
 </ol></div>
 <div id="and" role="tabpanel" hidden><ol>
@@ -100,7 +101,8 @@ details pre{max-height:50vh;overflow:auto;font:12px/1.45 ui-monospace,Menlo,mono
 <li>09:00～11:00 每分鐘抓一次 5 分 K，只看已經收完的 K 棒。碰進區間後<b>第一次</b>收回下緣以下，先響一聲「<b>◎ 預備</b>」，印出二攻的條件價位（不進場）。</li>
 <li>接著 ① 反彈碰回區間、沒過一攻高、5 分 K 再收回下緣以下，或 ② 反彈到下緣下方半個區間寬內、沒碰回區間、5 分 K 收破第一次那根的低點 → 響一聲「<b class="u">★ 進場 … 下一根開盤空，停損 …，抱到 13:20</b>」。看到就直接下單，每晚 1 分鐘平均少賺約 0.05%。</li>
 <li>週轉沒那麼高的股票（例如備選的 2395）加 <code>--first</code>：舊版，09:00～10:00 第一次收回下緣就進。</li>
-<li>App 要留在前景、螢幕不要鎖；手機切走程式可能會被暫停。</li>
+<li>App 要留在前景、螢幕不要鎖（設定 → 螢幕顯示與亮度 → 自動鎖定 → 永不，盯完再改回來）；手機切走程式可能會被暫停。</li>
+<li>響鈴是終端機的提示音：手機開<b>靜音</b>就聽不到，盯盤時把側邊靜音關掉、音量調大，或把螢幕放在看得到的地方。</li>
 </ol>
 <div class="grid">
 <div class="card"><b>為什麼等二攻</b>　高週轉股（每天照標籤挑、40 天）：第一次收回就空每筆 +0.95%、四成被停損；等二攻不過再空每筆 +1.90%（t 3.0）、被停損 23%，訊號放到 11:00 前每個股票日平均 +0.75%（直接進 +0.53%）。週轉沒那麼高的股票反過來，直接進比較好。</div>
@@ -727,7 +729,7 @@ if __name__ == &quot;__main__&quot;:
 const msg = document.getElementById("msg");
 document.getElementById("copy").addEventListener("click", async () => {
   const t = document.getElementById("src").textContent;
-  try { await navigator.clipboard.writeText(t); msg.textContent = "已複製，去 a-Shell／Pydroid 3 貼上"; }
+  try { await navigator.clipboard.writeText(t); msg.textContent = "已複製。a-Shell：輸入 pbpaste > zone.py（不要直接貼上）；Pydroid 3：貼進編輯器"; }
   catch (e) {
     msg.textContent = "這裡不能自動複製：請打開下方「看程式內容」，長按全選後複製";
     document.querySelector("details").open = true;
