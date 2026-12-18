@@ -364,7 +364,7 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
     while plan and len(done) < len(plan):
         now = dt.datetime.now(TZ)
         mnow = now.hour * 60 + now.minute - 9 * 60
-        if mnow >= last_min + 5:
+        if mnow >= last_min + 30:      # 資料晚約 20 分鐘，多等一下才看得到最後一根
             break
         lag = []
         for sym, (pc, zs) in plan.items():
@@ -374,9 +374,11 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
                 bars = [b for b in chart(sym, "1d", "5m") if b.time().date() == today]
             except Exception:  # noqa: BLE001
                 continue
-            closed = [b for b in bars if b.ts + 300 <= now.timestamp() + 5]   # 只用已經收完的 K 棒
-            if bars:
-                lag.append(now.timestamp() - (bars[-1].ts + 300))
+            # 只用已經收完的 K 棒：用 Yahoo 的最新成交時間判斷（不能用現在時間：資料晚約 20 分鐘，
+            # 最新那根其實只有一兩分鐘的資料）；時間不在 5 分鐘整點上的那根是 Yahoo 的「進行中」K 棒，不用。
+            t_data = LAST_TRADE.get(sym) or now.timestamp()
+            closed = [b for b in bars if b.ts % 300 == 0 and b.ts + 300 <= t_data + 5]
+            lag.append(now.timestamp() - t_data)
             if second:
                 hit, pend = second_signal(closed, pc, zs, last_min)
                 for p_ in pend:
@@ -410,7 +412,7 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
                           f"（區間 {fp(lo)}～{fp(hi)}）→ 下一根開盤空，停損 {fp(stop)}，抱到 13:20\n")
             time.sleep(0.5)
         if lag:
-            print(f"{now:%H:%M:%S} 掃描完，資料最新一根比現在晚 {max(0, min(lag)) / 60:.0f} 分鐘")
+            print(f"{now:%H:%M:%S} 掃描完，Yahoo 資料比現在晚 {max(0, min(lag)) / 60:.0f} 分鐘（通知也會晚這麼多，進場請看券商即時圖）")
         time.sleep(poll)
     print("訊號時段結束。" if plan else "沒有可以盯的股票。")
 
@@ -429,6 +431,9 @@ def _get(url: str, tries: int = 3) -> bytes:
     return b""
 
 
+LAST_TRADE: dict = {}   # 代號 → Yahoo 最新成交時間（meta.regularMarketTime；台股盤中約晚 20 分鐘）
+
+
 def chart(sym: str, range_: str, interval: str) -> list[Bar]:
     q = urllib.parse.urlencode({"range": range_, "interval": interval})
     last = None
@@ -443,6 +448,7 @@ def chart(sym: str, range_: str, interval: str) -> list[Bar]:
     r = (d.get("chart", {}).get("result") or [None])[0]
     if not r:
         return []
+    LAST_TRADE[sym] = (r.get("meta") or {}).get("regularMarketTime")
     qt = r["indicators"]["quote"][0]
     out = []
     for i, t in enumerate(r.get("timestamp") or []):

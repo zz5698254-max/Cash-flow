@@ -108,7 +108,7 @@ details pre{max-height:50vh;overflow:auto;font:12px/1.45 ui-monospace,Menlo,mono
 <div class="grid">
 <div class="card"><b>為什麼等二攻</b>　高週轉股（每天照標籤挑、40 天）：第一次收回就空每筆 +0.95%、四成被停損；等二攻不過再空每筆 +1.90%（t 3.0）、被停損 23%，訊號放到 11:00 前每個股票日平均 +0.75%（直接進 +0.53%）。週轉沒那麼高的股票反過來，直接進比較好。</div>
 <div class="card"><b class="u">要知道的事</b>　同一批股票、同一天，09:05 直接空抱到 13:20 平均 +1.83%，比等訊號多 0.49%（t 3.4）。訊號的好處是有停損：最差一筆 −6.5%，直接空是 −11.9%。這段期間大多是空頭，盤勢翻多要重驗。</div>
-<div class="card"><b>資料有沒有延遲：有，約 20 分鐘</b>　2026-12-18 09:41 實測：Yahoo 台股 5 分 K（2330、2368、3105）最新資料比台北時間晚 20 分鐘，09:15 那根要到 09:40 左右才收完。所以「★ 進場」會比真正的訊號晚約 20 分鐘，不能照通知直接下單；而且最新那根可能還沒收完就被當成收完，出現假訊號。手機版只當名單和「預備」價位提醒，進場請看券商 App 的即時 5 分 K 自己確認收盤。</div>
+<div class="card"><b>資料有沒有延遲：有，約 20 分鐘</b>　2026-12-18 09:41 實測：Yahoo 台股 5 分 K（2330、2368、3105）最新資料比台北時間晚 20 分鐘，09:15 那根要到 09:40 左右才收完。所以「★ 進場」會比真正的訊號晚約 20 分鐘，不能照通知直接下單；（12/18 早上之前的版本還會把沒收完的那根當成收完，出現時間怪怪的訊號，例如「09:22 那根」；新版改用 Yahoo 的最新成交時間判斷，請重新複製程式。）手機版只當名單和「預備」價位提醒，進場請看券商 App 的即時 5 分 K 自己確認收盤。</div>
 </div>
 </section>
 
@@ -479,7 +479,7 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
     while plan and len(done) &lt; len(plan):
         now = dt.datetime.now(TZ)
         mnow = now.hour * 60 + now.minute - 9 * 60
-        if mnow &gt;= last_min + 5:
+        if mnow &gt;= last_min + 30:      # 資料晚約 20 分鐘，多等一下才看得到最後一根
             break
         lag = []
         for sym, (pc, zs) in plan.items():
@@ -489,9 +489,11 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
                 bars = [b for b in chart(sym, &quot;1d&quot;, &quot;5m&quot;) if b.time().date() == today]
             except Exception:  # noqa: BLE001
                 continue
-            closed = [b for b in bars if b.ts + 300 &lt;= now.timestamp() + 5]   # 只用已經收完的 K 棒
-            if bars:
-                lag.append(now.timestamp() - (bars[-1].ts + 300))
+            # 只用已經收完的 K 棒：用 Yahoo 的最新成交時間判斷（不能用現在時間：資料晚約 20 分鐘，
+            # 最新那根其實只有一兩分鐘的資料）；時間不在 5 分鐘整點上的那根是 Yahoo 的「進行中」K 棒，不用。
+            t_data = LAST_TRADE.get(sym) or now.timestamp()
+            closed = [b for b in bars if b.ts % 300 == 0 and b.ts + 300 &lt;= t_data + 5]
+            lag.append(now.timestamp() - t_data)
             if second:
                 hit, pend = second_signal(closed, pc, zs, last_min)
                 for p_ in pend:
@@ -525,7 +527,7 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
                           f&quot;（區間 {fp(lo)}～{fp(hi)}）→ 下一根開盤空，停損 {fp(stop)}，抱到 13:20\n&quot;)
             time.sleep(0.5)
         if lag:
-            print(f&quot;{now:%H:%M:%S} 掃描完，資料最新一根比現在晚 {max(0, min(lag)) / 60:.0f} 分鐘&quot;)
+            print(f&quot;{now:%H:%M:%S} 掃描完，Yahoo 資料比現在晚 {max(0, min(lag)) / 60:.0f} 分鐘（通知也會晚這麼多，進場請看券商即時圖）&quot;)
         time.sleep(poll)
     print(&quot;訊號時段結束。&quot; if plan else &quot;沒有可以盯的股票。&quot;)
 
@@ -544,6 +546,9 @@ def _get(url: str, tries: int = 3) -&gt; bytes:
     return b&quot;&quot;
 
 
+LAST_TRADE: dict = {}   # 代號 → Yahoo 最新成交時間（meta.regularMarketTime；台股盤中約晚 20 分鐘）
+
+
 def chart(sym: str, range_: str, interval: str) -&gt; list[Bar]:
     q = urllib.parse.urlencode({&quot;range&quot;: range_, &quot;interval&quot;: interval})
     last = None
@@ -558,6 +563,7 @@ def chart(sym: str, range_: str, interval: str) -&gt; list[Bar]:
     r = (d.get(&quot;chart&quot;, {}).get(&quot;result&quot;) or [None])[0]
     if not r:
         return []
+    LAST_TRADE[sym] = (r.get(&quot;meta&quot;) or {}).get(&quot;regularMarketTime&quot;)
     qt = r[&quot;indicators&quot;][&quot;quote&quot;][0]
     out = []
     for i, t in enumerate(r.get(&quot;timestamp&quot;) or []):
