@@ -66,6 +66,10 @@ class TestDone(unittest.TestCase):
             self.assertTrue(S.done(p))
             open(p, "w").write("{")
             self.assertFalse(S.done(p))
+            t0 = int(dt.datetime(2026, 11, 2, 1, 0, tzinfo=dt.timezone.utc).timestamp())
+            json.dump(S.yahoo_json("X", [(t0, 1, 1, 1, 1, 1)]), open(p, "w"))
+            self.assertTrue(S.done(p, dt.date(2026, 11, 10)))
+            self.assertFalse(S.done(p, dt.date(2026, 12, 18)))      # 最近一個多月被切掉
 
 if __name__ == "__main__":
     unittest.main()
