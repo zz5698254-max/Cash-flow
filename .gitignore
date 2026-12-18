@@ -4,3 +4,4 @@ __pycache__/
 tools/zones.html
 tools/zone_last.txt
 data/raw/nightly/
+data/raw/sj5m/

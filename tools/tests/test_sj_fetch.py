@@ -1,0 +1,45 @@
+import datetime as dt
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import sj_fetch as S  # noqa: E402
+from market_data import load  # noqa: E402
+
+
+class TestSjFetch(unittest.TestCase):
+    def test_to_5m_end_labels(self):
+        d = dt.datetime(2026, 12, 1)
+        rows = [(d.replace(hour=9, minute=1), 10, 11, 9, 10.5, 1), (d.replace(hour=9, minute=5), 10.5, 12, 10, 11, 2),
+                (d.replace(hour=9, minute=6), 11, 11.5, 10.8, 11.2, 3), (d.replace(hour=13, minute=30), 11, 11, 11, 11, 9)]
+        b = S.to_5m(rows)                                  # 09:01、09:05 結束的兩根 → 09:00 那根；09:06 → 09:05；13:30 → 13:25
+        t0 = int(dt.datetime(2026, 12, 1, 1, 0, tzinfo=dt.timezone.utc).timestamp())   # 09:00 台北
+        self.assertEqual(b[0], (t0, 10, 12, 9, 11, 3))
+        self.assertEqual(b[1][0], t0 + 300)
+        self.assertEqual(b[-1][0], t0 + 265 * 60)
+
+    def test_json_roundtrip(self):
+        b = S.to_5m([(dt.datetime(2026, 12, 1, 9, 0), 10, 11, 9, 10.5, 1)])   # 開始時間標記（第一根 09:00）不位移
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, "x.json")
+            import json
+            json.dump(S.yahoo_json("2330.TW", b), open(p, "w"))
+            bars = load(p)
+            self.assertEqual(bars[0].time(8).strftime("%H:%M"), "09:00")
+            self.assertEqual((bars[0].high, bars[0].volume), (11, 1))
+
+    def test_cred_file_not_executed(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, "cfg.py")
+            open(p, "w").write('import sys\nsys.exit("不該被執行")\nAPI_KEY = "k123"\nSECRET_KEY = "s456"\n')
+            self.assertEqual(S.creds_from_file(p, "API_KEY", "SECRET_KEY"), ("k123", "s456"))
+
+    def test_months(self):
+        m = list(S.months(dt.date(2026, 11, 15), dt.date(2026, 12, 17)))
+        self.assertEqual(m, [(dt.date(2026, 11, 15), dt.date(2026, 11, 30)), (dt.date(2026, 12, 1), dt.date(2026, 12, 17))])
+
+
+if __name__ == "__main__":
+    unittest.main()

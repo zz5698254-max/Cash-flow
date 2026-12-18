@@ -1,0 +1,175 @@
+"""用永豐 Shioaji API 抓歷史 1 分 K，在本機合成 5 分 K，存成和 Yahoo 一樣的 JSON（回測工具直接讀）。
+
+在使用者自己的電腦上跑（要先 pip install shioaji）。這是 tools/ 裡唯一用到第三方套件的檔案：沒有別的方法拿到多年的台股分 K。
+
+金鑰安全：
+  - 金鑰只從環境變數 SJ_API_KEY／SJ_SECRET_KEY 讀；或用 --cred-file 指定一個 .py 檔，
+    用 ast「解析」裡面的字串指定（例如 API_KEY = "..."），不執行那個檔案。
+  - 不印出、不寫進任何輸出檔；錯誤訊息裡如果出現金鑰字串，會先換成 ***。
+  - 只呼叫 login、Contracts、kbars、usage、logout：不下單、不需要憑證（CA）。
+
+  # 金鑰放在環境變數
+  python3 tools/sj_fetch.py --start 2024-12-01 --end 2026-12-17
+  # 金鑰寫在自己的程式裡（只解析、不執行）
+  python3 tools/sj_fetch.py --cred-file ~/trade/config.py --key-name API_KEY --secret-name SECRET_KEY
+  # 只抓幾檔試試看
+  python3 tools/sj_fetch.py --symbols 2330.TW 3105.TWO --start 2026-11-01 --end 2026-11-30
+
+輸出：data/raw/sj5m/<代號>_5m_sj.json（代號帶 .TW／.TWO，和 Yahoo 檔名一致）；已經抓好的檔案會跳過（中斷可以續抓）。
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import calendar
+import datetime as dt
+import json
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TZ = 8 * 3600
+
+
+def creds_from_file(path: str, key_name: str, secret_name: str) -> tuple[str, str]:
+    """用 ast 解析 path 裡的 `名字 = "字串"`，不執行檔案。"""
+    tree = ast.parse(open(os.path.expanduser(path), encoding="utf-8").read())
+    found: dict = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            for t in node.targets:
+                if isinstance(t, ast.Name) and t.id in (key_name, secret_name):
+                    found[t.id] = node.value.value
+    if key_name not in found or secret_name not in found:
+        raise SystemExit(f"在 {path} 找不到 {key_name}／{secret_name} 的字串指定（只認 名字 = \"...\" 這種寫法）")
+    return found[key_name], found[secret_name]
+
+
+def months(start: dt.date, end: dt.date):
+    d = start.replace(day=1)
+    while d <= end:
+        nxt = (d.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+        yield max(d, start), min(nxt - dt.timedelta(days=1), end)
+        d = nxt
+
+
+def to_5m(rows: list[tuple]) -> list[tuple]:
+    """rows＝[(當地時間 datetime, 開, 高, 低, 收, 量)]（1 分 K）。
+    Shioaji 的時間如果是「這一分鐘結束」（一天第一根是 09:01），先減 1 分鐘；13:30 的收盤撮合併進 13:25 那根。
+    回傳 [(epoch 秒＝5 分 K 開始時間, 開, 高, 低, 收, 量)]。"""
+    by_day: dict = {}
+    for r in rows:
+        by_day.setdefault(r[0].date(), []).append(r)
+    out = []
+    for day in sorted(by_day):
+        rs = sorted(by_day[day])
+        shift = 1 if rs[0][0].hour == 9 and rs[0][0].minute == 1 else 0
+        buckets: dict = {}
+        for t, o, h, l, c, v in rs:
+            t = t - dt.timedelta(minutes=shift)
+            m = t.hour * 60 + t.minute - 9 * 60
+            if m < 0:
+                continue
+            k = min(m // 5 * 5, 265)                 # 13:25 以後（收盤撮合）都算進 13:25 那根
+            b = buckets.get(k)
+            buckets[k] = [o, h, l, c, v] if b is None else [b[0], max(b[1], h), min(b[2], l), c, b[4] + v]
+        base = calendar.timegm(dt.datetime(day.year, day.month, day.day, 9, 0).timetuple()) - TZ
+        out += [(base + k * 60, *buckets[k]) for k in sorted(buckets)]
+    return out
+
+
+def yahoo_json(sym: str, bars5: list[tuple]) -> dict:
+    return {"chart": {"result": [{"meta": {"symbol": sym, "source": "shioaji", "interval": "5m"},
+                                  "timestamp": [b[0] for b in bars5],
+                                  "indicators": {"quote": [{"open": [b[1] for b in bars5], "high": [b[2] for b in bars5],
+                                                            "low": [b[3] for b in bars5], "close": [b[4] for b in bars5],
+                                                            "volume": [b[5] for b in bars5]}]}}], "error": None}}
+
+
+def default_symbols() -> list[str]:
+    d = os.path.join(ROOT, "data/raw/daily5y")
+    return sorted(f[:-11] for f in os.listdir(d) if f.endswith("_1d_5y.json"))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--symbols", nargs="*", help="預設＝data/raw/daily5y 裡的 227 檔")
+    ap.add_argument("--start", default="2024-12-01")
+    ap.add_argument("--end", default=dt.date.today().isoformat())
+    ap.add_argument("--out", default=os.path.join(ROOT, "data/raw/sj5m"))
+    ap.add_argument("--cred-file")
+    ap.add_argument("--key-name", default="API_KEY")
+    ap.add_argument("--secret-name", default="SECRET_KEY")
+    ap.add_argument("--sleep", type=float, default=0.3, help="每次查詢之間停幾秒")
+    a = ap.parse_args(argv)
+    if a.cred_file:
+        key, secret = creds_from_file(a.cred_file, a.key_name, a.secret_name)
+    else:
+        key, secret = os.environ.get("SJ_API_KEY"), os.environ.get("SJ_SECRET_KEY")
+        if not key or not secret:
+            raise SystemExit("沒有金鑰：設定環境變數 SJ_API_KEY／SJ_SECRET_KEY，或用 --cred-file")
+    hide = lambda s: str(s).replace(key, "***").replace(secret, "***")
+    import shioaji as sj                                  # 只在使用者的電腦上需要
+    api = sj.Shioaji()
+    try:
+        api.login(api_key=key, secret_key=secret)
+    except Exception as e:                                 # noqa: BLE001
+        raise SystemExit(f"登入失敗：{type(e).__name__}: {hide(e)}")
+    del key, secret
+    os.makedirs(a.out, exist_ok=True)
+    start, end = dt.date.fromisoformat(a.start), dt.date.fromisoformat(a.end)
+    syms = a.symbols or default_symbols()
+    try:
+        for n, sym in enumerate(syms, 1):
+            path = os.path.join(a.out, f"{sym}_5m_sj.json")
+            if os.path.exists(path):
+                continue
+            code = sym.split(".")[0]
+            c = None
+            for _ in range(10):
+                try:
+                    c = api.Contracts.Stocks[code]
+                except Exception:                           # noqa: BLE001
+                    c = None
+                if c is not None:
+                    break
+                time.sleep(1)
+            if c is None:
+                print(f"[{n}/{len(syms)}] {sym} 找不到合約，跳過", flush=True)
+                continue
+            rows = []
+            for s, e in months(start, end):
+                for attempt in range(4):
+                    try:
+                        k = api.kbars(contract=c, start=s.isoformat(), end=e.isoformat())
+                        break
+                    except Exception as ex:                 # noqa: BLE001
+                        print(f"  {sym} {s:%Y-%m} 第 {attempt + 1} 次失敗：{type(ex).__name__}: {hide(ex)}", flush=True)
+                        time.sleep(5 * (attempt + 1))
+                else:
+                    raise SystemExit(f"{sym} {s:%Y-%m} 一直失敗，先停（重跑會從這檔續抓）")
+                for ts, o, h, l, cl, v in zip(k.ts, k.Open, k.High, k.Low, k.Close, k.Volume):
+                    rows.append((dt.datetime(1970, 1, 1) + dt.timedelta(microseconds=ts // 1000), o, h, l, cl, v))
+                time.sleep(a.sleep)
+            bars5 = to_5m(rows)
+            with open(path + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(yahoo_json(sym, bars5), f, separators=(",", ":"))
+            os.replace(path + ".tmp", path)
+            days = len({dt.datetime.utcfromtimestamp(b[0] + TZ).date() for b in bars5})
+            msg = f"[{n}/{len(syms)}] {sym}：1 分 K {len(rows)} 根 → 5 分 K {len(bars5)} 根、{days} 天"
+            try:
+                u = api.usage()
+                msg += f"（今日流量剩 {getattr(u, 'remaining_bytes', '?')} bytes）"
+            except Exception:                               # noqa: BLE001
+                pass
+            print(msg, flush=True)
+    finally:
+        try:
+            api.logout()
+        except Exception:                                   # noqa: BLE001
+            pass
+
+
+if __name__ == "__main__":
+    main()
