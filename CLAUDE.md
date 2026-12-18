@@ -29,3 +29,9 @@
 - 改了 `tools/` 就跑測試：`python3 -m unittest discover -s tools/tests`
 - 只用 Python 標準函式庫。
 - 網路：這個環境只開放 Yahoo Finance（query1／query2.finance.yahoo.com，兩個輪流用），而且會限流（HTTP 429；2026-12 連續回 429 的原因是 User-Agent 被擋，`market_data.py` 已改用通用字串）；證交所、期交所、stooq 都被擋。Yahoo 沒有台指期。Yahoo 奇摩股市（tw.stock.yahoo.com）也連得到：中文股名、排行榜（成交量／成交值前 100）、已發行股數；沒有週轉率排行。
+- 2026-12-18 加開（使用者同意）：
+  - `www.twse.com.tw`：日 K。沒有歷史分 K。
+  - `api.finmindtrade.com`：免費只有日 K；分 K（TaiwanStockKBar）和逐筆要付費贊助。
+  - `ws.api.cnyes.com`：分 K 只有當天；日 K 有歷史。
+  - `api.fugle.tw`：要 API 金鑰。
+  - 這個環境目前拿不到多年的台股 1／5 分 K。
