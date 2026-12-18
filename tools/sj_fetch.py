@@ -161,7 +161,7 @@ def main(argv=None):
             c = None
             for _ in range(10):
                 try:
-                    c = api.Contracts.Stocks[code]
+                    c = (getattr(api, "contracts", None) or api.Contracts).Stocks[code]
                 except Exception:                           # noqa: BLE001
                     c = None
                 if c is not None:
