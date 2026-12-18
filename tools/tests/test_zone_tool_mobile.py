@@ -79,6 +79,39 @@ class TestMobileSignalMatchesBacktest(unittest.TestCase):
         self.assertGreater(n_sig, 0)
 
 
+class TestSecondParity(unittest.TestCase):
+    def test_second_signal_matches_backtest(self):
+        """手機版 second_signal 和回測的 setup_second（RH＋RN，哪個先到）逐日一致，到 11:00。"""
+        import intraday as I
+        import zone_tactics as T
+        d = os.path.join(ROOT, "data/raw/2026-12-17/xsec")
+        if not os.path.exists(os.path.join(d, "3105.TWO_5m_60d.json")):
+            self.skipTest("沒有存檔資料")
+        n_sig = n_pend = 0
+        for s in ("3105.TWO", "2368.TW", "2344.TW", "4958.TW", "2376.TW", "2327.TW"):
+            b5 = load(os.path.join(d, f"{s}_5m_60d.json"))
+            d1 = load(os.path.join(d, f"{s}_1d_1y.json"))
+            cs = I.build_ctxs(b5, d1)
+            zm = I.daily_zones(cs)
+            mb = [M.Bar(b.ts, b.open, b.high, b.low, b.close, b.volume) for b in b5]
+            ses = M.sessions(mb)
+            for c in cs:
+                if c.day not in zm:
+                    continue
+                zs = zm[c.day]["密集"]
+                es = [e for e in (T.setup_second(c, zs, "RH", 120), T.setup_second(c, zs, "RN", 120)) if e]
+                want = min(es, key=lambda e: e.i_sig) if es else None
+                got, pend = M.second_signal(ses[c.day], c.prev_close, zs, 120)
+                if want is None:
+                    self.assertIsNone(got, (s, c.day))
+                    n_pend += bool(pend)
+                else:
+                    n_sig += 1
+                    self.assertEqual((got[0], round(got[1], 6)), (want.i_sig, round(want.stop, 6)), (s, c.day))
+        self.assertGreater(n_sig, 0)
+        self.assertGreater(n_pend, 0)
+
+
 class TestLongZonesAndFilters(unittest.TestCase):
     def test_long_and_overhead_match(self):
         d = os.path.join(ROOT, "data/raw/2026-12-17/long")

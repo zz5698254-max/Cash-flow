@@ -12,7 +12,9 @@
   直接執行會問你要查哪幾檔（空白隔開，直接按 Enter＝沿用上次）；也可以  python3 zone_tool_mobile.py 2368 3105
 跑完會在同一個資料夾寫出 zones.html（價格梯＋表格），並試著用瀏覽器打開。
 盤中盯空單訊號：選 2，或  python3 zone_tool_mobile.py --watch 3026 3167
-  09:00～10:00 每分鐘抓一次 5 分 K，出現「碰區間、收回下緣」就響鈴＋印出進場與停損（App 要留在前景）。
+  09:00～11:00 每分鐘抓一次 5 分 K（App 要留在前景）。高週轉股用「二攻不過」進場：
+  第一次收回區間下緣先響一聲「◎ 預備」，印出二攻的條件價位；二攻不過才響「★ 進場」，印出進場與停損。
+  加 --first＝舊版：09:00～10:00 第一次收回下緣就進（週轉沒那麼高的股票用這個）。
 僅供研究討論，不構成投資建議。
 """
 from __future__ import annotations
@@ -61,6 +63,12 @@ def tick(p: float) -> float:
 def ceil_tick(x: float) -> float:
     t = tick(x)
     return round(math.ceil(x / t - 1e-9) * t, 6)
+
+
+def below_tick(x: float) -> float:
+    """比 x 低的最高一檔（「收在 x 以下」＝收盤 ≤ 這個價）。"""
+    t = tick(x - 1e-9)
+    return round((math.ceil(x / t - 1e-9) - 1) * t, 6)
 
 
 def round_zone(lo: float, hi: float) -> tuple[float, float]:
@@ -193,6 +201,7 @@ def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = 
 
 # ---------- 盤中空單訊號（回測：validation/2026-12-17_user_zone_5m_playbook.md §7.4） ----------
 SIG_FIRST, SIG_LAST = 0, 60       # 訊號時段：開盤後第 0～60 分鐘開始的 5 分 K（09:00～10:00）
+SECOND_LAST = 120                 # 二攻不過（高週轉股的進場，§7.13）：訊號找到 11:00
 
 
 def sessions(bars: list[Bar]) -> dict:
@@ -248,12 +257,75 @@ def short_signal(day: list[Bar], prev_close: float | None, zones, first_min: int
     return None
 
 
-def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min: int = SIG_LAST,
-          min_up: float = 0.01) -> None:
-    """盤中盯盤：每 poll 秒抓一次今天的 5 分 K，只用收完的 K 棒判斷；出現訊號就響鈴＋印出。"""
+def _second(day: list[Bar], prev_close: float | None, zones, mode: str, last_min: int):
+    """和 zone_tactics.setup_second 的 RH／RN 同一套規則。回傳 (進場 or None, 預備中的區間 list)。
+    進場＝(第幾根, 停損, (下緣, 上緣), 種類)；預備＝第一次收破下緣以後、還沒取消的區間，附一攻高、第一次收破那根的低點。"""
+    st: dict = {}
+    for i, b in enumerate(day):
+        if minute_of(b) >= last_min:
+            break
+        ref = day[i - 1].close if i else (prev_close if prev_close is not None else b.open)
+        for z, (lo, hi, *_) in enumerate(zones):
+            w = hi - lo
+            s_ = st.get(z)
+            if s_ is None:
+                if not (ref < lo <= b.high):
+                    continue
+                s_ = st[z] = {"ph": "in", "ext": b.high, "h1": None, "low1": None, "att": False, "i1": None}
+            else:
+                s_["ext"] = max(s_["ext"], b.high)
+            if b.close > hi:
+                del st[z]
+                continue
+            ref_s = max(s_["ext"], hi)
+            stop = ceil_tick(ref_s + tick(ref_s) * 0.5)
+            if s_["ph"] == "in":
+                if b.close < lo:
+                    s_.update(ph="out", h1=s_["ext"], low1=b.low, i1=i)
+                continue
+            if mode == "RH":
+                if b.high >= lo:
+                    if b.high > s_["h1"]:
+                        del st[z]
+                        continue
+                    s_["att"] = True
+                if s_["att"] and b.close < lo:
+                    return (i, stop, (lo, hi), "脫離後二攻不過"), []
+            else:
+                if b.high >= lo:
+                    del st[z]
+                    continue
+                if b.high >= lo - 0.5 * w and b.close >= s_["low1"]:
+                    s_["att"] = True
+                elif s_["att"] and b.close < s_["low1"]:
+                    return (i, stop, (lo, hi), "下緣下二攻不過"), []
+    pend = [dict(lo=zones[z][0], hi=zones[z][1], h1=v["h1"], low1=v["low1"], i1=v["i1"], ext=v["ext"])
+            for z, v in st.items() if v["ph"] == "out"]
+    return None, pend
+
+
+def second_signal(day: list[Bar], prev_close: float | None, zones, last_min: int = SECOND_LAST):
+    """高週轉股的進場（§7.13 的 RH＋RN）：碰進區間、第一次收回下緣以下先不做（＝預備）；
+    之後 ① 又碰回區間、沒過一攻高、再收回下緣以下，或 ② 反彈到下緣下方半個寬內、沒碰回區間、再收破第一次那根的低點 → 空。
+    停損＝max(碰進來以來最高, 上緣)＋1 檔。回傳 (進場 or None, 預備中的區間)。"""
+    e1, p1 = _second(day, prev_close, zones, "RH", last_min)
+    e2, p2 = _second(day, prev_close, zones, "RN", last_min)
+    es = [e for e in (e1, e2) if e]
+    if es:
+        return min(es, key=lambda e: e[0]), []
+    return None, p1
+
+
+def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min: int | None = None,
+          min_up: float = 0.01, second: bool = True) -> None:
+    """盤中盯盤：每 poll 秒抓一次今天的 5 分 K，只用收完的 K 棒判斷；出現訊號就響鈴＋印出。
+    second＝True（預設，高週轉股）：二攻不過才進場，第一次收回下緣先發「預備」；False：第一次收回下緣就進（舊版 Z）。"""
+    if last_min is None:
+        last_min = SECOND_LAST if second else SIG_LAST
     now = dt.datetime.now(TZ)
     today = now.date()
-    print(f"盯盤 {len(codes)} 檔，訊號時段 {9 + first_min // 60:02d}:{first_min % 60:02d}～"
+    print(("進場方式：二攻不過（高週轉股）。第一次收回下緣會先發「預備」，二攻不過才發「進場」。\n" if second else
+           "進場方式：第一次收回下緣就進。\n") + f"盯盤 {len(codes)} 檔，訊號時段 {9 + first_min // 60:02d}:{first_min % 60:02d}～"
           f"{9 + last_min // 60:02d}:{last_min % 60:02d}（台北時間）。手機要保持 App 在前景。")
     plan = {}
     for c in codes:
@@ -288,6 +360,7 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
         plan[sym] = (pc, zs)
         time.sleep(1)
     done: set = set()
+    warned: set = set()
     while plan and len(done) < len(plan):
         now = dt.datetime.now(TZ)
         mnow = now.hour * 60 + now.minute - 9 * 60
@@ -304,13 +377,37 @@ def watch(codes: list[str], poll: int = 60, first_min: int = SIG_FIRST, last_min
             closed = [b for b in bars if b.ts + 300 <= now.timestamp() + 5]   # 只用已經收完的 K 棒
             if bars:
                 lag.append(now.timestamp() - (bars[-1].ts + 300))
-            hit = short_signal(closed, pc, zs, first_min, last_min)
-            if hit:
-                i, stop, (lo, hi) = hit
-                b = closed[i]
-                done.add(sym)
-                print(f"\a\n★ {now:%H:%M:%S} {sym} 空單訊號：{b.time():%H:%M} 那根收 {fp(b.close)} 收回下緣 {fp(lo)}"
-                      f"（區間 {fp(lo)}～{fp(hi)}）→ 下一根開盤空，停損 {fp(stop)}，抱到 13:20\n")
+            if second:
+                hit, pend = second_signal(closed, pc, zs, last_min)
+                for p_ in pend:
+                    key = (sym, p_["lo"])
+                    if key in warned:
+                        continue
+                    warned.add(key)
+                    lo, hi, h1, low1 = p_["lo"], p_["hi"], p_["h1"], p_["low1"]
+                    w = hi - lo
+                    ref_s = max(p_["ext"], hi)
+                    print(f"\a\n◎ {now:%H:%M:%S} {sym} 預備：{closed[p_['i1']].time():%H:%M} 那根第一次收回區間下緣"
+                          f"（區間 {fp(ceil_tick(lo))}～{fp(below_tick(hi))}，一攻高 {fp(h1)}）。先不進，盯二攻：\n"
+                          f"   ① 反彈碰到 {fp(ceil_tick(lo))} 以上、最高不超過 {fp(h1)}，5 分 K 再收在 {fp(below_tick(lo))} 以下 → 進\n"
+                          f"   ② 反彈到 {fp(ceil_tick(lo - 0.5 * w))}～{fp(below_tick(lo))}（沒碰到 {fp(ceil_tick(lo))}），"
+                          f"5 分 K 收在 {fp(below_tick(low1))} 以下 → 進\n"
+                          f"   盤中超過 {fp(h1)}（只取消 ①）或 5 分 K 收在 {fp(ceil_tick(hi))} 以上＝取消。"
+                          f"停損（目前）{fp(ceil_tick(ref_s + tick(ref_s) * 0.5))}\n")
+                if hit:
+                    i, stop, (lo, hi), kind = hit
+                    b = closed[i]
+                    done.add(sym)
+                    print(f"\a\n★ {now:%H:%M:%S} {sym} 進場（{kind}）：{b.time():%H:%M} 那根收 {fp(b.close)}"
+                          f"（區間 {fp(lo)}～{fp(hi)}）→ 下一根開盤空，停損 {fp(stop)}，抱到 13:20\n")
+            else:
+                hit = short_signal(closed, pc, zs, first_min, last_min)
+                if hit:
+                    i, stop, (lo, hi) = hit
+                    b = closed[i]
+                    done.add(sym)
+                    print(f"\a\n★ {now:%H:%M:%S} {sym} 空單訊號：{b.time():%H:%M} 那根收 {fp(b.close)} 收回下緣 {fp(lo)}"
+                          f"（區間 {fp(lo)}～{fp(hi)}）→ 下一根開盤空，停損 {fp(stop)}，抱到 13:20\n")
             time.sleep(0.5)
         if lag:
             print(f"{now:%H:%M:%S} 掃描完，資料最新一根比現在晚 {max(0, min(lag)) / 60:.0f} 分鐘")
@@ -438,7 +535,7 @@ h1{{font-size:22px;margin:4px 0}}h2{{font-size:18px;margin:0 0 6px}}section{{bor
 
 def _ask_mode() -> str:
     try:
-        return input("1＝查區間　2＝盤中盯空單訊號（09:00～10:00）　選 1 或 2（Enter＝1）：").strip() or "1"
+        return input("1＝查區間　2＝盤中盯空單（二攻不過，09:00～11:00）　選 1 或 2（Enter＝1）：").strip() or "1"
     except EOFError:
         return "1"
 
@@ -454,7 +551,7 @@ def main(argv=None):
         if codes:
             with open(last_f, "w", encoding="utf-8") as f:
                 f.write(" ".join(codes))
-            watch(codes)
+            watch(codes, second="--first" not in argv)
         print("僅供研究討論，不構成投資建議。")
         return
     if not codes:

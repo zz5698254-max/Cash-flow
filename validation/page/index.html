@@ -157,7 +157,7 @@ a{color:var(--acc)}
 <div class="wrap">
 <h2 id="wh">觀察名單：收漲 1% 以上、上方有密集區、兩個標籤都有、50 元以上、非套牢</h2>
 <div class="note"><span id="wmeta"></span>回測裡「加權前一天漲 1.5% 以上」的日子只有 9 天，這個打法每筆 +0.69%（t 1.1），比平常弱、也不穩定。漲停股隔天可能跳空，實際能不能先賣、有沒有券，請跟券商確認。</div>
-<div class="note">盤中進場訊號只在 <b>09:00～10:00</b> 找：從下面碰進區間、還沒收過上緣就 5 分 K 收回下緣以下 → 下一根開盤空，停損＝碰到以來最高（至少上緣）＋1 檔，抱到 13:20。回測 394 筆、扣成本每筆 +1.33%（t 2.4）；10:00 以後找幾乎沒有優勢。但同一批股票同一天 09:05 直接空平均還多 0.49%，訊號的好處主要是有停損（最差一筆 −6.5% 對 −11.9%）。手機版可以盯盤響鈴。</div>
+<div class="note"><b>進場：二攻不過（高週轉股，09:00～11:00）</b>。從下面碰進區間、第一次 5 分 K 收回下緣以下＝<b>預備</b>（先不進）；之後 ① 反彈碰回區間、沒過一攻高、再收回下緣以下，或 ② 反彈到下緣下方半個區間寬內、沒碰回、收破第一次那根的低點 → 下一根開盤空。停損＝碰進以來最高（至少上緣）＋1 檔，盤中碰到就出，抱到 13:20。回測（每天照標籤挑、40 天）：每筆 +1.90%（t 3.0）、被停損 23%；第一次收回就空是 +0.95%、四成被停損。備選股（週轉沒那麼高）照舊：09:00～10:00 第一次收回就進。手機版會先響「預備」、再響「進場」。</div>
 <div class="flt" role="group" aria-label="篩選"><span class="muted">只看：</span><button type="button" data-f="vol5k" aria-pressed="false">量 ≥ 5,000 張</button><button type="button" data-f="top100" aria-pressed="false">週轉率前 100</button><button type="button" id="tzall" aria-pressed="false">全部展開區間</button><span class="muted" id="wn"></span></div>
 <div class="scroll"><table id="wt"><thead><tr><th>代號</th><th style="text-align:left">名稱</th><th style="text-align:left">標籤</th><th>量（張）</th><th>週轉率（名次）</th><th>收盤</th><th>漲幅</th><th>上方最近的密集區</th><th>停損</th><th>離下緣</th><th>收盤所在的區</th><th>±10% 區間</th></tr></thead><tbody></tbody></table></div>
 <p class="muted">電腦自動畫（前 20 天 15 分 K），區間往外取到合法檔位，停損＝上緣＋1 檔。上方最近的區如果離「收盤所在的區」不到 1 個寬度，停損改放到更上面那個區的上緣。這是照規則篩出來的觀察名單，要等盤中真的出現「從下面碰進來、收回下緣」才算訊號，不是推薦。2395 用手畫的 716～725，停損 726。</p>
