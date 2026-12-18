@@ -24,6 +24,7 @@
 
   python3 tools/daily_zone_study.py            # 報告
   python3 tools/daily_zone_study.py --check    # 另外比對最近 40 天：代替區間 vs 真正的 15 分 K 區間
+  python3 tools/daily_zone_study.py --features # §7.19：昨漲、連漲、收盤位置、上影線、跳空、量比、乖離、5 日漲幅細分
 """
 from __future__ import annotations
 
@@ -137,6 +138,26 @@ def zones_before(days60: list, i60: int, close: float) -> list:
     return ZT.merge_zones(zz["密集"] if zz else [], long_)
 
 
+def features(daily: list, i: int) -> dict:
+    """第 i 天開盤前就知道的特徵（都用第 i−1 天收盤以前的日 K）。"""
+    pb, ppb = daily[i - 1], daily[i - 2]
+    rng = pb.high - pb.low
+    up = 0
+    for k in range(i - 1, 0, -1):
+        if daily[k].close > daily[k - 1].close:
+            up += 1
+        else:
+            break
+    vols = [x.volume for x in daily[i - 21:i - 1]]
+    return {"up_n": up, "lim": pb.close >= limit_up(ppb.close) - 1e-9,
+            "clv": (pb.close - pb.low) / rng if rng > 0 else 1.0,
+            "ush": (pb.high - max(pb.open, pb.close)) / rng if rng > 0 else 0.0,
+            "body": pb.close / pb.open - 1,
+            "vr": pb.volume / (sum(vols) / len(vols)) if vols and sum(vols) > 0 else 1.0,
+            "bias": pb.close / (sum(x.close for x in daily[i - 20:i]) / 20) - 1,
+            "r5": pb.close / daily[i - 6].close - 1}
+
+
 def collect(daily_dir: str, m60_dir: str, end: dt.date, min_hist: int = 60) -> list[dict]:
     names = json.load(open(f"{ROOT}/data/tw_profiles.json", encoding="utf-8"))
     ds = {}
@@ -169,6 +190,7 @@ def collect(daily_dir: str, m60_dir: str, end: dt.date, min_hist: int = 60) -> l
             h = daily[i - 120:i]
             row = {"day": day, "sym": sym, "prev": pb.close / ppb.close - 1, "gap": b.open / pb.close - 1,
                    "q": h[-1].close >= 50 and not ZT.trapped(ZT.overhead(h)), "hist": j, "o": b.open}
+            row.update(features(daily, i))
             zs = zones_before(days60, j, pb.close)
             d60 = days60[j] if j < len(days60) and dates60[j] == day else []
             for cn, cs in COSTS.items():
@@ -281,6 +303,88 @@ def report(rows: list) -> str:
     return "\n".join(o)
 
 
+FEATS = [
+    ("昨漲", "prev", [("1～3%", 0.01, 0.03), ("3～5%", 0.03, 0.05), ("5～7%", 0.05, 0.07), ("7～9.5%", 0.07, 0.095), ("≥9.5%", 0.095, 9)]),
+    ("連漲天數", "up_n", [("1 天", 1, 2), ("2 天", 2, 3), ("3 天", 3, 4), ("≥4 天", 4, 99)]),
+    ("昨收在當天高低的位置（0＝收最低、1＝收最高）", "clv", [("< 0.5", -1, 0.5), ("0.5～0.8", 0.5, 0.8), ("0.8～0.95", 0.8, 0.95), ("≥ 0.95（收最高）", 0.95, 9)]),
+    ("昨天上影線佔全天振幅", "ush", [("< 5%", -1, 0.05), ("5～20%", 0.05, 0.2), ("20～40%", 0.2, 0.4), ("≥ 40%（長上影）", 0.4, 9)]),
+    ("今天開盤跳空", "gap", [("≤ −2%", -9, -0.02), ("−2～0%", -0.02, 0), ("0～+2%", 0, 0.02), ("+2～+5%", 0.02, 0.05), ("≥ +5%", 0.05, 9)]),
+    ("昨量 ÷ 前 20 日均量", "vr", [("< 1 倍", 0, 1), ("1～2 倍", 1, 2), ("2～3 倍", 2, 3), ("3～5 倍", 3, 5), ("≥ 5 倍", 5, 999)]),
+    ("昨收離 20 日均線（乖離）", "bias", [("< 0%", -9, 0), ("0～5%", 0, 0.05), ("5～10%", 0.05, 0.1), ("10～20%", 0.1, 0.2), ("≥ 20%", 0.2, 9)]),
+    ("前 5 天漲幅", "r5", [("< 0%", -9, 0), ("0～5%", 0, 0.05), ("5～10%", 0.05, 0.1), ("10～20%", 0.1, 0.2), ("≥ 20%", 0.2, 9)]),
+]
+SPLITS = (("2025", lambda d: d.year == 2025), ("2026", lambda d: d.year == 2026),
+          ("樣本外（2026-09-20 以前）", lambda d: d < DESIGN_START))
+
+
+def _cells(rs: list, s: str = "h60") -> str:
+    return " | ".join([_cell(rs, s)] + [_cell([r for r in rs if f(r["day"])], s) for _, f in SPLITS] + [_cell(rs, "blind")])
+
+
+def report_features(rows: list) -> str:
+    AQ = [r for r in rows if r["q"]]
+    hdr = ("| 條件 | 60分K版 全期 | 2025 | 2026 | 樣本外（2026-09-20 以前） | 盲空 全期 |", "|---|---|---|---|---|---|")
+    o = ["#### 選股條件細分（60 分 K 收回下緣空；每格＝每筆淨（分群 t，筆數），成本 0.435%）", "",
+         "底＝標籤＋品質（量 ≥5,000 張、週轉前 100、昨收 ≥50、非嚴重套牢）。", ""]
+    for base_nm, base in (("昨漲 ≥1%（現行）", [r for r in AQ if r["prev"] >= 0.01]), ("昨漲 ≥3%", [r for r in AQ if r["prev"] >= 0.03])):
+        o += [f"**底：{base_nm}**　整體 {_cell(base, 'h60')}", ""]
+        for nm, key, bks in FEATS:
+            if key == "prev" and base_nm != "昨漲 ≥1%（現行）":
+                continue
+            o += [f"_{nm}_", "", *hdr]
+            for bn, lo, hi in bks:
+                o.append(f"| {bn} | " + _cells([r for r in base if lo <= r[key] < hi]) + " |")
+            o.append("")
+        lim = [r for r in base if r["lim"]]
+        o += [f"昨天漲停收盤：{_cell(lim, 'h60')}；昨天沒有漲停收盤：{_cell([r for r in base if not r['lim']], 'h60')}", ""]
+    combos = [("昨漲≥3%（底）", lambda r: True),
+              ("沒漲停、收最高（≥0.95）", lambda r: not r["lim"] and r["clv"] >= 0.95),
+              ("沒漲停、收不到 0.95", lambda r: not r["lim"] and r["clv"] < 0.95),
+              ("昨漲停收盤", lambda r: r["lim"]),
+              ("開高 ≥+2%", lambda r: r["gap"] >= 0.02),
+              ("開在 −2%～+2%", lambda r: -0.02 <= r["gap"] < 0.02),
+              ("開高 ≥+2%、收最高", lambda r: r["gap"] >= 0.02 and r["clv"] >= 0.95),
+              ("開高 ≥+2% 或 昨漲停", lambda r: r["gap"] >= 0.02 or r["lim"])]
+    B3 = [r for r in AQ if r["prev"] >= 0.03]
+    o += ["**組合**（底＝昨漲 ≥3%）", "", "| 條件 | 全期 | 2025 | 2026 | 樣本外（2026-09-20 以前） | 成本 0.235% 全期 |", "|---|---|---|---|---|---|"]
+    for nm, pred in combos:
+        rs = [r for r in B3 if pred(r)]
+        o.append(f"| {nm} | {_cell(rs, 'h60')} | {_cell([r for r in rs if r['day'].year == 2025], 'h60')} | "
+                 f"{_cell([r for r in rs if r['day'].year == 2026], 'h60')} | {_cell([r for r in rs if r['day'] < DESIGN_START], 'h60')} | "
+                 f"{_cell(rs, 'h60', '0.235%')} |")
+    o.append("")
+    # 只用 2025 挑條件，2026 驗證
+    base = [r for r in AQ if r["prev"] >= 0.03]
+    b25 = _stat([(r["day"], r["0.435%"]["h60"][0]) for r in base if r["day"].year == 2025 and "h60" in r["0.435%"]])
+    cand = []
+    for nm, key, bks in FEATS:
+        if key == "prev":
+            continue
+        for bn, lo, hi in bks:
+            for lab, pred in ((f"{nm} {bn}", lambda r, k=key, a=lo, b=hi: a <= r[k] < b),
+                              (f"{nm} ≥ {bn.split('～')[0].split(' ')[0]}", lambda r, k=key, a=lo: r[k] >= a)):
+                rs = [r for r in base if pred(r) and "h60" in r["0.435%"]]
+                y25 = [(r["day"], r["0.435%"]["h60"][0]) for r in rs if r["day"].year == 2025]
+                if len(y25) < 40:
+                    continue
+                n, g, mu, t = _stat(y25)
+                cand.append((t, mu, lab, pred))
+    cand = sorted({c[2]: c for c in cand}.values(), key=lambda c: -c[0])
+    picked = [c for c in cand if c[1] - b25[2] >= 0.001 and c[0] >= 1.0][:5]
+    o += ["**只用 2025 挑條件、拿 2026 驗證**（底＝昨漲 ≥3%；挑法：2025 年至少 40 筆、比底多 ≥0.1 個百分點、t ≥ 1，取 t 最高的 5 個）", "",
+          f"底在 2025：{b25[2]:+.2%}（t {b25[3]:.1f}，{b25[0]} 筆）；2026：{_cell([r for r in base if r['day'].year == 2026], 'h60')}", "",
+          "| 2025 挑到的條件 | 2025 | 2026 | 2026-01～09-20 |", "|---|---|---|---|"]
+    for t, mu, lab, pred in picked:
+        rs = [r for r in base if pred(r)]
+        o.append(f"| {lab} | {mu:+.2%}（{t:.1f}） | {_cell([r for r in rs if r['day'].year == 2026], 'h60')} | "
+                 f"{_cell([r for r in rs if r['day'].year == 2026 and r['day'] < DESIGN_START], 'h60')} |")
+    if len(picked) >= 2:
+        rs = [r for r in base if picked[0][3](r) and picked[1][3](r)]
+        o.append(f"| 前兩個同時成立 | {_cell([r for r in rs if r['day'].year == 2025], 'h60')} | {_cell([r for r in rs if r['day'].year == 2026], 'h60')} | "
+                 f"{_cell([r for r in rs if r['day'].year == 2026 and r['day'] < DESIGN_START], 'h60')} |")
+    return "\n".join(o)
+
+
 def check(daily_dir: str, m60_dir: str, pool_dir: str) -> str:
     """最近 40 天：同一套日 K 算法，區間換成真正的 15 分 K 20 天區間（＋長期），和代替區間比。"""
     import zone_playbook as Z
@@ -331,11 +435,13 @@ def main(argv=None):
     ap.add_argument("--pool", default=f"{ROOT}/data/raw/nightly")
     ap.add_argument("--end", default="2026-12-17", help="最後一個完整交易日（之後的日 K 不用）")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--features", action="store_true", help="§7.19 選股條件細分")
     a = ap.parse_args(argv)
     if a.check:
         print(check(a.daily, a.m60, a.pool))
         return
-    print(report(collect(a.daily, a.m60, dt.date.fromisoformat(a.end))))
+    rows = collect(a.daily, a.m60, dt.date.fromisoformat(a.end))
+    print(report_features(rows) if a.features else report(rows))
 
 
 if __name__ == "__main__":
