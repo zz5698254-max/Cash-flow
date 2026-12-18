@@ -189,6 +189,19 @@ def _cell(rs: list, s: str, g: str | None = None) -> str:
     return f"{mu:+.2%}（{t:.1f}，{n}）"
 
 
+def _vs_blind(rs: list, s: str) -> str:
+    """同一檔同一天：這個打法的淨報酬 − 09:05 盲空的淨報酬（有訊號的那些天），依日期算 t。"""
+    by: dict = {}
+    for r in rs:
+        if s in r["r"] and "blind" in r["r"]:
+            by.setdefault(r["day"], []).append(r["r"][s][0] - r["r"]["blind"][0])
+    n = sum(len(v) for v in by.values())
+    if n < 10:
+        return f"—（{n}）"
+    mu, t, n, _ = I.cluster_mean_t(by)
+    return f"{mu:+.2%}（{t:.1f}，{n}）"
+
+
 def report(rows: list) -> str:
     days = sorted({r["day"] for r in rows})
     AQ = [r for r in rows if r["q"]]
@@ -196,14 +209,16 @@ def report(rows: list) -> str:
            ("昨漲 ≥3%", [r for r in AQ if r["prev"] >= 0.03]),
            ("昨漲 ≥3%＋開高 ≥+2%", [r for r in AQ if r["prev"] >= 0.03 and r["gap"] >= 0.02]),
            ("昨漲 ≥3%＋開在 ±2% 內", [r for r in AQ if r["prev"] >= 0.03 and -0.02 <= r["gap"] < 0.02]),
-           ("昨漲 ≥3%＋昨天收最高", [r for r in AQ if r["prev"] >= 0.03 and r["clv"] >= 0.95])]
+           ("昨漲 ≥3%＋昨天收最高", [r for r in AQ if r["prev"] >= 0.03 and r["clv"] >= 0.95]),
+           ("昨漲 ≥9.5%（漲停）", [r for r in AQ if r["prev"] >= 0.095])]
     o = ["#### 永豐 5 分 K 兩年回測（使用者原本的打法）", "",
          f"期間 {days[0]}～{days[-1]}（{len(days)} 天），{len({r['sym'] for r in rows})} 檔；每格＝每筆淨（分群 t，筆數），成本 0.435%。", "",
-         "| 選股 | 股票日 | " + " | ".join(SNAME[s] for s in STRATS) + " |", "|---|---|" + "---|" * len(STRATS)]
+         "| 選股 | 股票日 | " + " | ".join(SNAME[s] for s in STRATS) + " | 二攻−同股同日盲空 |", "|---|---|" + "---|" * (len(STRATS) + 1)]
     for nm, rs in sel:
-        o.append(f"| {nm} | {len(rs)} | " + " | ".join(_cell(rs, s) for s in STRATS) + " |")
+        o.append(f"| {nm} | {len(rs)} | " + " | ".join(_cell(rs, s) for s in STRATS) + f" | {_vs_blind(rs, 'second')} |")
+    o.append("\n成本 0.435%（手續費不打折＋當沖稅 0.15%）；手續費 2.8 折時每筆約多 +0.20%。")
     halves = sorted({_half(d) for d in days}, key=lambda x: (x[:4], x[4] != "上"))
-    for nm, rs in sel[1:4]:
+    for nm, rs in sel[1:4] + sel[5:7]:
         o += ["", f"**{nm}：每半年**", "", "| 打法 | " + " | ".join(halves) + " | 樣本外（2026-09-20 以前） |",
               "|---|" + "---|" * (len(halves) + 1)]
         for s in STRATS:
@@ -249,7 +264,7 @@ def grid_report(sel: list) -> str:
     o = ["#### 區間畫法比較：有間隙的密集區 vs 首尾相接的等差格", "",
          "A＝現行密集區；B＝等差格全部（錨＝轉折最多的密集區下緣、每格昨收×1.7%、鋪滿 ±10%）；"
          "C＝等差格裡和密集區重疊 ≥ 半格的「牆」；D＝其他格（間隙，「真空」）。每格＝每筆淨（分群 t，筆數）。", ""]
-    for nm, rs in sel[:3]:
+    for nm, rs in sel[:3] + sel[5:7]:
         o += [f"**{nm}**", "", "| 畫法 | 二攻 RH＋RN | M 頭 | Z 第一次收回 | 二攻 樣本外（2026-09-20 以前） | 二攻 被停損 |",
               "|---|---|---|---|---|---|"]
         for g in SETS:
