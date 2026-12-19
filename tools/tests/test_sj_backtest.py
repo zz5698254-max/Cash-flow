@@ -49,5 +49,24 @@ class TestGrid(unittest.TestCase):
         self.assertEqual(len(st), 1)                         # 開盤所在格、沒碰到的格不算
         self.assertEqual((st[0]["k"], st[0]["kind"], st[0]["hold"]), (1, "牆", 1))
 
+
+class TestExits(unittest.TestCase):
+    def test_exit_times(self):
+        import intraday as I
+        import zone_playbook as Z
+        px = [(100 + i, 100.5 + i, 99.5 + i, 100 + i) for i in range(53)]   # 09:00～13:20，一路往上
+        c = I.DayCtx(day=None, bars=day_of(px), prev_close=99)
+        e = Z.Entry(i_sig=0, side=-1, stop=1000.0, target=None, setup="t")
+        x = B.exit_variants(c, e, 155.0)
+        self.assertAlmostEqual(x["1230"], Z.net_ret(101, 142, -1))   # 12:30 那根（第 42 根）開盤
+        self.assertAlmostEqual(x["1300"], Z.net_ret(101, 148, -1))
+        self.assertAlmostEqual(x["1325"], Z.net_ret(101, 152, -1))   # 13:20 那根收盤
+        self.assertAlmostEqual(x["close"], Z.net_ret(101, 155, -1))  # 收盤競價
+        e2 = Z.Entry(i_sig=0, side=-1, stop=110.0, target=None, setup="t")
+        x2 = B.exit_variants(c, e2, 155.0)
+        self.assertEqual(len(set(x2.values())), 1)                    # 先被停損：每種出場都一樣
+        b = B.blind_exits(c, 155.0)
+        self.assertAlmostEqual(b["1230"], Z.net_ret(101, 142, -1))
+
 if __name__ == "__main__":
     unittest.main()

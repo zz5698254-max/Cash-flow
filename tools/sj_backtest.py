@@ -20,6 +20,10 @@
   三種打法（二攻、M、Z）每種畫法各跑一次；另外看真空格是不是真的「跑得快、擋不住」：
   每格當天停留幾根 5 分 K、裡面有幾個轉折、從下面碰到之後收得上去的比例（開盤所在那格不算）。
 
+出場時間比較（使用者 12/19 要求）：同一筆進場、停損照舊（盤中碰到就出），沒被停損的分別在
+  12:30（12:30 那根開盤）、13:00（13:00 那根開盤）、13:25（現行：13:20 那根收盤＝連續撮合最後一筆）、
+  最後一盤（13:30 收盤集合競價＝日 K 收盤價）出場。
+
   python3 tools/sj_backtest.py --out sj_report.md   # 報告（UTF-8）
   python3 tools/sj_backtest.py --compare    # 先檢查：永豐 5 分 K 和 Yahoo 5 分 K（最近 60 天）對不對得起來
 """
@@ -118,6 +122,56 @@ def cell_stats(c, cells: list) -> list[dict] | None:
     return out
 
 
+EXITS = (("1230", "12:30", "time:210"), ("1300", "13:00", "time:240"), ("1325", "13:25（現行）", "hold"),
+         ("close", "最後一盤（收盤競價）", "close"))
+
+
+def exit_variants(c, e, official_close: float | None) -> dict | None:
+    """同一筆進場（訊號下一根開盤），停損照舊，換不同的時間出場。進場價已經在停損外面就不算（和 T.trade 一樣）。"""
+    i_e = e.i_sig + 1
+    if i_e >= len(c.bars):
+        return None
+    px = c.bars[i_e].open
+    if e.stop is not None and (px - e.stop) * e.side <= 0:
+        return None
+    out = {}
+    for k, _, mode in EXITS:
+        ex, _, _ = Z.run_exit(c.bars, i_e, e.side, e.stop, None, mode, official_close=official_close)
+        out[k] = Z.net_ret(px, ex, e.side)
+    return out
+
+
+def blind_exits(c, official_close: float | None) -> dict | None:
+    """09:05 盲空（不設停損）換不同的時間出場。"""
+    d = c.bars
+    if len(d) < 3:
+        return None
+    px, out = d[1].open, {}
+    for k, _, mode in EXITS:
+        if mode == "close":
+            ex = official_close if official_close is not None else d[-1].close
+        elif mode == "hold":
+            ex = d[-1].close
+        else:
+            t = int(mode.split(":")[1])
+            ex = next((b.open for b in d[2:] if I.minute_of(b) >= t), d[-1].close)
+        out[k] = Z.net_ret(px, ex, -1)
+    return out
+
+
+def day_exits(c, zs, official_close: float | None) -> dict:
+    out = {}
+    for k, e in (("second", _first(T.setup_second(c, zs, "RH", 120), T.setup_second(c, zs, "RN", 120))),
+                 ("M", T.setup_second(c, zs, "M", 120)), ("Z", Z.setup_zone(c, zs, -1, last_min=60))):
+        x = exit_variants(c, e, official_close) if e else None
+        if x:
+            out[k] = x
+    b = blind_exits(c, official_close)
+    if b:
+        out["blind"] = b
+    return out
+
+
 def day_result(c, zs, blind: bool = True) -> dict:
     out = {}
     for k, e in (("second", _first(T.setup_second(c, zs, "RH", 120), T.setup_second(c, zs, "RN", 120))),
@@ -163,6 +217,7 @@ def collect(sj_dir: str, daily_dir: str, end: dt.date) -> list[dict]:
                    "q": h[-1].close >= 50 and not ZT.trapped(ZT.overhead(h)), "hist": j}
             row.update(features(daily, i))
             row["r"] = day_result(c, zs)
+            row["x"] = day_exits(c, zs, daily[i].close)
             cells = grid_cells(zs, pc)
             row["g"] = {"A": {k: v for k, v in row["r"].items() if k != "blind"},
                         "B": day_result(c, cells, False),
@@ -218,8 +273,8 @@ def _vs_blind(rs: list, s: str) -> str:
 def report(rows: list) -> str:
     days = sorted({r["day"] for r in rows})
     AQ = [r for r in rows if r["q"]]
-    sel = [("標籤＋品質（不限昨漲）", AQ), ("昨漲 ≥1%（現行名單）", [r for r in AQ if r["prev"] >= 0.01]),
-           ("昨漲 ≥3%", [r for r in AQ if r["prev"] >= 0.03]),
+    sel = [("標籤＋品質（不限昨漲）", AQ), ("昨漲 ≥1%（12/18 以前的名單）", [r for r in AQ if r["prev"] >= 0.01]),
+           ("昨漲 ≥3%（現行名單，12/19 起）", [r for r in AQ if r["prev"] >= 0.03]),
            ("昨漲 ≥3%＋開高 ≥+2%", [r for r in AQ if r["prev"] >= 0.03 and r["gap"] >= 0.02]),
            ("昨漲 ≥3%＋開在 ±2% 內", [r for r in AQ if r["prev"] >= 0.03 and -0.02 <= r["gap"] < 0.02]),
            ("昨漲 ≥3%＋昨天收最高", [r for r in AQ if r["prev"] >= 0.03 and r["clv"] >= 0.95]),
@@ -244,10 +299,10 @@ def report(rows: list) -> str:
     o += ["", "**昨漲幅度**（標籤＋品質）", "", "| 昨漲 | " + " | ".join(SNAME[s] for s in STRATS) + " |", "|---|" + "---|" * len(STRATS)]
     for nm, lo, hi in (("< 1%", -9, 0.01), ("1～3%", 0.01, 0.03), ("3～5%", 0.03, 0.05), ("5～9.5%", 0.05, 0.095), ("≥ 9.5%", 0.095, 9)):
         o.append(f"| {nm} | " + " | ".join(_cell([r for r in AQ if lo <= r["prev"] < hi], s) for s in STRATS) + " |")
-    st = [r for r in AQ if r["prev"] >= 0.01 and "second" in r["r"]]
+    st = [r for r in AQ if r["prev"] >= 0.03 and "second" in r["r"]]
     if st:
-        o.append(f"\n現行名單的二攻：被停損 {sum(r['r']['second'][1] for r in st) / len(st):.0%}。")
-    o += ["", grid_report(sel)]
+        o.append(f"\n現行名單（昨漲 ≥3%）的二攻：被停損 {sum(r['r']['second'][1] for r in st) / len(st):.0%}。")
+    o += ["", exit_report(sel), "", grid_report(sel)]
     return "\n".join(o)
 
 
@@ -277,6 +332,53 @@ def _wall_vs_gap(rs: list, k: int, key: str) -> list[str]:
     return cols
 
 
+def _xcell(rs: list, s: str, k: str) -> str:
+    by: dict = {}
+    for r in rs:
+        x = r.get("x", {}).get(s)
+        if x:
+            by.setdefault(r["day"], []).append(x[k])
+    n = sum(len(v) for v in by.values())
+    if n < 10:
+        return f"—（{n}）"
+    mu, t, n, _ = I.cluster_mean_t(by)
+    return f"{mu:+.2%}（{t:.1f}，{n}）"
+
+
+def _xdiff(rs: list, s: str, k: str, base: str = "close") -> str:
+    """同一筆：k 出場 − base 出場，依日期算 t。"""
+    by: dict = {}
+    for r in rs:
+        x = r.get("x", {}).get(s)
+        if x:
+            by.setdefault(r["day"], []).append(x[k] - x[base])
+    if sum(len(v) for v in by.values()) < 10:
+        return "—"
+    mu, t, _, _ = I.cluster_mean_t(by)
+    return f"{mu:+.2%}（t {t:.1f}）"
+
+
+def exit_report(sel: list) -> str:
+    o = ["#### 出場時間比較：12:30、13:00、13:25（現行）、最後一盤", "",
+         "同一筆進場，停損照舊（盤中碰到就出），沒被停損的在不同時間出場。最後一盤＝13:30 收盤集合競價（日 K 收盤價）。"
+         "每格＝每筆淨（分群 t，筆數）；「和最後一盤的差」＝同一筆這個時間出場減最後一盤出場。", ""]
+    pick = [sel[2], sel[6], sel[5], sel[1]]
+    for nm, rs in pick:
+        early = [r for r in rs if r["day"] < DESIGN_START]
+        o += [f"**{nm}**", "", "| 出場 | 二攻 RH＋RN | 二攻：和最後一盤的差 | 二攻 樣本外（2026-09-20 以前） | M 頭 | Z 第一次收回 | 09:05 盲空 |",
+              "|---|---|---|---|---|---|---|"]
+        for k, lab, _ in EXITS:
+            o.append(f"| {lab} | {_xcell(rs, 'second', k)} | {_xdiff(rs, 'second', k) if k != 'close' else '－'} | "
+                     f"{_xcell(early, 'second', k)} | {_xcell(rs, 'M', k)} | {_xcell(rs, 'Z', k)} | {_xcell(rs, 'blind', k)} |")
+        o.append("")
+    nm, rs = sel[2]
+    halves = sorted({_half(r["day"]) for r in rs}, key=lambda x: (x[:4], x[4] != "上"))
+    o += [f"**{nm}：二攻每半年**", "", "| 出場 | " + " | ".join(halves) + " |", "|---|" + "---|" * len(halves)]
+    for k, lab, _ in EXITS:
+        o.append(f"| {lab} | " + " | ".join(_xcell([r for r in rs if _half(r["day"]) == h], "second", k) for h in halves) + " |")
+    return "\n".join(o)
+
+
 def grid_report(sel: list) -> str:
     o = ["#### 區間畫法比較：有間隙的密集區 vs 首尾相接的等差格", "",
          "A＝現行密集區；B＝等差格全部（錨＝轉折最多的密集區下緣、每格昨收×1.7%、鋪滿 ±10%）；"
@@ -293,7 +395,7 @@ def grid_report(sel: list) -> str:
     walls = sum(r["nwall"] for r in rs)
     ok = [r for r in rs if r["open_kind"]]
     if cells:
-        o.append(f"現行名單：±10% 裡的格子有 {walls / cells:.0%} 是牆、{1 - walls / cells:.0%} 是真空；"
+        o.append(f"昨漲 ≥1%：±10% 裡的格子有 {walls / cells:.0%} 是牆、{1 - walls / cells:.0%} 是真空；"
                  f"開盤落在真空格的股票日 {sum(r['open_kind'] == '真空' for r in ok) / max(1, len(ok)):.0%}。")
     o += ["", "**真空格是不是真的「跑得快、擋不住」？**", "",
           "格子照離開盤的位置分開比（開盤所在那格往上第 1 格、第 2 格、往下第 1 格），避免「近的格子本來就比較常被穿過」的偏差。"
