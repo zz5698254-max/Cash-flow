@@ -68,5 +68,20 @@ class TestExits(unittest.TestCase):
         b = B.blind_exits(c, 155.0)
         self.assertAlmostEqual(b["1230"], Z.net_ret(101, 142, -1))
 
+
+class TestBlindStops(unittest.TestCase):
+    def test_blind_stops(self):
+        import intraday as I
+        import zone_playbook as Z
+        px = [(100, 100.2, 99.8, 100), (100, 100.5, 99.5, 100), (100, 104, 100, 103)] + [(98, 98.5, 95, 95)] * 8
+        c = I.DayCtx(day=None, bars=day_of(px), prev_close=99)
+        r = B.blind_stops(c, [(102.0, 103.0, 5, "20天"), (130.0, 132.0, 5, "20天")])
+        self.assertAlmostEqual(r["blindZ"][0], Z.net_ret(100, 103.5, -1))   # 上方最近的區 102～103 → 停損 103.5
+        self.assertTrue(r["blindZ"][1])
+        self.assertAlmostEqual(r["blind3"][0], Z.net_ret(100, 103.0, -1))   # 固定 3%
+        r2 = B.blind_stops(c, [])                                           # 上方沒有區：不設停損，抱到最後
+        self.assertAlmostEqual(r2["blindZ"][0], Z.net_ret(100, 95, -1))
+        self.assertFalse(r2["blindZ"][1])
+
 if __name__ == "__main__":
     unittest.main()

@@ -20,6 +20,9 @@
   三種打法（二攻、M、Z）每種畫法各跑一次；另外看真空格是不是真的「跑得快、擋不住」：
   每格當天停留幾根 5 分 K、裡面有幾個轉折、從下面碰到之後收得上去的比例（開盤所在那格不算）。
 
+二攻 vs 盲空（使用者 12/19 問）：最好的幾種選股（漲停、昨漲 ≥3%＋收最高、昨漲 ≥3%）、密集區，比每筆、每個股票日、
+  勝率、標準差、最差一筆、最差 5%、每天投入一份資金的累積和最大回落；盲空另外加兩種停損（上方最近密集區上緣＋1 檔、固定 3%）。
+
 出場時間比較（使用者 12/19 要求）：同一筆進場、停損照舊（盤中碰到就出），沒被停損的分別在
   12:30（12:30 那根開盤）、13:00（13:00 那根開盤）、13:25（現行：13:20 那根收盤＝連續撮合最後一筆）、
   最後一盤（13:30 收盤集合競價＝日 K 收盤價）出場。
@@ -172,6 +175,23 @@ def day_exits(c, zs, official_close: float | None) -> dict:
     return out
 
 
+def blind_stops(c, zs) -> dict:
+    """09:05 盲空加停損（抱到 13:25）：
+    blindZ＝停損放在進場價上方最近的密集區上緣＋1 檔（進場價就在區間裡＝那個區的上緣；上方 10% 內沒有區＝不設停損）；
+    blind3＝停損固定在進場價上方 3%。"""
+    d = c.bars
+    if len(d) < 3:
+        return {}
+    px = d[1].open
+    out = {}
+    hs = [z[1] for z in zs if z[1] > px and z[1] <= px * 1.10]
+    stz = I.ceil_tick(min(hs) + I.tick(min(hs)) * 0.5) if hs else None
+    for k, stp in (("blindZ", stz), ("blind3", I.ceil_tick(px * 1.03))):
+        ex, _, why = Z.run_exit(d, 1, -1, stp, None, "hold")
+        out[k] = (Z.net_ret(px, ex, -1), why == "stop")
+    return out
+
+
 def day_result(c, zs, blind: bool = True) -> dict:
     out = {}
     for k, e in (("second", _first(T.setup_second(c, zs, "RH", 120), T.setup_second(c, zs, "RN", 120))),
@@ -218,6 +238,7 @@ def collect(sj_dir: str, daily_dir: str, end: dt.date) -> list[dict]:
             row.update(features(daily, i))
             row["r"] = day_result(c, zs)
             row["x"] = day_exits(c, zs, daily[i].close)
+            row["r"].update(blind_stops(c, zs))
             cells = grid_cells(zs, pc)
             row["g"] = {"A": {k: v for k, v in row["r"].items() if k != "blind"},
                         "B": day_result(c, cells, False),
@@ -302,7 +323,7 @@ def report(rows: list) -> str:
     st = [r for r in AQ if r["prev"] >= 0.03 and "second" in r["r"]]
     if st:
         o.append(f"\n現行名單（昨漲 ≥3%）的二攻：被停損 {sum(r['r']['second'][1] for r in st) / len(st):.0%}。")
-    o += ["", exit_report(sel), "", grid_report(sel)]
+    o += ["", versus_report(sel), "", exit_report(sel), "", grid_report(sel)]
     return "\n".join(o)
 
 
@@ -330,6 +351,57 @@ def _wall_vs_gap(rs: list, k: int, key: str) -> list[str]:
         mu, t, _, g = I.cluster_mean_t(diff)
         cols.append((f"{mu:+.0%}" if key == "hold" else f"{mu:+.2f}") + f"（t {t:.1f}，{g} 天）")
     return cols
+
+
+VS = (("second", "二攻 RH＋RN"), ("blind", "09:05 盲空（不停損）"), ("blindZ", "盲空＋停損上方密集區"),
+      ("blind3", "盲空＋停損 3%"))
+
+
+def _risk(rs: list, s: str) -> list[str]:
+    """每筆：筆數、每筆淨（t）、樣本外、勝率、標準差、最差一筆、最差 5%、被停損；
+    每天（當天所有出手平均、沒出手算 0，像每天投入一份資金）：累積、最大回落、最差一天、賺錢天數；另外每個股票日（沒訊號算 0）。"""
+    xs = [(r["day"], r["r"][s][0], r["r"][s][1]) for r in rs if s in r["r"]]
+    if len(xs) < 10:
+        return [f"—（{len(xs)}）"] + ["—"] * 11
+    by: dict = {}
+    for d, v, _ in xs:
+        by.setdefault(d, []).append(v)
+    mu, t, n, _ = I.cluster_mean_t(by)
+    early = {d: v for d, v in by.items() if d < DESIGN_START}
+    eo = I.cluster_mean_t(early) if sum(len(v) for v in early.values()) >= 10 else None
+    v = sorted(x[1] for x in xs)
+    sd = (sum((x - mu) ** 2 for x in v) / (len(v) - 1)) ** 0.5
+    days = sorted({r["day"] for r in rs})
+    daily = [sum(by[d]) / len(by[d]) if d in by else 0.0 for d in days]
+    cum = peak = mdd = 0.0
+    for x in daily:
+        cum += x
+        peak = max(peak, cum)
+        mdd = min(mdd, cum - peak)
+    traded = [x for d, x in zip(days, daily) if d in by]
+    return [str(n), f"{mu:+.2%}（{t:.1f}）", f"{eo[0]:+.2%}（{eo[1]:.1f}）" if eo else "—",
+            f"{sum(x > 0 for x in v) / len(v):.0%}", f"{sd:.2%}", f"{v[0]:+.1%}", f"{v[max(0, len(v) // 20 - 1)]:+.1%}",
+            f"{sum(x[2] for x in xs) / len(xs):.0%}", f"{sum(x[1] for x in xs) / len(rs):+.2%}",
+            f"{cum:+.1%}", f"{mdd:.1%}", f"{min(daily):+.1%}／{sum(x > 0 for x in traded) / max(1, len(traded)):.0%}"]
+
+
+def versus_report(sel: list) -> str:
+    o = ["#### 二攻 vs 盲空（密集區、最好的幾種選股）", "",
+         "都抱到 13:25。盲空＝09:05 開盤空；「停損上方密集區」＝進場價上方最近的密集區上緣＋1 檔（上方 10% 內沒有區就不設）。"
+         "累積／最大回落／最差一天：每天把當天所有出手平均（像每天投入一份資金），沒出手的天算 0，再一天一天加起來。"
+         "「每個股票日」＝總報酬 ÷ 符合條件的股票日（沒出手算 0）。", ""]
+    for nm, rs in (sel[6], sel[5], sel[2]):
+        o += [f"**{nm}**（{len(rs)} 個股票日）", "",
+              "| 打法 | 筆數 | 每筆淨（t） | 樣本外 | 勝率 | 標準差 | 最差一筆 | 最差 5% | 被停損 | 每個股票日 | 累積 | 最大回落 | 最差一天／出手日賺錢比例 |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for s_, lab in VS:
+            o.append(f"| {lab} | " + " | ".join(_risk(rs, s_)) + " |")
+        o.append("")
+    halves = sorted({_half(r["day"]) for r in sel[6][1]}, key=lambda x: (x[:4], x[4] != "上"))
+    o += [f"**{sel[6][0]}：每半年**", "", "| 打法 | " + " | ".join(halves) + " |", "|---|" + "---|" * len(halves)]
+    for s_, lab in VS:
+        o.append(f"| {lab} | " + " | ".join(_cell([r for r in sel[6][1] if _half(r["day"]) == h], s_) for h in halves) + " |")
+    return "\n".join(o)
 
 
 def _xcell(rs: list, s: str, k: str) -> str:
