@@ -317,7 +317,7 @@ def second_signal(day: list[Bar], prev_close: float | None, zones, last_min: int
 
 
 def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min: int | None = None,
-          min_up: float = 0.01, second: bool = True) -> None:
+          min_up: float = 0.03, second: bool = True) -> None:
     """盤中盯盤：每 poll 秒抓一次今天的 5 分 K，只用收完的 K 棒判斷；出現訊號就響鈴＋印出。
     second＝True（預設，高週轉股）：二攻不過才進場，第一次收回下緣先發「預備」；False：第一次收回下緣就進（舊版 Z）。"""
     if last_min is None:
@@ -349,13 +349,13 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
             continue
         zs = signal_zones_all(b5, b60, today, pc)
         if chg < min_up:
-            print(f"{sym}：昨天 {chg:+.1%}，沒漲 1% 以上，回測條件不符，跳過")
+            print(f"{sym}：昨天 {chg:+.1%}，沒漲 {min_up:.0%} 以上，回測條件不符，跳過（兩年回測：昨漲 1～3% 每筆是虧的）")
             continue
         if not zs:
             print(f"{sym}：沒有密集區，跳過")
             continue
         near = [z for z in sorted(zs) if z[1] > pc][:3]
-        print(f"{sym}：昨收 {fp(pc)}（{chg:+.1%}），上方的區 " +
+        print(f"{sym}：昨收 {fp(pc)}（{chg:+.1%}{'，昨天漲停，優先' if chg >= 0.095 else ''}），上方的區 " +
               "、".join(f"{fp(round_zone(a, b)[0])}～{fp(round_zone(a, b)[1])}" for a, b, _ in near))
         plan[sym] = (pc, zs)
         time.sleep(1)

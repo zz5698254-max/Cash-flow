@@ -18,6 +18,11 @@ class TestNightly(unittest.TestCase):
         self.assertIn("2395.TW", pool)
         self.assertTrue(all("." in s for s in pool))
 
+    def test_thresholds(self):
+        # 12/19 使用者同意：昨漲門檻 1% → 3%，漲停（≥9.5%）另外標出來（§7.20 兩年回測）
+        self.assertEqual(N.MIN_UP, 0.03)
+        self.assertEqual(N.LIMIT_UP, 0.095)
+
 
 if __name__ == "__main__":
     unittest.main()
