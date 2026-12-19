@@ -189,8 +189,21 @@ def _cell(rs: list, s: str, g: str | None = None) -> str:
     return f"{mu:+.2%}（{t:.1f}，{n}）"
 
 
+def _per_day(rs: list, s: str) -> str:
+    """每個股票日的期望值：有訊號算那筆的淨報酬、沒訊號算 0。和「09:05 盲空」（每天都做）才是同一個分母。"""
+    by: dict = {}
+    for r in rs:
+        by.setdefault(r["day"], []).append(r["r"][s][0] if s in r["r"] else 0.0)
+    if sum(len(v) for v in by.values()) < 10:
+        return "—"
+    mu, t, n, _ = I.cluster_mean_t(by)
+    return f"{mu:+.2%}（{t:.1f}）"
+
+
 def _vs_blind(rs: list, s: str) -> str:
-    """同一檔同一天：這個打法的淨報酬 − 09:05 盲空的淨報酬（有訊號的那些天），依日期算 t。"""
+    """同一檔同一天：這個打法的淨報酬 − 09:05 盲空的淨報酬（有訊號的那些天），依日期算 t。
+    注意：有訊號的那天本來就是「碰到壓力又跌回來」的日子，09:05 就空的人吃到整段跌幅，
+    所以這一欄量的是「等確認的代價」，不是訊號有沒有用；比訊號有沒有用要看 _per_day。"""
     by: dict = {}
     for r in rs:
         if s in r["r"] and "blind" in r["r"]:
@@ -213,10 +226,14 @@ def report(rows: list) -> str:
            ("昨漲 ≥9.5%（漲停）", [r for r in AQ if r["prev"] >= 0.095])]
     o = ["#### 永豐 5 分 K 兩年回測（使用者原本的打法）", "",
          f"期間 {days[0]}～{days[-1]}（{len(days)} 天），{len({r['sym'] for r in rows})} 檔；每格＝每筆淨（分群 t，筆數），成本 0.435%。", "",
-         "| 選股 | 股票日 | " + " | ".join(SNAME[s] for s in STRATS) + " | 二攻−同股同日盲空 |", "|---|---|" + "---|" * (len(STRATS) + 1)]
+         "| 選股 | 股票日 | " + " | ".join(SNAME[s] for s in STRATS) + " | 二攻：每個股票日（沒訊號算 0） | 等確認的代價（二攻−同股同日盲空） |",
+         "|---|---|" + "---|" * (len(STRATS) + 2)]
     for nm, rs in sel:
-        o.append(f"| {nm} | {len(rs)} | " + " | ".join(_cell(rs, s) for s in STRATS) + f" | {_vs_blind(rs, 'second')} |")
-    o.append("\n成本 0.435%（手續費不打折＋當沖稅 0.15%）；手續費 2.8 折時每筆約多 +0.20%。")
+        o.append(f"| {nm} | {len(rs)} | " + " | ".join(_cell(rs, s) for s in STRATS)
+                 + f" | {_per_day(rs, 'second')} | {_vs_blind(rs, 'second')} |")
+    o.append("\n成本 0.435%（手續費不打折＋當沖稅 0.15%）；手續費 2.8 折時每筆約多 +0.20%。"
+             "「每個股票日」和「09:05 盲空」同分母，比的是同一批股票日誰的總報酬多；"
+             "「等確認的代價」只看有訊號的日子，那些日子本來就是碰到壓力跌回來的，09:05 就空的人吃到整段，所以通常是負的，不代表訊號沒用。")
     halves = sorted({_half(d) for d in days}, key=lambda x: (x[:4], x[4] != "上"))
     for nm, rs in sel[1:4] + sel[5:7]:
         o += ["", f"**{nm}：每半年**", "", "| 打法 | " + " | ".join(halves) + " | 樣本外（2026-09-20 以前） |",
