@@ -4,6 +4,7 @@
   - 最近 20 個交易日的 15 分 K（Yahoo 5 分 K 合成），轉折＝左右各 2 根的最高／最低；
   - 區間寬＝收盤 × 1.7%，1/4 寬度滑動，≥4 個轉折＝密集區；只列收盤上下 10% 內的。
   - 另外用 250 天 60 分 K 找長期密集區（≥8 個轉折），跟 20 天的不重疊才加，標「長」。
+  - 再用約兩年 60 分 K 找「遠期」區間（≥8 個轉折），前兩種都沒蓋到才加，標「遠(參考)」：只看不出訊號、沒有停損。
   - 低於 50 元、套牢重（離半年高跌超過 25%，或半年成交量一半以上在收盤上方）的會標出來，盯盤時跳過。
 
 手機上怎麼跑：
@@ -20,6 +21,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import gzip
 import html
 import json
 import math
@@ -164,6 +166,16 @@ def long_zones(bars60: list[Bar], close: float, days: int = LONG_DAYS, width_pct
                       lambda n: n >= min_count)
 
 
+FAR_DAYS = 500   # 遠期區間（參考，不出訊號）：60 分 K 用到約兩年（Yahoo 2y 抓得到的全部）
+
+
+def far_zones(bars60: list[Bar], close: float, existing, days: int = FAR_DAYS, width_pct: float = WIDTH,
+              min_count: int = LONG_MIN):
+    """遠期區間（只當參考，不出訊號、不當停損）：約兩年 60 分 K，跟 existing（20 天／長期）不重疊的才留。"""
+    return [(a, b, n) for a, b, n in long_zones(bars60, close, days, width_pct, min_count)
+            if not any(a < y and b > x for x, y, *_ in existing)]
+
+
 def merge_zones(short, long_):
     out = [(a, b, n, "20天") for a, b, n in short]
     out += [(a, b, n, "長期") for a, b, n in long_ if not any(a < y and b > x for x, y, _ in short)]
@@ -171,7 +183,7 @@ def merge_zones(short, long_):
 
 
 def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = BAND,
-                width_pct: float = WIDTH, min_count: int = MIN_COUNT, bars60=None) -> dict:
+                width_pct: float = WIDTH, min_count: int = MIN_COUNT, bars60=None, far: bool = True) -> dict:
     ds = [resample_day(d, 15) for d in by_day(bars5)][-days:]
     past = [b for d in ds for b in d]
     lo_b, hi_b = close * (1 - band), close * (1 + band)
@@ -184,11 +196,16 @@ def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = 
     dense = pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
                        lambda n: n >= min_count)
     dense = merge_zones(dense, long_zones(bars60, close, width_pct=width_pct) if bars60 else [])
+    if bars60 and far:  # 遠期（兩年）只畫出來參考：沒有停損，不出訊號
+        dense += [(a, b, n, "遠期") for a, b, n in far_zones(bars60, close, dense, width_pct=width_pct)]
     for a, b, n, src in dense:
         if b < lo_b or a > hi_b:
             continue
         zl, zh = round_zone(a, b)
-        if a > close:
+        if src == "遠期":
+            side = "上方" if a > close else "下方" if b < close else "收盤所在"
+            stop, dist = None, (a / close - 1 if a > close else b / close - 1 if b < close else 0.0)
+        elif a > close:
             side, stop, dist = "上方", round(zh + tick(zh), 2), a / close - 1
         elif b < close:
             side, stop, dist = "下方", round(zl - tick(zl - 1e-9), 2), b / close - 1
@@ -355,7 +372,9 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
             print(f"{sym}：沒有密集區，跳過")
             continue
         near = [z for z in sorted(zs) if z[1] > pc][:3]
-        print(f"{sym}：昨收 {fp(pc)}（{chg:+.1%}{'，昨天漲停，優先' if chg >= 0.095 else ''}），上方的區 " +
+        d = prev[-1]
+        hc = d.high == d.low or (d.close - d.low) / (d.high - d.low) >= 0.95   # 收最高（漲停的只說漲停）
+        print(f"{sym}：昨收 {fp(pc)}（{chg:+.1%}{'，昨天漲停，優先' if chg >= 0.095 else '，昨天收最高，優先' if hc else ''}），上方的區 " +
               "、".join(f"{fp(round_zone(a, b)[0])}～{fp(round_zone(a, b)[1])}" for a, b, _ in near))
         plan[sym] = (pc, zs)
         time.sleep(1)
@@ -367,10 +386,11 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
         if mnow >= last_min + 30:      # 萬一退回國際版（晚約 20 分鐘），多等一下才看得到最後一根
             break
         lag = []
+        batch = tw_live_batch([s_ for s_ in plan if s_ not in done], now.timestamp())   # 一次抓全部（很輕）
         for sym, (pc, zs) in plan.items():
             if sym in done:
                 continue
-            live = tw_live_5m(sym, now.timestamp())   # 先用 Yahoo 奇摩（即時）
+            live = batch.get(sym) or tw_live_5m(sym, now.timestamp())   # 先用 Yahoo 奇摩（即時）
             if live and live[0]:
                 bars, t_data = live
                 bars = [b for b in bars if b.time().date() == today]
@@ -427,9 +447,10 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
 def _get(url: str, tries: int = 3) -> bytes:
     for k in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
             with urllib.request.urlopen(req, timeout=30) as r:
-                return r.read()
+                body = r.read()
+                return gzip.decompress(body) if r.headers.get("Content-Encoding") == "gzip" else body
         except Exception:  # noqa: BLE001
             if k == tries - 1:
                 raise
@@ -464,22 +485,13 @@ def chart(sym: str, range_: str, interval: str) -> list[Bar]:
     return out
 
 
-def tw_live_5m(sym: str, now_ts: float | None = None) -> tuple[list[Bar], float] | None:
-    """Yahoo 奇摩股市（tw.stock.yahoo.com）報價頁內嵌的當天 1 分 K（即時，約晚十幾秒），合成 5 分 K。
-    頁面的 1 分 K 時間標的是「那一分鐘結束」（標 09:01 的是 09:00～09:01），成交量單位是張。
-    回傳（今天的 5 分 K，開始時間在 5 分鐘整點上；資料時間＝min(現在, 最新成交時間)），抓不到回 None。"""
-    try:
-        s = _get(f"https://tw.stock.yahoo.com/quote/{sym}", 2).decode("utf-8", "replace")
-        k = s.find('"libra":{"' + sym + '":')
-        k = s.find("{", k + 10) if k >= 0 else s.rfind('{"meta":', 0, s.index('"timestamp":['))
-        o, _ = json.JSONDecoder().raw_decode(s[k:])
-        if (o.get("meta") or {}).get("symbol", sym) != sym:
-            return None
-        q = o["indicators"]["quote"][0]
-    except Exception:  # noqa: BLE001
-        return None
+def _bucket_5m(o: dict, now_ts: float | None = None) -> tuple[list[Bar], float]:
+    """Yahoo 奇摩的當天 1 分 K（{meta, timestamp, indicators}）合成 5 分 K。
+    1 分 K 的時間標的是「那一分鐘結束」（標 09:01 的是 09:00～09:01），成交量單位是張。
+    回傳（5 分 K，開始時間在 5 分鐘整點上；資料時間＝min(現在, 最新成交時間)）。"""
+    q = o["indicators"]["quote"][0]
     now_ts = now_ts or time.time()
-    t_data = min(now_ts, float(o["meta"].get("regularMarketTime") or now_ts))
+    t_data = min(now_ts, float((o.get("meta") or {}).get("regularMarketTime") or now_ts))
     buck: dict[int, list] = {}
     for i, t in enumerate(o.get("timestamp") or []):
         op, hi, lo, cl = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
@@ -494,6 +506,51 @@ def tw_live_5m(sym: str, now_ts: float | None = None) -> tuple[list[Bar], float]
             x = buck[b0]
             x[1], x[2], x[3], x[4] = max(x[1], hi), min(x[2], lo), float(cl), x[4] + v
     return [Bar(t, *x) for t, x in sorted(buck.items())], t_data
+
+
+TW_CHART = ("https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;"
+            "symbols={};type=tick?lang=zh-Hant-TW&region=TW&site=finance&returnMeta=true")
+
+
+def tw_live_batch(syms: list[str], now_ts: float | None = None, chunk: int = 10) -> dict:
+    """Yahoo 奇摩的圖表資料（JSON，和報價頁內嵌的是同一份 1 分 K）：一次抓好幾檔，每檔壓縮後約 1.5 KB
+    （報價頁整頁約 320 KB）。回傳 {代號: (今天的 5 分 K, 資料時間)}，抓不到的代號不在裡面。"""
+    out: dict = {}
+    for k in range(0, len(syms), chunk):
+        part = syms[k:k + chunk]
+        q = urllib.parse.quote(json.dumps(part, separators=(",", ":")), safe="")
+        try:
+            d = json.loads(_get(TW_CHART.format(q), 2))
+        except Exception:  # noqa: BLE001
+            continue
+        for x in d.get("data") or []:
+            try:
+                ch = x["chart"]
+                if (ch.get("meta") or {}).get("symbol", x.get("symbol")) not in part:
+                    continue
+                out[ch["meta"]["symbol"]] = _bucket_5m(ch, now_ts)
+            except (KeyError, TypeError, IndexError):
+                continue
+    return out
+
+
+def tw_live_5m(sym: str, now_ts: float | None = None) -> tuple[list[Bar], float] | None:
+    """Yahoo 奇摩股市（tw.stock.yahoo.com）的當天 1 分 K（即時，約晚十幾秒），合成 5 分 K。
+    先用圖表 JSON（tw_live_batch，很輕），抓不到再用報價頁內嵌的資料（整頁約 320 KB）。
+    回傳（今天的 5 分 K，開始時間在 5 分鐘整點上；資料時間＝min(現在, 最新成交時間)），抓不到回 None。"""
+    got = tw_live_batch([sym], now_ts).get(sym)
+    if got and got[0]:
+        return got
+    try:
+        s = _get(f"https://tw.stock.yahoo.com/quote/{sym}", 2).decode("utf-8", "replace")
+        k = s.find('"libra":{"' + sym + '":')
+        k = s.find("{", k + 10) if k >= 0 else s.rfind('{"meta":', 0, s.index('"timestamp":['))
+        o, _ = json.JSONDecoder().raw_decode(s[k:])
+        if (o.get("meta") or {}).get("symbol", sym) != sym:
+            return None
+        return _bucket_5m(o, now_ts)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def get_data(code: str):
@@ -535,7 +592,7 @@ def text_report(title: str, r: dict) -> str:
             shown = True
         tag = {"上方": "上壓", "下方": "下撐", "收盤所在": "收在"}[z["side"]]
         stop = f" 停{fp(z['stop'])}" if z["stop"] else ""
-        src = "長" if z.get("src") == "長期" else ""
+        src = {"長期": "長", "遠期": "遠(參考)"}.get(z.get("src"), "")
         lines.append(f"  {tag}{src} {fp(z['lo'])}～{fp(z['hi'])} ×{z['n']} {z['dist']:+.1%}{stop}")
     if not shown:
         lines.append(f"  ---- 收盤 {fp(r['close'])} ----")
@@ -553,7 +610,7 @@ def html_report(items) -> str:
                 shown = True
             cls = {"上方": "up", "下方": "dn"}.get(z["side"], "in")
             name = {"上方": "上方反壓", "下方": "下方支撐", "收盤所在": "收盤在內"}[z["side"]] + \
-                ("（長期）" if z.get("src") == "長期" else "")
+                {"長期": "（長期）", "遠期": "（遠期・參考，不出訊號）"}.get(z.get("src"), "")
             dist = "－" if z["side"] == "收盤所在" else f'{z["dist"]:+.1%}'
             stop = f'停損 {fp(z["stop"])}' if z["stop"] else ""
             rows.append(f'<div class="z {cls}"><b>{name}</b><span>{fp(z["lo"])}～{fp(z["hi"])}</span>'

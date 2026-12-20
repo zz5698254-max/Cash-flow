@@ -19,8 +19,9 @@ class TestSjBacktest(unittest.TestCase):
             a, y = os.path.join(td, "sj"), os.path.join(td, "y")
             os.makedirs(a)
             os.makedirs(y)
-            json.dump(S.yahoo_json("1234.TW", rows), open(os.path.join(a, "1234.TW_5m_sj.json"), "w"))
-            json.dump(S.yahoo_json("1234.TW", rows), open(os.path.join(y, "1234.TW_5m_60d.json"), "w"))
+            for p in (os.path.join(a, "1234.TW_5m_sj.json"), os.path.join(y, "1234.TW_5m_60d.json")):
+                with open(p, "w") as f:
+                    json.dump(S.yahoo_json("1234.TW", rows), f)
             self.assertIn("完全一樣 100.0%", B.compare(a, y))
 
 
@@ -123,8 +124,66 @@ class TestTakeProfit(unittest.TestCase):
         self.assertEqual(x["s1hi"][1], "target")
         self.assertEqual(x["_"][:2], (True, True))
         self.assertAlmostEqual(x["_"][2], 0.02)
+        self.assertAlmostEqual(x["_"][5], 0.06)
+        self.assertEqual({k for k, _ in B.TP}, {k for k in x if k != "_"})
         y = B.tp_variants(c, e, [(101.0, 102.0, 5, "20天")])              # 下面沒有支撐區：全部照 13:20 出場
         self.assertEqual(len({v[0] for k, v in y.items() if k != "_"}), 1)
+
+
+class TestZoneVariants(unittest.TestCase):
+    ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
+
+    def test_collapse_flat(self):
+        import intraday as I
+        d = day_of([(99, 99.5, 98.5, 99), (99, 100, 98.8, 100), (100, 101, 99.5, 100.5), (100.5, 110, 100.5, 110), (110, 110, 110, 110), (110, 110, 110, 110),
+                    (110, 110, 110, 110), (109, 109.5, 107, 108), (108, 108.5, 106, 106.5), (106.5, 107, 105, 105.5)])
+        c = B.collapse_flat(d)
+        self.assertEqual(len(c), 7)                                        # 三根一字（鎖 110）都併進第一根碰到 110 的
+        self.assertEqual(sum(p == 110 for _, p, _ in I.series_pivots(d, 2)), 4)
+        self.assertEqual(sum(p == 110 for _, p, _ in I.series_pivots(c, 2)), 1)
+        self.assertEqual(B.collapse_flat(d[:4]), d[:4])                    # 沒有一字就不動
+
+    def test_same_as_current_when_off(self):
+        import glob
+        import intraday as I
+        import zone_tool as ZT
+        from market_data import load
+        files = sorted(glob.glob(os.path.join(self.ROOT, "data/raw/2026-12-17/long/*_60m_2y.json")))
+        files = [f for f in files if "8234" in f] + [f for f in files if "8234" not in f][:4]
+        if not files:
+            self.skipTest("沒有存檔資料")
+        for f in files:
+            b60 = load(f)
+            close = b60[-1].close
+            self.assertEqual(B.long_zones_v(b60, close), ZT.long_zones(b60, close), f)
+            self.assertEqual(B.long_zones_v(b60, close, ZT.FAR_DAYS), ZT.long_zones(b60, close, ZT.FAR_DAYS), f)
+        b60 = load(files[0])
+        if "8234" in files[0]:                                             # 8234 12/17、12/18 鎖漲停：只算一次之後轉折變少
+            lim = [b for b in b60 if b.time(8).date().isoformat() >= "2026-12-17"]
+            self.assertLess(len(I.series_pivots(B.collapse_flat(lim), 2)), len(I.series_pivots(lim, 2)))
+        d = os.path.join(self.ROOT, "data/raw/2026-12-17/xsec")
+        syms = sorted(x[:-len("_5m_60d.json")] for x in os.listdir(d) if x.endswith("_5m_60d.json"))[:4]
+        n = 0
+        for s in syms:
+            cs = I.build_ctxs(load(os.path.join(d, f"{s}_5m_60d.json")), load(os.path.join(d, f"{s}_1d_1y.json")))
+            want = {k: v["密集"] for k, v in I.daily_zones(cs).items()}
+            self.assertEqual(B.daily_zones_v(cs), want, s)
+            days60 = [I.resample_day(x, 60) for x in ZT.by_day([b for c in cs for b in c.bars])]
+            for c in cs:
+                if c.day not in want:
+                    continue
+                j = sum(1 for x in days60 if x[0].time(8).date() < c.day)
+                zs = ZT.merge_zones(want[c.day], ZT.long_zones([b for x in days60[max(0, j - ZT.LONG_DAYS):j] for b in x],
+                                                               c.prev_close))
+                sets = B.zone_sets(zs, want[c.day], days60, j, c.prev_close)
+                self.assertEqual(sets["cur"], zs)
+                self.assertEqual(sets["y2"], zs)                           # 不到 250 天：兩年跟 250 天一樣
+                self.assertEqual(sets["far"], zs)
+                zv = B.zone_variants(c, sets)
+                self.assertFalse(any(zv["_"][k] for k in ("cur", "y2", "far")))
+                self.assertEqual(zv["cur"], B.day_result(c, zs, False).get("second"))
+                n += zv["cur"] is not None
+        self.assertGreater(n, 0)
 
 
 class TestFixDaily(unittest.TestCase):

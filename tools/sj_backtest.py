@@ -20,7 +20,7 @@
   三種打法（二攻、M、Z）每種畫法各跑一次；另外看真空格是不是真的「跑得快、擋不住」：
   每格當天停留幾根 5 分 K、裡面有幾個轉折、從下面碰到之後收得上去的比例（開盤所在那格不算）。
 
-二攻 vs 盲空（使用者 12/19 問）：最好的幾種選股（漲停、昨漲 ≥3%＋收最高、昨漲 ≥3%）、密集區，比每筆、每個股票日、
+二攻 vs 盲空（使用者 12/19 問）：最好的幾種選股（漲停、昨漲 ≥3%＋收最高、昨漲 ≥3%；12/20 加「收最高但沒漲停」）、密集區，比每筆、每個股票日、
   勝率、標準差、最差一筆、最差 5%、每天投入一份資金的累積和最大回落；盲空另外加兩種停損（上方最近密集區上緣＋1 檔、固定 3%）。
 
 出場時間比較（使用者 12/19 要求）：同一筆進場、停損照舊（盤中碰到就出），沒被停損的分別在
@@ -29,9 +29,19 @@
 
 二攻的停利規則（使用者 12/20 要求；決定以後都圍繞二攻做）：同一筆進場、停損照舊，條件沒成立就 13:20 那根收盤出場。
   ① 碰到下個或下下個支撐區、二站（二攻倒過來）就回補  ② 下個支撐區上緣  ③ 下個支撐區中點  ④ 下個支撐區下緣  ⑤ 下下個支撐區上緣
+  ⑥ 下下個支撐區上緣二站（只看下下個）  ⑦ 下下個支撐區中點  ⑧ 下下個支撐區下緣（12/20 使用者電腦上的版本先加、報告已跑，這裡補進版控）
+
+區間畫法變體（使用者 12/20 問 8234 上面區間太少；§7.25）：同一天、同一個二攻規則（13:20 出場），只換區間：
+  現行      20 天 15 分 K＋長期 250 天 60 分 K
+  長期兩年  長期改用 500 天（約兩年，資料有多少用多少）
+  現行＋遠期  再加兩年 60 分 K、跟現行不重疊的區（＝圖解頁灰色的參考區）也出訊號
+  只算一次  連續一字 K 棒（最高＝最低、前一根已經碰到同一個價，例如鎖漲停）只留第一根再找轉折（20 天、長期都是）
+  兩者      只算一次＋長期兩年
+  證明有幫助才改正式畫法（要三邊一起改：zone_tool、zone_tool_mobile、intraday）。
 
   python3 tools/sj_backtest.py --out sj_report.md   # 報告（UTF-8）
   python3 tools/sj_backtest.py --compare    # 先檢查：永豐 5 分 K 和 Yahoo 5 分 K（最近 60 天）對不對得起來
+  python3 tools/sj_backtest.py --yahoo-zv data/raw/2026-12-17/long   # §7.25 區間變體試跑（Yahoo 60 天 5 分 K＋兩年 60 分 K）
 """
 from __future__ import annotations
 
@@ -280,7 +290,8 @@ def tp_exit(bars: list, i_e: int, stop: float | None, target: float | None = Non
 
 def tp_variants(c, e, zs) -> dict | None:
     """同一筆二攻進場、同一個停損，換不同的停利；停利條件沒成立就 13:20 那根收盤出場。
-    回傳 {規則: (淨報酬, 出場原因, 要穿價 1 檔才成交時的淨報酬)}，另外 "_"＝(有下個支撐區, 有下下個, 離下個上緣, 離下個下緣, 離下下個上緣, 離下下個下緣)。"""
+    回傳 {規則: (淨報酬, 出場原因, 要穿價 1 檔才成交時的淨報酬)}，
+    另外 "_"＝(有下個支撐區, 有下下個, 離下個上緣, 離下個下緣, 離下下個上緣, 離下下個下緣)。"""
     i_e = e.i_sig + 1
     d = c.bars
     if i_e >= len(d):
@@ -303,19 +314,80 @@ def tp_variants(c, e, zs) -> dict | None:
         ex, why = tp_exit(d, i_e, e.stop, t)
         ex2, _ = tp_exit(d, i_e, e.stop, t, through=I.tick(t) if t else 0.0)
         out[k] = (Z.net_ret(px, ex, -1), why, Z.net_ret(px, ex2, -1))
-    ix = [x for z in (s1, s2) if z for m in ("RH", "RN") if (x := stand_confirm(d, i_e, z, m)) is not None]
-    xa = min(ix) + 1 if ix and min(ix) + 1 < len(d) else None
-    ex, why = tp_exit(d, i_e, e.stop, None, x_at=xa)
-    r = Z.net_ret(px, ex, -1)
-    out["stand"] = (r, why, r)
-    ix2 = [x for m in ("RH", "RN") if s2 and (x := stand_confirm(d, i_e, s2, m)) is not None]   # 只看下下個（使用者 12/21）
-    xa2 = min(ix2) + 1 if ix2 and min(ix2) + 1 < len(d) else None
-    ex, why = tp_exit(d, i_e, e.stop, None, x_at=xa2)
-    r = Z.net_ret(px, ex, -1)
-    out["s2stand"] = (r, why, r)
+    for k, zz in (("stand", (s1, s2)), ("s2stand", (s2,))):          # ⑥＝同 ① 的二站，只看下下個支撐區
+        ix = [x for z in zz if z for m in ("RH", "RN") if (x := stand_confirm(d, i_e, z, m)) is not None]
+        xa = min(ix) + 1 if ix and min(ix) + 1 < len(d) else None
+        ex, why = tp_exit(d, i_e, e.stop, None, x_at=xa)
+        r = Z.net_ret(px, ex, -1)
+        out[k] = (r, why, r)
     out["_"] = (s1 is not None, s2 is not None, (px - s1[1]) / px if s1 else None,
                 (px - s1[0]) / px if s1 else None, (px - s2[1]) / px if s2 else None,
                 (px - s2[0]) / px if s2 else None)
+    return out
+
+
+ZV = (("cur", "現行（20 天＋長期 250 天）"), ("y2", "長期改兩年（500 天）"), ("far", "現行＋遠期（兩年不重疊的也出訊號）"),
+      ("flat1", "鎖漲停只算一次"), ("both", "只算一次＋長期兩年"))
+
+
+def collapse_flat(bars: list) -> list:
+    """連續一字 K 棒只留第一根：最高＝最低、而且前一根（留下來的）已經碰到同一個價就跳過。
+    鎖漲停一整段在原本的轉折算法裡每根都算一個高點（同價也算），密集區的轉折數會被灌水（§7.25 的 8234）。"""
+    out: list = []
+    for b in bars:
+        if out and b.high == b.low and (out[-1].high == b.high or out[-1].low == b.low):
+            continue
+        out.append(b)
+    return out
+
+
+def daily_zones_v(ctxs, flat1: bool = False, lookback: int = 20, width_pct: float = 0.017,
+                  min_count: int = 4) -> dict:
+    """I.daily_zones 的密集區（flat1=False 時一模一樣）；flat1＝找轉折前先 collapse_flat。寬度、上下界照原本的 K 棒算。"""
+    days = [I.resample_day(c.bars, 15) for c in ctxs]
+    out = {}
+    for d in range(lookback, len(days)):
+        past = [b for x in days[d - lookback:d] for b in x]
+        piv = [p for _, p, _ in I.series_pivots(collapse_flat(past) if flat1 else past, 2)]
+        if not piv:
+            continue
+        out[ctxs[d].day] = I.pick_zones(piv, past[-1].close * width_pct, min(b.low for b in past),
+                                        max(b.high for b in past), lambda n: n >= min_count)
+    return out
+
+
+def long_zones_v(bars60: list, close: float, days: int = ZT.LONG_DAYS, flat1: bool = False,
+                 width_pct: float = 0.017, min_count: int = ZT.LONG_MIN) -> list:
+    """ZT.long_zones（flat1=False 時一模一樣）；flat1＝找轉折前先 collapse_flat。"""
+    ds = ZT.by_day([b for b in bars60 if 0 <= I.minute_of(b) < I.CONT_END])[-days:]
+    past = [b for d in ds for b in d]
+    if len(past) < 50:
+        return []
+    piv = [p for _, p, _ in I.series_pivots(collapse_flat(past) if flat1 else past, 2)]
+    w = close * width_pct
+    return I.pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4, lambda n: n >= min_count)
+
+
+def zone_sets(zs: list, z20f: list, days60: list, j: int, pc: float) -> dict:
+    """五種區間（ZV）。zs＝現行；z20f＝只算一次的 20 天區；days60＝每天的 60 分 K；j＝今天以前有幾天。"""
+    p250 = [b for d in days60[max(0, j - ZT.LONG_DAYS):j] for b in d]
+    p500 = [b for d in days60[max(0, j - ZT.FAR_DAYS):j] for b in d]
+    l500 = long_zones_v(p500, pc, ZT.FAR_DAYS)
+    z20 = [z[:3] for z in zs if z[3] == "20天"]
+    return {"cur": zs, "y2": ZT.merge_zones(z20, l500),
+            "far": zs + [(a, b, n, "遠期") for a, b, n in l500 if not any(a < y and b > x for x, y, *_ in zs)],
+            "flat1": ZT.merge_zones(z20f, long_zones_v(p250, pc, ZT.LONG_DAYS, True)),
+            "both": ZT.merge_zones(z20f, long_zones_v(p500, pc, ZT.FAR_DAYS, True))}
+
+
+def zone_variants(c, sets: dict) -> dict:
+    """每種區間各做一次二攻（13:20 出場）：{畫法: (淨報酬, 被停損) 或 None}；"_"＝{畫法: 區間跟現行不一樣}。"""
+    key = lambda zs: sorted((round(z[0], 4), round(z[1], 4)) for z in zs)  # noqa: E731
+    out: dict = {"_": {k: key(v) != key(sets["cur"]) for k, v in sets.items()}}
+    for k, zs in sets.items():
+        e = second_entry(c, zs)
+        t = T.trade(c, e) if e else None
+        out[k] = (t["ret"], t["why"] == "stop") if t else None
     return out
 
 
@@ -423,6 +495,7 @@ def collect(sj_dir: str, daily_dir: str, end: dt.date, universe: set | None = No
             continue
         ctxs = I.build_ctxs(bars5, daily, None, min_last=I.CONT_END - 10)
         zm = I.daily_zones(ctxs)
+        zm1 = None                                                       # 只算一次的 20 天區（用到才算）
         days60 = [I.resample_day(d, 60) for d in ZT.by_day(bars5)]
         dates60 = [d[0].time(8).date() for d in days60]
         didx = {b.time(8).date(): i for i, b in enumerate(daily)}
@@ -445,6 +518,10 @@ def collect(sj_dir: str, daily_dir: str, end: dt.date, universe: set | None = No
             row["r"].update(blind_stops(c, zs))
             e2 = second_entry(c, zs)
             row["tp"] = tp_variants(c, e2, zs) if e2 else None
+            if row["q"] and row["prev"] >= 0.03:                       # 區間畫法變體：只跑報告用得到的名單
+                if zm1 is None:
+                    zm1 = daily_zones_v(ctxs, True)
+                row["zv"] = zone_variants(c, zone_sets(zs, zm1.get(c.day, []), days60, j, pc))
             cells = grid_cells(zs, pc)
             row["g"] = {"A": {k: v for k, v in row["r"].items() if k != "blind"},
                         "B": day_result(c, cells, False),
@@ -516,7 +593,9 @@ def report(rows: list) -> str:
            ("昨漲 ≥3%＋開高 ≥+2%", [r for r in AQ if r["prev"] >= 0.03 and r["gap"] >= 0.02]),
            ("昨漲 ≥3%＋開在 ±2% 內", [r for r in AQ if r["prev"] >= 0.03 and -0.02 <= r["gap"] < 0.02]),
            ("昨漲 ≥3%＋昨天收最高", [r for r in AQ if r["prev"] >= 0.03 and r["clv"] >= 0.95]),
-           ("昨漲 ≥9.5%（漲停）", [r for r in AQ if r["prev"] >= 0.095])]
+           ("昨漲 ≥9.5%（漲停）", [r for r in AQ if r["prev"] >= 0.095]),
+           # 12/20 加：收最高那組大部分是漲停，拆出沒漲停的看收最高本身有沒有用（放最後，前面的位置不動）
+           ("昨漲 3%～9.5%＋昨天收最高（沒漲停）", [r for r in AQ if 0.03 <= r["prev"] < 0.095 and r["clv"] >= 0.95])]
     o = ["#### 永豐 5 分 K 兩年回測（使用者原本的打法）", "",
          f"期間 {days[0]}～{days[-1]}（{len(days)} 天），{len({r['sym'] for r in rows})} 檔；每格＝每筆淨（分群 t，筆數），成本 0.435%。", "",
          _diag(rows), "",
@@ -541,7 +620,7 @@ def report(rows: list) -> str:
     st = [r for r in AQ if r["prev"] >= 0.03 and "second" in r["r"]]
     if st:
         o.append(f"\n現行名單（昨漲 ≥3%）的二攻：被停損 {sum(r['r']['second'][1] for r in st) / len(st):.0%}。")
-    o += ["", tp_report(sel), "", versus_report(sel), "", exit_report(sel), "", grid_report(sel)]
+    o += ["", tp_report(sel), "", zv_report(sel), "", versus_report(sel), "", exit_report(sel), "", grid_report(sel)]
     return "\n".join(o)
 
 
@@ -608,7 +687,7 @@ def versus_report(sel: list) -> str:
          "都抱到 13:25。盲空＝09:05 開盤空；「停損上方密集區」＝進場價上方最近的密集區上緣＋1 檔（上方 10% 內沒有區就不設）。"
          "累積／最大回落／最差一天：每天把當天所有出手平均（像每天投入一份資金），沒出手的天算 0，再一天一天加起來。"
          "「每個股票日」＝總報酬 ÷ 符合條件的股票日（沒出手算 0）。", ""]
-    for nm, rs in (sel[6], sel[5], sel[2]):
+    for nm, rs in (sel[6], sel[5], sel[2]) + tuple(sel[7:8]):
         o += [f"**{nm}**（{len(rs)} 個股票日）", "",
               "| 打法 | 筆數 | 每筆淨（t） | 樣本外 | 勝率 | 標準差 | 最差一筆 | 最差 5% | 被停損 | 每個股票日 | 累積 | 最大回落 | 最差一天／出手日賺錢比例 |",
               "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -719,7 +798,8 @@ def tp_report(sel: list) -> str:
             continue
         g = [x["_"] for x in t]
         o += [f"**{nm}**（二攻 {len(t)} 筆；有下個支撐區 {sum(x[0] for x in g) / len(g):.0%}、有下下個 {sum(x[1] for x in g) / len(g):.0%}；"
-              f"離進場價中位數：下個上緣 {_med([x[2] for x in g])}、下個下緣 {_med([x[3] for x in g])}、下下個上緣 {_med([x[4] for x in g])}、下下個下緣 {_med([x[5] for x in g])}）", "",
+              f"離進場價中位數：下個上緣 {_med([x[2] for x in g])}、下個下緣 {_med([x[3] for x in g])}、下下個上緣 {_med([x[4] for x in g])}、"
+              f"下下個下緣 {_med([x[5] for x in g])}）", "",
               "| 停利 | 筆數 | 每筆淨（t） | 比 13:20 收盤（配對 t） | 樣本外（2026-09-20 以前） | 勝率 | 停利成交 | 被停損 | 標準差 | 累積 | 最大回落 | 穿價 1 檔才成交 |",
               "|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for k, lab in TP:
@@ -730,6 +810,69 @@ def tp_report(sel: list) -> str:
         o += [f"**{nm}：每半年（每筆淨）**", "", "| 停利 | " + " | ".join(halves) + " |", "|---|" + "---|" * len(halves)]
         for k, lab in TP:
             o.append(f"| {lab} | " + " | ".join(_tp_row([r for r in rs if _half(r["day"]) == h], k)[1] for h in halves) + " |")
+        o.append("")
+    return "\n".join(o)
+
+
+def _ct(by: dict) -> str:
+    if sum(len(v) for v in by.values()) < 10:
+        return "—"
+    mu, t, _, _ = I.cluster_mean_t(by)
+    return f"{mu:+.2%}（{t:.1f}）"
+
+
+def _zv_row(rs: list, k: str) -> list[str]:
+    """一種區間畫法：區間有變的股票日、二攻筆數、每筆淨、被停損、每個股票日（沒訊號算 0）、和現行比（同一個股票日配對）、
+    樣本外（2026-09-20 以前）每個股票日和配對差、只看有 250 天以上歷史的配對差（長期兩年只在這些日子才不一樣）。"""
+    xs = [r for r in rs if r.get("zv")]
+    if not xs:
+        return ["—"] * 9
+    tr, pd, dif, epd, edif, hdif, stops = {}, {}, {}, {}, {}, {}, []
+    for r in xs:
+        v, v0, d = r["zv"][k], r["zv"]["cur"], r["day"]
+        x, x0 = (v[0] if v else 0.0), (v0[0] if v0 else 0.0)
+        if v:
+            tr.setdefault(d, []).append(v[0])
+            stops.append(v[1])
+        pd.setdefault(d, []).append(x)
+        dif.setdefault(d, []).append(x - x0)
+        if d < DESIGN_START:
+            epd.setdefault(d, []).append(x)
+            edif.setdefault(d, []).append(x - x0)
+        if r["hist"] >= ZT.LONG_DAYS:
+            hdif.setdefault(d, []).append(x - x0)
+    base = k == "cur"
+    return [f"{sum(r['zv']['_'][k] for r in xs) / len(xs):.0%}", str(len(stops)), _ct(tr),
+            f"{sum(stops) / len(stops):.0%}" if stops else "—", _ct(pd), "－" if base else _ct(dif),
+            _ct(epd), "－" if base else _ct(edif), "－" if base else _ct(hdif)]
+
+
+def zv_report(sel: list) -> str:
+    o = ["#### 區間畫法變體（使用者 12/20：8234 上面的區間太少；長期 250 天 vs 兩年、鎖漲停只算一次）", "",
+         "同一個股票日、同一個二攻規則（RH＋RN，11:00 前，停損照舊，13:20 那根收盤出場），只換區間。"
+         "「每個股票日」＝有訊號算那筆、沒訊號算 0，區間變多變少都能公平比；「和現行比」＝同一個股票日配對相減、依日期算 t。"
+         "長期兩年／遠期只在今天以前已有 250 天以上資料的日子才可能不一樣（大多是 2026 年），所以另外列只看那些日子的配對差。"
+         "只算一次＝連續一字 K 棒（最高＝最低、前一根已經碰到同一個價）只留第一根再找轉折，20 天、長期都套用。", ""]
+    hdr = ("| 區間畫法 | 區間跟現行不同 | 二攻筆數 | 每筆淨（t） | 被停損 | 每個股票日（t） | 和現行比（配對 t） | "
+           "樣本外：每個股票日 | 樣本外：和現行比 | 有 250 天歷史：和現行比 |")
+    for nm, rs in (sel[6], sel[5], sel[2]):
+        xs = [r for r in rs if r.get("zv")]
+        if not xs:
+            continue
+        o += [f"**{nm}**（{len(xs)} 個股票日，有 250 天以上歷史的 {sum(r['hist'] >= ZT.LONG_DAYS for r in xs)} 個）", "",
+              hdr, "|---|" + "---|" * 9]
+        for k, lab in ZV:
+            o.append(f"| {lab} | " + " | ".join(_zv_row(rs, k)) + " |")
+        o.append("")
+    for nm, rs in (sel[6], sel[2]):
+        xs = [r for r in rs if r.get("zv")]
+        if not xs:
+            continue
+        halves = sorted({_half(r["day"]) for r in xs}, key=lambda x: (x[:4], x[4] != "上"))
+        o += [f"**{nm}：每半年（每個股票日，沒訊號算 0）**", "", "| 區間畫法 | " + " | ".join(halves) + " |",
+              "|---|" + "---|" * len(halves)]
+        for k, lab in ZV:
+            o.append(f"| {lab} | " + " | ".join(_zv_row([r for r in xs if _half(r["day"]) == h], k)[4] for h in halves) + " |")
         o.append("")
     return "\n".join(o)
 
@@ -807,6 +950,42 @@ def compare(sj_dir: str, yahoo_dir: str) -> str:
             f"量的比值（永豐÷Yahoo）中位數 {ratios[len(ratios) // 2]:.3g}（≈1 同單位；≈0.001 表示永豐用張、Yahoo 用股）")
 
 
+def yahoo_zv(pool: str, long_dir: str) -> str:
+    """§7.25 試跑：這個環境沒有兩年 5 分 K，用 Yahoo 近 60 天 5 分 K（pool）＋兩年 60 分 K（long_dir）跑區間畫法變體。
+    名單＝標籤（量 ≥5,000 張＋週轉前 100）＋品質＋昨漲 ≥3%。"""
+    names = json.load(open(f"{ROOT}/data/tw_profiles.json", encoding="utf-8"))
+    dl = {f[:-11]: load(os.path.join(pool, f)) for f in os.listdir(pool) if f.endswith("_1d_1y.json")}
+    tags = CB.tag_table(dl, {k: v.get("shares") for k, v in names.items()})
+    rows = []
+    for sym, (ctxs, _) in sorted(Z.load_pool(pool).items()):
+        f60 = os.path.join(long_dir, f"{sym}_60m_2y.json")
+        if not os.path.exists(f60) or sym not in dl:
+            continue
+        zm, daily, zm1 = I.daily_zones(ctxs), dl[sym], None
+        days60 = ZT.by_day([b for b in load(f60) if 0 <= I.minute_of(b) < I.CONT_END])
+        dates60 = [d[0].time(8).date() for d in days60]
+        for c in ctxs:
+            pr = Z.prev_ret(c) or 0
+            if (c.day not in zm or pr < 0.03 or c.day > dates60[-1] or not CB.tagged(tags, sym, daily, c.day)
+                    or not T.quality_ok(daily, c.day)):
+                continue
+            h = [b for b in daily if b.time(8).date() < c.day]
+            pc, j = h[-1].close, sum(1 for x in dates60 if x < c.day)
+            zs = ZT.merge_zones(zm[c.day]["密集"], ZT.long_zones([b for d in days60[max(0, j - ZT.LONG_DAYS):j] for b in d], pc))
+            if zm1 is None:
+                zm1 = daily_zones_v(ctxs, True)
+            rng = h[-1].high - h[-1].low
+            rows.append({"day": c.day, "sym": sym, "prev": pr, "q": True, "hist": j,
+                         "clv": (h[-1].close - h[-1].low) / rng if rng else 1.0,
+                         "zv": zone_variants(c, zone_sets(zs, zm1.get(c.day, []), days60, j, pc))})
+    if not rows:
+        return "沒有資料"
+    sel = [None, None, ("昨漲 ≥3%", rows), None, None, ("昨漲 ≥3%＋昨天收最高", [r for r in rows if r["clv"] >= 0.95]),
+           ("昨漲 ≥9.5%（漲停）", [r for r in rows if r["prev"] >= 0.095])]
+    return (f"試跑（Yahoo）：{min(r['day'] for r in rows)}～{max(r['day'] for r in rows)}，{len({r['sym'] for r in rows})} 檔、"
+            f"{len(rows)} 個股票日\n\n" + zv_report(sel))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sj", default=f"{ROOT}/data/raw/sj5m")
@@ -816,6 +995,7 @@ def main(argv=None):
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--universe", help="market_universe.py 的 pit_lists.csv：改用當時的全市場名單（不給＝股票池內排名）")
     ap.add_argument("--universe-key", default="A", choices=["A", "B"])
+    ap.add_argument("--yahoo-zv", metavar="LONG_DIR", help="§7.25 試跑：--yahoo 的 60 天 5 分 K＋這個資料夾的兩年 60 分 K")
     ap.add_argument("--out", help="報告寫進這個檔（UTF-8）；不給就印在螢幕上")
     a = ap.parse_args(argv)
     try:
@@ -824,6 +1004,9 @@ def main(argv=None):
         pass
     if a.compare:
         print(compare(a.sj, a.yahoo))
+        return
+    if a.yahoo_zv:
+        print(yahoo_zv(a.yahoo, a.yahoo_zv))
         return
     uni = load_universe(a.universe, a.universe_key) if a.universe else None
     rep = report(collect(a.sj, a.daily, dt.date.fromisoformat(a.end), uni))

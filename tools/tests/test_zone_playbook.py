@@ -119,5 +119,22 @@ def st_mean(xs):
     return sum(xs) / len(xs)
 
 
+class TestScanNextDay(unittest.TestCase):
+    def test_clv(self):
+        """名單附上收盤在當天高低的位置（clv，1＝收最高），和 daily_zone_study 同一個算法；一字（高＝低）算 1。"""
+        from market_data import load
+        from zone_playbook import TZ, scan_next_day
+        root = os.path.join(os.path.dirname(__file__), "..", "..", "data/raw/2026-12-17")
+        b5 = load(os.path.join(root, "2395.TW_5m_60d.json"))
+        d1 = load(os.path.join(root, "2395.TW_1d_1y.json"))
+        r = scan_next_day("2395.TW", b5, d1, min_up=-1.0)
+        d = {b.time(TZ).date(): b for b in d1}[r["day"]]
+        self.assertAlmostEqual(r["clv"], (d.close - d.low) / (d.high - d.low))
+        self.assertTrue(0 <= r["clv"] <= 1)
+        flat = [b if b.time(TZ).date() != r["day"] else Bar(b.ts, d.close, d.close, d.close, d.close, b.volume)
+                for b in d1]
+        self.assertEqual(scan_next_day("2395.TW", b5, flat, min_up=-1.0)["clv"], 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()

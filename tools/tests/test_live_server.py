@@ -1,0 +1,198 @@
+import datetime as dt
+import gzip
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import live_server as L  # noqa: E402
+import zone_tool_mobile as M  # noqa: E402
+
+T0 = dt.datetime(2026, 12, 18, 9, 0, tzinfo=M.TZ)
+
+
+def bars_of(px):
+    return [M.Bar(int((T0 + dt.timedelta(minutes=5 * i)).timestamp()), o, h, l, c, 1000.0) for i, (o, h, l, c) in enumerate(px)]
+
+
+ZONES = [(100.0, 102.0, 5, "20天"), (95.0, 96.0, 6, "長期")]
+# 碰進 100～102 → 第一次收回下緣（預備）→ 二攻沒過一攻高、再收回下緣（RH 進場，第 4 根）→ 第 5 根開盤 99.6 空
+BASE = [(98, 99, 97.5, 98.5), (98.5, 100.8, 98.4, 100.5), (100.5, 101, 99.2, 99.5), (99.5, 100.4, 99.4, 100.2),
+        (100.2, 100.5, 99.3, 99.6), (99.6, 99.8, 98, 98.2), (98.2, 98.5, 97, 97.4)]
+
+
+def done_at(bars, k):
+    return bars[k].ts + 300
+
+
+class TestEvaluate(unittest.TestCase):
+    def test_pend_signal_hold(self):
+        b = bars_of(BASE)
+        st = L.evaluate(b[:3], done_at(b, 2), 98, ZONES, 15)
+        self.assertEqual(st["kind"], "pend")
+        self.assertIn("預備", st["text"])
+        self.assertEqual([m["label"] for m in st["marks"]], ["預備"])
+        st = L.evaluate(b[:5], done_at(b, 4), 98, ZONES, 25)
+        self.assertEqual(st["kind"], "signal")
+        self.assertEqual(st["stop"], 102.5)                       # max(一攻高 101, 上緣 102)＋1 檔
+        st = L.evaluate(b, done_at(b, 6), 98, ZONES, 35)
+        self.assertEqual(st["kind"], "hold")
+        self.assertEqual(st["entry"], 99.6)
+        self.assertAlmostEqual(st["pnl"], L.net_short(99.6, 97.4))
+        self.assertTrue(any(ln["kind"] == "support" and "95～96" in ln["label"] for ln in st["lines"]))
+        live = L.evaluate(b, done_at(b, 5), 98, ZONES, 35)       # 最後一根還沒收完：一樣算持有，現價用它
+        self.assertEqual(live["kind"], "hold")
+
+    def test_stop_skip_done_late(self):
+        b = bars_of(BASE + [(97.4, 103, 97, 102)])
+        st = L.evaluate(b, done_at(b, 7), 98, ZONES, 40)
+        self.assertEqual((st["kind"], st["exit"]), ("stop", 102.5))
+        gap = bars_of(BASE[:5] + [(103, 104, 102.8, 103.5)])
+        self.assertEqual(L.evaluate(gap, done_at(gap, 5), 98, ZONES, 30)["kind"], "skip")
+        full = bars_of(BASE + [(97.4, 97.6, 97, 97.2)] * 47)    # 到 13:20 那根（第 53 根）收完
+        st = L.evaluate(full, done_at(full, 52), 98, ZONES, 999)
+        self.assertEqual((st["kind"], st["exit"]), ("done", 97.2))
+        flat = bars_of([(98, 98.5, 97.5, 98)] * 30)
+        self.assertEqual(L.evaluate(flat, done_at(flat, 29), 98, ZONES, 150)["kind"], "late")
+        self.assertEqual(L.evaluate(flat[:3], done_at(flat, 2), 98, ZONES, 15)["kind"], "wait")
+
+
+class TestHelpers(unittest.TestCase):
+    def test_closed_and_session(self):
+        b = bars_of(BASE[:3])
+        self.assertEqual(len(L.closed_bars(b, b[2].ts + 120)), 2)   # 最後一根還沒收完
+        sat = dt.datetime(2026, 12, 19, 10, 0, tzinfo=M.TZ)
+        self.assertEqual(L.session_day(sat, dt.date(2026, 12, 18)), dt.date(2026, 12, 18))
+        mon = dt.datetime(2026, 12, 21, 8, 30, tzinfo=M.TZ)
+        self.assertEqual(L.session_day(mon, None), dt.date(2026, 12, 21))
+        early = dt.datetime(2026, 12, 21, 7, 0, tzinfo=M.TZ)
+        self.assertEqual(L.session_day(early, None), dt.date(2026, 12, 18))
+
+    def test_load_list_and_token(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, "d.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"meta": {"next": "2026-12-21"}, "watch": [{"ysym": "3147.TWO", "name": "大綜", "lim": True, "hc": True},
+                                                                   {"ysym": "2395.TW", "pin": True, "miss": ["量不到 5 千張"]}]}, f)
+            rows, meta = L.load_list(p)
+            self.assertEqual([r["code"] for r in rows], ["3147.TWO", "2395.TW"])
+            self.assertTrue(rows[0]["lim"] and rows[1]["pin"])
+            self.assertEqual([r["hc"] for r in rows], [True, False])     # 收最高（舊名單沒有這欄就是 False）
+            self.assertEqual(meta["next"], "2026-12-21")
+            self.assertEqual(L.load_list(os.path.join(td, "none.json")), ([], {}))
+            tf = os.path.join(td, "sub", "tok.txt")
+            t = L.get_token(tf)
+            self.assertGreaterEqual(len(t), 10)
+            self.assertEqual(L.get_token(tf), t)                    # 第二次讀同一個
+
+
+class TestBatch(unittest.TestCase):
+    def test_bucket_and_batch(self):
+        t9 = int(T0.timestamp())
+        # 奇摩的 1 分 K：時間標「那一分鐘結束」；09:00 那筆是空的；量是張
+        ch = {"meta": {"symbol": "2330.TW", "regularMarketTime": t9 + 400},
+              "timestamp": [t9, t9 + 60, t9 + 120, t9 + 300, t9 + 360],
+              "indicators": {"quote": [{"open": [None, 10, 11, 12, 13], "high": [None, 11, 12, 12.5, 14],
+                                        "low": [None, 9.5, 10.5, 11.5, 12.5], "close": [None, 11, 11.5, 12, 13.5],
+                                        "volume": [None, 1, 2, 3, 4]}]}}
+        bars, t_data = M._bucket_5m(ch, t9 + 1000)
+        self.assertEqual(t_data, t9 + 400)                         # min(現在, 最新成交)
+        self.assertEqual([b.ts for b in bars], [t9, t9 + 300])      # 09:01～09:05 → 09:00 那根；09:06 → 09:05 那根
+        self.assertEqual(bars[0][1:], (10.0, 12.5, 9.5, 12.0, 6000.0))
+        calls = []
+
+        def fake_get(url, tries=3):
+            calls.append(url)
+            return json.dumps({"data": [{"symbol": "2330.TW", "chart": ch},
+                                        {"symbol": "9999.TW", "chart": dict(ch, meta={"symbol": "9999.TW"})}]}).encode()
+        old = M._get
+        M._get = fake_get
+        try:
+            got = M.tw_live_batch(["2330.TW", "2303.TW"], t9 + 1000)
+        finally:
+            M._get = old
+        self.assertEqual(list(got), ["2330.TW"])                    # 沒要的代號不收
+        self.assertEqual(len(calls), 1)                             # 一次請求抓全部
+        self.assertIn("ApacLibraCharts", calls[0])
+        self.assertIn("%5B%222330.TW%22%2C%222303.TW%22%5D", calls[0])
+
+
+class TestBoardState(unittest.TestCase):
+    def test_far_in_state_not_in_signal_zones(self):
+        b = L.Board([], False, 5)
+        b.order = ["8234.TWO"]
+        b.items = {"8234.TWO": {"code": "8234", "sym": "8234.TWO", "name": "", "pc": 78.4, "chg_prev": 0.1,
+                                "lim": True, "hc": True, "pin": True, "manual": False, "miss": [], "yday": [], "bars": [],
+                                "src": None, "status": {"kind": "wait", "text": "", "lines": [], "marks": []},
+                                "zones": [(75.65, 76.98, 13, "長期")], "far": [(79.65, 80.98, 30)], "t_data": None}}
+        st = b.state()["syms"][0]
+        self.assertEqual(st["zones"], [[75.6, 77.0, 13, "長期"]])
+        self.assertEqual(st["far"], [[79.6, 81.0, 30]])
+        self.assertTrue(st["lim"] and st["hc"])
+
+
+class FakeBoard:
+    def __init__(self):
+        self.added = []
+
+    big = False
+
+    def state(self):
+        return {"syms": [{"code": "2330"}] * 300 if self.big else [], "events": []}
+
+    def add(self, code):
+        self.added.append(code)
+
+
+class TestServer(unittest.TestCase):
+    def test_token_routes(self):
+        board = FakeBoard()
+        with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
+            f.write("<!DOCTYPE html><title>x</title>")
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), L.make_handler(board, "secret123", f.name))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+
+        def get(path):
+            try:
+                with urllib.request.urlopen(base + path, timeout=5) as r:
+                    return r.status, r.read()
+            except urllib.error.HTTPError as e:
+                return e.code, b""
+        try:
+            self.assertEqual(get("/wrong/api/state")[0], 404)
+            self.assertEqual(get("/")[0], 404)
+            st, body = get("/secret123/")
+            self.assertEqual(st, 200)
+            self.assertIn(b"<title>", body)
+            st, body = get("/secret123/api/state")
+            self.assertEqual(json.loads(body), {"syms": [], "events": []})
+            req = urllib.request.Request(base + "/secret123/api/state")
+            with urllib.request.urlopen(req, timeout=5) as r:
+                etag = r.headers["ETag"]
+            req = urllib.request.Request(base + "/secret123/api/state", headers={"If-None-Match": etag})
+            with self.assertRaises(urllib.error.HTTPError) as cm:      # 資料沒變：304，不重傳
+                urllib.request.urlopen(req, timeout=5)
+            self.assertEqual(cm.exception.code, 304)
+            board.big = True                                           # 資料變大：gzip
+            req = urllib.request.Request(base + "/secret123/api/state", headers={"Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(req, timeout=5) as r:
+                self.assertEqual(r.headers["Content-Encoding"], "gzip")
+                self.assertEqual(len(json.loads(gzip.decompress(r.read()))["syms"]), 300)
+            self.assertEqual(get("/secret123/api/add?code=2330")[0], 200)
+            self.assertEqual(get("/secret123/api/add?code=%3Cx%3E")[0], 400)
+            self.assertEqual(board.added, ["2330"])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            os.unlink(f.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

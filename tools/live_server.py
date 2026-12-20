@@ -1,0 +1,472 @@
+"""盤中即時看盤（使用者 12/20 選的方案 A）：電腦跑這支，手機瀏覽器看 5 分 K＋區間＋二攻訊號。
+
+只用 Python 標準函式庫；區間畫法、二攻規則、抓資料全部沿用 tools/zone_tool_mobile.py（和回測、手機盯盤同一套）。
+  名單：預設讀 validation/page/playbook_data.json（每天晚上更新的反壓空名單，先 git pull）；也可以在指令後面直接給代號，
+        或在網頁上「加一檔」。檔案更新（盤中 git pull）會自動重讀。
+  區間：開盤前的資料算（20 天 15 分 K 密集區＋250 天 60 分 K 長期區，不重疊才加）；8:00 以後換成今天的區間。
+  報價：Yahoo 奇摩的圖表 JSON（和報價頁同一份 1 分 K，實測晚約 12 秒；一次抓全部，10 檔約 15 KB）合成 5 分 K，盤中每 5 秒一輪；
+        抓不到才用報價頁、再退回 Yahoo 國際版（晚約 20 分鐘，網頁會標紅）。
+  訊號：只用收完的 5 分 K。第一次收回下緣以下＝預備；二攻不過（RH／RN）＝進場（下一根開盤空），停損＝碰進以來最高
+        （至少上緣）＋1 檔，盤中碰到就出，沒停損就 13:20 那根收盤出場；11:00 以後不再找新訊號（§7.13）。
+        進場後列出下個、下下個支撐區當參考（§7.23：停利規則目前都輸給抱到 13:20，只是參考）。
+  網頁：http://<電腦的 IP>:8765/<通行碼>/ ；通行碼第一次執行時隨機產生，存在 data/live_token.txt（不進版控），
+        網址加入手機書籤就好。沒有通行碼的請求一律 404。
+
+怎麼跑（Windows，在 Cash-flow 資料夾）：
+  git pull
+  python tools\\live_server.py                 # 用今天的名單
+  python tools\\live_server.py 3147 2464       # 只看這幾檔（加在名單後面用 --add）
+第一次執行 Windows 防火牆會問要不要允許，勾「私人網路」按允許。
+手機連線：
+  在家（同一個 Wi-Fi）：手機瀏覽器打開程式印出的「區網」網址。
+  在外面：電腦和手機都裝 Tailscale（免費）、登入同一個帳號，打開程式印出的 100.x.x.x 網址（只有你的裝置連得到）。
+盤中電腦不能睡眠（設定 → 系統 → 電源 → 螢幕和睡眠：接上電源時「永不」）。
+僅供研究討論，不構成投資建議。
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import gzip
+import hashlib
+import json
+import os
+import secrets
+import socket
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import zone_tool_mobile as M  # noqa: E402
+
+ROOT = os.path.dirname(HERE)
+LIST_FILE = os.path.join(ROOT, "validation", "page", "playbook_data.json")
+TOKEN_FILE = os.path.join(ROOT, "data", "live_token.txt")
+PAGE_FILE = os.path.join(HERE, "live_page.html")
+TZ = M.TZ
+MIN_UP, LIMIT_UP, MIN_PRICE = 0.03, 0.095, 50
+CLOSE_HIGH = 0.95   # 收最高：昨收在昨天高低的前 5%（和 nightly.py 同一個門檻）
+FEE, TAX = 0.001425, 0.0015          # 手續費（不打折）、當沖稅；和回測一樣
+EXIT_BAR = 260                       # 13:20 那根（開盤後第 260 分鐘）收盤出場
+
+
+def net_short(entry: float, exit_: float) -> float:
+    """空單淨報酬（同 zone_playbook.net_ret：手續費兩邊、當沖稅收賣出＝進場那邊）。"""
+    return (entry - exit_ - FEE * (entry + exit_) - TAX * entry) / entry
+
+
+def supports(zones: list, px: float) -> list[tuple[float, float]]:
+    """進場價下面的支撐區（整個區在進場價以下），由近到遠。同 sj_backtest.supports。"""
+    return sorted(((z[0], z[1]) for z in zones if z[1] < px), key=lambda z: -z[1])
+
+
+def closed_bars(bars: list, t_data: float) -> list:
+    """收完的 K 棒：開始時間在 5 分鐘整點上，而且開始時間＋5 分鐘 ≤ 資料的最新成交時間（同手機盯盤）。"""
+    return [b for b in bars if b.ts % 300 == 0 and b.ts + 300 <= t_data + 5]
+
+
+def _ln(y: float, label: str, kind: str) -> dict:
+    return {"y": round(y, 4), "label": label, "kind": kind}
+
+
+def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int) -> dict:
+    """今天的 5 分 K（bars，含還沒收完的最後一根）→ 狀態。
+    kind：wait 等待／pend 預備／signal 訊號剛成立（下一根開盤空）／skip 下一根開盤已經過停損，不進／
+          hold 持有中／stop 停損出場／done 13:20 出場／late 11:00 以後沒訊號。
+    zones：(下緣, 上緣, 轉折數[, 來源])。回傳 {kind, text, lines, marks, entry, stop, exit, pnl}。"""
+    fp = M.fp
+    zs = [(z[0], z[1], z[2]) for z in zones]
+    closed = closed_bars(bars, t_data)
+    hit, pend = M.second_signal(closed, pc, zs, M.SECOND_LAST)
+    out = {"kind": "wait", "text": "", "lines": [], "marks": [], "entry": None, "stop": None, "exit": None, "pnl": None}
+    if hit:
+        i, stop, (lo, hi), kind = hit
+        sig = closed[i]
+        out.update(stop=stop, marks=[{"ts": sig.ts, "label": "訊號"}])
+        out["lines"].append(_ln(stop, f"停損 {fp(stop)}", "stop"))
+        zr = M.round_zone(lo, hi)
+        head = f"{sig.time():%H:%M} 那根收 {fp(sig.close)}，{kind}（區間 {fp(zr[0])}～{fp(zr[1])}）"
+        if i + 1 >= len(bars):
+            out.update(kind="signal", text=f"★ {head} → 下一根開盤空，停損 {fp(stop)}，抱到 13:20")
+            return out
+        eb = bars[i + 1]
+        entry = eb.open
+        if entry >= stop:
+            out.update(kind="skip", text=f"{head}；下一根開盤 {fp(entry)} 已經在停損 {fp(stop)} 以上，回測照規則不進")
+            return out
+        out.update(entry=entry)
+        out["marks"].append({"ts": eb.ts, "label": "空"})
+        out["lines"].append(_ln(entry, f"進場 {fp(entry)}", "entry"))
+        for k, (a, b) in enumerate(supports(zs, entry)[:2]):
+            ar, br = M.round_zone(a, b)
+            out["lines"].append(_ln(b, f"{'下個' if k == 0 else '下下個'}支撐 {fp(ar)}～{fp(br)}", "support"))
+        ex = None
+        for j, b in enumerate(bars[i + 1:], i + 1):
+            if j > i + 1 and b.open >= stop:
+                ex = (b.open, b, "stop")
+            elif b.high >= stop:
+                ex = (stop, b, "stop")
+            elif M.minute_of(b) >= EXIT_BAR and b in closed:
+                ex = (b.close, b, "done")
+            if ex:
+                break
+        last = bars[-1].close
+        if ex:
+            px, b, why = ex
+            r = net_short(entry, px)
+            out.update(kind=why, exit=px, pnl=r)
+            out["marks"].append({"ts": b.ts, "label": "停" if why == "stop" else "出"})
+            out["text"] = (f"{head}；{eb.time():%H:%M} 開盤空 {fp(entry)}，"
+                           + (f"{b.time():%H:%M} 碰停損 {fp(px)} 出場" if why == "stop" else f"13:20 那根收盤 {fp(px)} 出場")
+                           + f"，淨 {r:+.2%}（成本 0.435%）")
+        else:
+            r = net_short(entry, last)
+            out.update(kind="hold", pnl=r)
+            out["text"] = (f"{head}；{eb.time():%H:%M} 開盤空 {fp(entry)}，現在 {fp(last)}，"
+                           f"未實現淨 {r:+.2%}。停損 {fp(stop)}（盤中碰到就出），沒停損就抱到 13:20 那根收盤")
+        return out
+    if pend:
+        msgs = []
+        for p in pend:
+            lo, hi, h1, low1 = p["lo"], p["hi"], p["h1"], p["low1"]
+            w = hi - lo
+            ref_s = max(p["ext"], hi)
+            stp = M.ceil_tick(ref_s + M.tick(ref_s) * 0.5)
+            out["marks"].append({"ts": closed[p["i1"]].ts, "label": "預備"})
+            out["lines"] += [_ln(h1, f"一攻高 {fp(h1)}", "pend"), _ln(low1, f"第一次收破那根低 {fp(low1)}", "pend"),
+                             _ln(stp, f"停損（目前）{fp(stp)}", "stop")]
+            msgs.append(f"◎ 預備：{closed[p['i1']].time():%H:%M} 那根第一次收回區間下緣（區間 {fp(M.ceil_tick(lo))}～"
+                        f"{fp(M.below_tick(hi))}，一攻高 {fp(h1)}）。盯二攻：① 反彈碰到 {fp(M.ceil_tick(lo))} 以上、最高不超過 "
+                        f"{fp(h1)}，5 分 K 再收在 {fp(M.below_tick(lo))} 以下 → 進；② 反彈到 {fp(M.ceil_tick(lo - 0.5 * w))}～"
+                        f"{fp(M.below_tick(lo))}（沒碰到 {fp(M.ceil_tick(lo))}），5 分 K 收在 {fp(M.below_tick(low1))} 以下 → 進。"
+                        f"盤中超過 {fp(h1)}（只取消 ①）或 5 分 K 收在 {fp(M.ceil_tick(hi))} 以上＝取消。停損（目前）{fp(stp)}")
+        if now_min < M.SECOND_LAST:
+            out.update(kind="pend", text="\n".join(msgs))
+            return out
+    if now_min >= M.SECOND_LAST:
+        out.update(kind="late", text="11:00 以後不再找新訊號（回測只做到 11:00）")
+        return out
+    above = [z for z in sorted(zs) if z[1] > (closed[-1].close if closed else pc)][:2]
+    out["text"] = "等待：還沒碰進區間又收回下緣。" + (
+        "上方的區 " + "、".join(f"{fp(M.round_zone(a, b)[0])}～{fp(M.round_zone(a, b)[1])}" for a, b, _ in above) if above else "")
+    return out
+
+
+def bar_rows(bars: list, t_data: float) -> list:
+    done = {b.ts for b in closed_bars(bars, t_data)}
+    return [[b.ts, b.open, b.high, b.low, b.close, round(b.volume / 1000), 1 if b.ts in done else 0] for b in bars]
+
+
+def load_list(path: str = LIST_FILE) -> tuple[list[dict], dict]:
+    """每晚的名單：[{code, name, lim, hc, pin, miss}]、meta。"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return [], {}
+    rows = [{"code": r["ysym"], "name": r.get("name") or "", "lim": bool(r.get("lim")), "hc": bool(r.get("hc")),
+             "pin": bool(r.get("pin")), "miss": r.get("miss") or []} for r in d.get("watch", [])]
+    return rows, d.get("meta", {})
+
+
+def session_day(now: dt.datetime, live_day: dt.date | None) -> dt.date:
+    """看哪一天：平日 8:00 以後＝今天（開盤前也是今天的區間）；其他時間＝最近有成交的那天。"""
+    if now.weekday() < 5 and now.hour >= 8:
+        return now.date()
+    if live_day:
+        return live_day
+    d = now.date() - dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= dt.timedelta(days=1)
+    return d
+
+
+class Board:
+    def __init__(self, codes: list[str], use_list: bool, poll: int):
+        self.lock = threading.Lock()
+        self.poll = poll
+        self.use_list = use_list
+        self.manual = list(codes)
+        self.items: dict[str, dict] = {}
+        self.order: list[str] = []
+        self.events: list[dict] = []
+        self.meta: dict = {}
+        self.list_mtime = None
+        self.session: dt.date | None = None
+        self.updated = None
+        self.queue: list[str] = []
+        self.msg = "啟動中…"
+
+    # ---------- 準備（開盤前的資料：區間、昨收） ----------
+    def prepare(self, code: str, info: dict | None = None) -> dict | None:
+        try:
+            sym, b5, _ = M.get_data(code)
+            d1 = M.chart(sym, "1y", "1d")
+            b60 = M.chart(sym, "2y", "60m")
+        except Exception as e:  # noqa: BLE001
+            self.note(f"{code} 抓不到：{e}")
+            return None
+        day = self.session
+        prev = [b for b in d1 if b.time().date() < day]
+        if len(prev) < 2:
+            self.note(f"{sym} 日 K 不夠")
+            return None
+        pc, ppc = prev[-1].close, prev[-2].close
+        z20 = M.signal_zones(b5, day)
+        zl = M.long_zones([b for b in b60 if b.time().date() < day], pc) if b60 else []
+        zones = [(a, b, n, src) for a, b, n, src in M.merge_zones(z20, zl)]
+        # 遠期（約兩年 60 分 K，§7.25）：只畫出來參考，不進 evaluate、不出訊號
+        far = [(a, b, n) for a, b, n in M.far_zones([b for b in b60 if b.time().date() < day], pc, zones)
+               if b >= pc * 0.9 and a <= pc * 1.1] if b60 else []
+        ov = M.overhead(prev)
+        chg = pc / ppc - 1
+        rng = prev[-1].high - prev[-1].low
+        clv = (pc - prev[-1].low) / rng if rng > 0 else 1.0
+        miss = list((info or {}).get("miss") or [])
+        if not info:
+            if chg < MIN_UP:
+                miss.append(f"昨天沒漲 3%（{chg:+.1%}）")
+            if pc < MIN_PRICE:
+                miss.append("低於 50 元")
+            if M.trapped(ov):
+                miss.append("套牢重")
+        if not zones:
+            miss.append("沒有密集區")
+        yday = [b for b in b5 if b.time().date() == prev[-1].time().date() and 0 <= M.minute_of(b) < 270]
+        name = (info or {}).get("name") or M.stock_name(sym) or ""
+        return {"code": sym.split(".")[0], "sym": sym, "name": name, "pc": pc, "chg_prev": chg,
+                "lim": chg >= LIMIT_UP, "hc": chg >= MIN_UP and clv >= CLOSE_HIGH, "pin": bool((info or {}).get("pin")), "manual": info is None, "miss": miss,
+                "zones": zones, "far": far, "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
+                "status": {"kind": "wait", "text": "等開盤資料…", "lines": [], "marks": []}}
+
+    def note(self, text: str, sym: str = "", kind: str = "info") -> None:
+        now = dt.datetime.now(TZ)
+        with self.lock:
+            self.events.append({"id": len(self.events) + 1, "t": f"{now:%H:%M:%S}", "sym": sym, "kind": kind, "text": text})
+            self.events = self.events[-200:]
+        print(f"{now:%H:%M:%S} {sym} {text}".replace("\n", "\n   "), flush=True)
+
+    def rebuild(self) -> None:
+        """重讀名單、重算區間（啟動、換日、名單檔更新時）。"""
+        rows, meta = load_list() if self.use_list else ([], {})
+        try:
+            self.list_mtime = os.path.getmtime(LIST_FILE)
+        except OSError:
+            self.list_mtime = None
+        want = [(r["code"], r) for r in rows] + [(c, None) for c in self.manual]
+        self.msg = f"準備 {len(want)} 檔的區間…"
+        items, order = {}, []
+        for code, info in want:
+            it = self.prepare(code, info)
+            if it and it["sym"] not in items:
+                items[it["sym"]] = it
+                order.append(it["sym"])
+            time.sleep(0.3)
+        with self.lock:
+            self.items, self.order, self.meta = items, order, meta
+        self.msg = ""
+        self.note(f"看盤日 {self.session}，{len(order)} 檔：" + "、".join(f"{items[s]['code']}{items[s]['name']}" for s in order))
+
+    # ---------- 盤中更新 ----------
+    def refresh(self, sym: str, now: dt.datetime, live=None) -> None:
+        """live：這一輪批次抓到的 (5 分 K, 資料時間)；沒有就自己抓（奇摩報價頁 → 國際版）。"""
+        it = self.items.get(sym)
+        if not it:
+            return
+        live = live or M.tw_live_5m(sym, now.timestamp())
+        src = "奇摩"
+        if live and live[0]:
+            bars, t_data = live
+        else:
+            try:
+                bars = M.chart(sym, "1d", "5m")
+            except Exception:  # noqa: BLE001
+                return
+            t_data, src = float(M.LAST_TRADE.get(sym) or now.timestamp()), "國際版"
+        bars = [b for b in bars if b.time().date() == self.session and 0 <= M.minute_of(b) < 270]
+        now_min = now.hour * 60 + now.minute - 9 * 60 if now.date() == self.session else 999
+        st = evaluate(bars, t_data, it["pc"], it["zones"], now_min)
+        old = it["status"]["kind"]
+        with self.lock:
+            it.update(bars=bar_rows(bars, t_data), t_data=t_data, src=src, status=st,
+                      last=bars[-1].close if bars else None)
+        if st["kind"] != old and st["kind"] in ("pend", "signal", "hold", "stop", "done", "skip"):
+            self.note(st["text"], f"{it['code']} {it['name']}", st["kind"])
+
+    def add(self, code: str) -> None:
+        with self.lock:
+            self.queue.append(code)
+
+    def loop(self) -> None:
+        while True:
+            now = dt.datetime.now(TZ)
+            probe = self.order[0] if self.order else "2330.TW"
+            day = session_day(now, self._live_day(probe, now))
+            try:
+                mt = os.path.getmtime(LIST_FILE)
+            except OSError:
+                mt = None
+            if day != self.session or (self.use_list and mt != self.list_mtime):
+                self.session = day
+                self.rebuild()
+            while self.queue:
+                with self.lock:
+                    code = self.queue.pop(0)
+                it = self.prepare(code)
+                if it and it["sym"] not in self.items:
+                    with self.lock:
+                        self.items[it["sym"]] = it
+                        self.order.append(it["sym"])
+                    self.manual.append(code)
+                    self.note(f"加入 {it['code']} {it['name']}")
+            t0 = time.time()
+            syms = list(self.order)
+            batch = M.tw_live_batch(syms, t0)            # 一次抓全部（奇摩圖表 JSON，10 檔壓縮後約 15 KB）
+            for sym in syms:
+                self.refresh(sym, dt.datetime.now(TZ), batch.get(sym))
+            self.updated = dt.datetime.now(TZ)
+            m = now.hour * 60 + now.minute
+            in_session = now.weekday() < 5 and 8 * 60 + 55 <= m <= 13 * 60 + 35
+            time.sleep(max(1.0, self.poll - (time.time() - t0)) if in_session else 300)
+
+    def _live_day(self, sym: str, now: dt.datetime) -> dt.date | None:
+        if now.weekday() < 5 and now.hour >= 8:
+            return None
+        live = M.tw_live_5m(sym, now.timestamp())
+        return live[0][-1].time().date() if live and live[0] else None
+
+    def state(self) -> dict:
+        with self.lock:
+            syms = []
+            for s in self.order:
+                it = self.items[s]
+                row = {k: it[k] for k in ("code", "sym", "name", "pc", "chg_prev", "lim", "hc", "pin", "manual", "miss",
+                                          "yday", "bars", "src", "status")}
+                row.update(zones=[list(M.round_zone(z[0], z[1])) + [z[2], z[3]] for z in it["zones"]],
+                           far=[list(M.round_zone(z[0], z[1])) + [z[2]] for z in it.get("far", [])],
+                           last=it.get("last"), t_data=it["t_data"])
+                syms.append(row)
+            return {"session": self.session.isoformat() if self.session else None, "msg": self.msg,
+                    "updated": f"{self.updated:%H:%M:%S}" if self.updated else None,
+                    "today": dt.datetime.now(TZ).date().isoformat(), "meta": self.meta, "syms": syms, "events": self.events[-60:]}
+
+
+def get_token(path: str = TOKEN_FILE) -> str:
+    try:
+        with open(path, encoding="utf-8") as f:
+            t = f.read().strip()
+        if t:
+            return t
+    except OSError:
+        pass
+    t = secrets.token_urlsafe(9)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(t)
+    return t
+
+
+def make_handler(board, token: str, page_file: str = PAGE_FILE):
+    class H(BaseHTTPRequestHandler):
+        def _send(self, code: int, body: bytes, ctype: str = "text/plain; charset=utf-8", etag: str | None = None) -> None:
+            """手機在外面用行動網路：資料沒變回 304（不重傳），有變就 gzip 壓縮（約小 5 倍）。"""
+            if etag and self.headers.get("If-None-Match") == etag:
+                self.send_response(304)
+                self.send_header("ETag", etag)
+                self.end_headers()
+                return
+            gz = len(body) > 1024 and "gzip" in (self.headers.get("Accept-Encoding") or "")
+            if gz:
+                body = gzip.compress(body, 6)
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-cache" if etag else "no-store")
+            if etag:
+                self.send_header("ETag", etag)
+            if gz:
+                self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):  # noqa: N802
+            u = urlparse(self.path)
+            parts = u.path.strip("/").split("/")
+            if not parts or not secrets.compare_digest(parts[0], token):
+                return self._send(404, b"not found")
+            rest = "/".join(parts[1:])
+            if rest == "" and not u.path.endswith("/"):
+                self.send_response(301)
+                self.send_header("Location", f"/{token}/")
+                self.end_headers()
+                return None
+            if rest == "":
+                with open(page_file, "rb") as f:
+                    return self._send(200, f.read(), "text/html; charset=utf-8")
+            if rest == "api/state":
+                body = json.dumps(board.state(), ensure_ascii=False).encode("utf-8")
+                return self._send(200, body, "application/json; charset=utf-8",
+                                  '"' + hashlib.sha1(body).hexdigest()[:16] + '"')
+            if rest == "api/add":
+                code = (parse_qs(u.query).get("code") or [""])[0].strip().upper()
+                if not code or len(code) > 12 or not all(ch.isalnum() or ch == "." for ch in code):
+                    return self._send(400, "代號不對".encode("utf-8"))
+                board.add(code)
+                return self._send(200, b"ok")
+            return self._send(404, b"not found")
+
+        def log_message(self, *a):  # 不要每個請求都印
+            pass
+
+    return H
+
+
+def local_ips() -> list[str]:
+    ips = set()
+    try:
+        ips.update(i[4][0] for i in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET))
+    except OSError:
+        pass
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ips.add(s.getsockname()[0])
+        s.close()
+    except OSError:
+        pass
+    return sorted(ip for ip in ips if not ip.startswith("127."))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("codes", nargs="*", help="只看這幾檔（不讀名單）；加 --add 就是加在名單後面")
+    ap.add_argument("--add", action="store_true", help="代號加在每晚名單後面")
+    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--poll", type=int, default=5, help="盤中每幾秒抓一輪（預設 5；10 檔一輪約 15 KB）")
+    a = ap.parse_args(argv)
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except Exception:  # noqa: BLE001
+        pass
+    board = Board(a.codes, use_list=(not a.codes) or a.add, poll=a.poll)
+    token = get_token()
+    srv = ThreadingHTTPServer(("0.0.0.0", a.port), make_handler(board, token))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    print("盤中看盤已啟動。手機瀏覽器打開下面的網址（加入書籤；通行碼存在 data/live_token.txt）：")
+    for ip in local_ips():
+        tag = "Tailscale（在外面用）" if ip.startswith("100.") else "區網（同一個 Wi-Fi）"
+        print(f"  {tag}：http://{ip}:{a.port}/{token}/")
+    print(f"  這台電腦：http://localhost:{a.port}/{token}/")
+    print("關掉：這個視窗按 Ctrl+C。僅供研究討論，不構成投資建議。", flush=True)
+    try:
+        board.loop()
+    except KeyboardInterrupt:
+        print("已關閉。")
+
+
+if __name__ == "__main__":
+    main()

@@ -25,6 +25,29 @@ class TestMobileMatchesDesktop(unittest.TestCase):
             got = M.build_zones([M.Bar(b.ts, b.open, b.high, b.low, b.close, b.volume) for b in bars], close)
             self.assertEqual(want, got, f)
 
+    def test_same_far_zones_with_60m(self):
+        """帶 60 分 K（長期＋遠期）時，手機版跟電腦版也要一模一樣；遠期沒有停損、不跟其他區重疊。"""
+        pairs = [(f, f.replace("/pit/", "/long/").replace("_5m_60d.json", "_60m_2y.json"))
+                 for f in sorted(glob.glob(os.path.join(ROOT, "data/raw/2026-12-17/pit/*_5m_60d.json")))]
+        pairs = [p for p in pairs if os.path.exists(p[1])]
+        pairs = [p for p in pairs if "8234" in p[0]] + [p for p in pairs if "8234" not in p[0]][:7]
+        if not pairs:
+            self.skipTest("沒有存檔資料")
+        mb = lambda bs: [M.Bar(b.ts, b.open, b.high, b.low, b.close, b.volume) for b in bs]  # noqa: E731
+        for f5, f60 in pairs:
+            b5, b60 = load(f5), load(f60)
+            close = b5[-1].close
+            want = Z.build_zones(b5, close, bars60=b60)
+            self.assertEqual(want, M.build_zones(mb(b5), close, bars60=mb(b60)), f5)
+            self.assertEqual([z for z in want["zones"] if z["src"] != "遠期"],
+                             Z.build_zones(b5, close, bars60=b60, far=False)["zones"], f5)
+            for z in want["zones"]:
+                if z["src"] == "遠期":
+                    self.assertIsNone(z["stop"])
+            raw = Z.merge_zones([], Z.long_zones(b60, close))
+            for a, b, _ in Z.far_zones(b60, close, raw):
+                self.assertFalse(any(a < y and b > x for x, y, *_ in raw))
+
     def test_tick_and_round(self):
         for p in (9.99, 10, 49.95, 50, 99.9, 100, 499.5, 500, 999, 1000, 5005):
             self.assertEqual(M.tick(p), Z.I.tick(p))
