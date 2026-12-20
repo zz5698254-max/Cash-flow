@@ -4,6 +4,7 @@
   - 最近 20 個交易日的 15 分 K（Yahoo 5 分 K 合成），轉折＝左右各 2 根的最高／最低；
   - 區間寬＝收盤 × 1.7%，1/4 寬度滑動，≥4 個轉折＝密集區；只列收盤上下 10% 內的。
   - 另外用 250 天 60 分 K 找長期密集區（≥8 個轉折），跟 20 天的不重疊才加，標「長」。
+  - 再用約兩年 60 分 K 找「遠期」區間（≥8 個轉折），前兩種都沒蓋到才加，標「遠(參考)」：只看不出訊號、沒有停損。
   - 低於 50 元、套牢重（離半年高跌超過 25%，或半年成交量一半以上在收盤上方）的會標出來，盯盤時跳過。
 
 手機上怎麼跑：
@@ -165,6 +166,16 @@ def long_zones(bars60: list[Bar], close: float, days: int = LONG_DAYS, width_pct
                       lambda n: n >= min_count)
 
 
+FAR_DAYS = 500   # 遠期區間（參考，不出訊號）：60 分 K 用到約兩年（Yahoo 2y 抓得到的全部）
+
+
+def far_zones(bars60: list[Bar], close: float, existing, days: int = FAR_DAYS, width_pct: float = WIDTH,
+              min_count: int = LONG_MIN):
+    """遠期區間（只當參考，不出訊號、不當停損）：約兩年 60 分 K，跟 existing（20 天／長期）不重疊的才留。"""
+    return [(a, b, n) for a, b, n in long_zones(bars60, close, days, width_pct, min_count)
+            if not any(a < y and b > x for x, y, *_ in existing)]
+
+
 def merge_zones(short, long_):
     out = [(a, b, n, "20天") for a, b, n in short]
     out += [(a, b, n, "長期") for a, b, n in long_ if not any(a < y and b > x for x, y, _ in short)]
@@ -172,7 +183,7 @@ def merge_zones(short, long_):
 
 
 def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = BAND,
-                width_pct: float = WIDTH, min_count: int = MIN_COUNT, bars60=None) -> dict:
+                width_pct: float = WIDTH, min_count: int = MIN_COUNT, bars60=None, far: bool = True) -> dict:
     ds = [resample_day(d, 15) for d in by_day(bars5)][-days:]
     past = [b for d in ds for b in d]
     lo_b, hi_b = close * (1 - band), close * (1 + band)
@@ -185,11 +196,16 @@ def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = 
     dense = pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
                        lambda n: n >= min_count)
     dense = merge_zones(dense, long_zones(bars60, close, width_pct=width_pct) if bars60 else [])
+    if bars60 and far:  # 遠期（兩年）只畫出來參考：沒有停損，不出訊號
+        dense += [(a, b, n, "遠期") for a, b, n in far_zones(bars60, close, dense, width_pct=width_pct)]
     for a, b, n, src in dense:
         if b < lo_b or a > hi_b:
             continue
         zl, zh = round_zone(a, b)
-        if a > close:
+        if src == "遠期":
+            side = "上方" if a > close else "下方" if b < close else "收盤所在"
+            stop, dist = None, (a / close - 1 if a > close else b / close - 1 if b < close else 0.0)
+        elif a > close:
             side, stop, dist = "上方", round(zh + tick(zh), 2), a / close - 1
         elif b < close:
             side, stop, dist = "下方", round(zl - tick(zl - 1e-9), 2), b / close - 1
@@ -574,7 +590,7 @@ def text_report(title: str, r: dict) -> str:
             shown = True
         tag = {"上方": "上壓", "下方": "下撐", "收盤所在": "收在"}[z["side"]]
         stop = f" 停{fp(z['stop'])}" if z["stop"] else ""
-        src = "長" if z.get("src") == "長期" else ""
+        src = {"長期": "長", "遠期": "遠(參考)"}.get(z.get("src"), "")
         lines.append(f"  {tag}{src} {fp(z['lo'])}～{fp(z['hi'])} ×{z['n']} {z['dist']:+.1%}{stop}")
     if not shown:
         lines.append(f"  ---- 收盤 {fp(r['close'])} ----")
@@ -592,7 +608,7 @@ def html_report(items) -> str:
                 shown = True
             cls = {"上方": "up", "下方": "dn"}.get(z["side"], "in")
             name = {"上方": "上方反壓", "下方": "下方支撐", "收盤所在": "收盤在內"}[z["side"]] + \
-                ("（長期）" if z.get("src") == "長期" else "")
+                {"長期": "（長期）", "遠期": "（遠期・參考，不出訊號）"}.get(z.get("src"), "")
             dist = "－" if z["side"] == "收盤所在" else f'{z["dist"]:+.1%}'
             stop = f'停損 {fp(z["stop"])}' if z["stop"] else ""
             rows.append(f'<div class="z {cls}"><b>{name}</b><span>{fp(z["lo"])}～{fp(z["hi"])}</span>'

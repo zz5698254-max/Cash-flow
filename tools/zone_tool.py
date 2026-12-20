@@ -75,6 +75,17 @@ def long_zones(bars60: list[Bar], close: float, days: int = LONG_DAYS, width_pct
                         lambda n: n >= min_count)
 
 
+FAR_DAYS = 500   # 遠期區間（參考，不出訊號）：60 分 K 用到約兩年（Yahoo 2y 抓得到的全部）
+
+
+def far_zones(bars60: list[Bar], close: float, existing: list, days: int = FAR_DAYS, width_pct: float = 0.017,
+              min_count: int = LONG_MIN) -> list[tuple[float, float, int]]:
+    """遠期區間（只當參考，不出訊號、不當停損）：最近 days 個交易日（約兩年）的 60 分 K，轉折 ≥ min_count 個，
+    跟 existing（20 天／長期）不重疊的才留。例：8234 長期 250 天裡最高 81.7，去年在 78～86 盤的區間畫不到（§7.25）。"""
+    return [(a, b, n) for a, b, n in long_zones(bars60, close, days, width_pct, min_count)
+            if not any(a < y and b > x for x, y, *_ in existing)]
+
+
 def merge_zones(short: list, long_: list) -> list[tuple[float, float, int, str]]:
     """20 天的區間優先；長期的只加不重疊的。回傳 (下緣, 上緣, 轉折數, 來源)。"""
     out = [(a, b, n, "20天") for a, b, n in short]
@@ -83,7 +94,8 @@ def merge_zones(short: list, long_: list) -> list[tuple[float, float, int, str]]
 
 
 def build_zones(bars5: list[Bar], close: float, days: int = 20, band: float = 0.10,
-                width_pct: float = 0.017, min_count: int = 4, bars60: list[Bar] | None = None) -> dict:
+                width_pct: float = 0.017, min_count: int = 4, bars60: list[Bar] | None = None,
+                far: bool = True) -> dict:
     """bars5：到今天收盤為止的 5 分 K；close：今天的收盤價。回傳 {close, width, lo, hi, days, zones}。
     zones 由高到低，每個有 lo、hi、n（轉折點數）、side（上方／收盤所在／下方）、stop、dist（離收盤）。"""
     ds = [I.resample_day(d, 15) for d in by_day(bars5)][-days:]
@@ -99,12 +111,17 @@ def build_zones(bars5: list[Bar], close: float, days: int = 20, band: float = 0.
     dense = I.pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
                          lambda n: n >= min_count)
     dense = merge_zones(dense, long_zones(bars60, close, width_pct=width_pct) if bars60 else [])
+    if bars60 and far:  # 遠期（兩年）只畫出來參考：src＝遠期，沒有停損，名單的區間／停損欄不用它
+        dense += [(a, b, n, "遠期") for a, b, n in far_zones(bars60, close, dense, width_pct=width_pct)]
     for a, b, n, src in dense:
         if b < lo_b or a > hi_b:
             continue
         zl, zh = round_zone(a, b)
         # 上方／下方用取整前的邊界判斷（取整往外擴，會讓相鄰兩區都「包住」收盤）
-        if a > close:
+        if src == "遠期":
+            side = "上方" if a > close else "下方" if b < close else "收盤所在"
+            stop, dist = None, (a / close - 1 if a > close else b / close - 1 if b < close else 0.0)
+        elif a > close:
             side, stop, dist = "上方", round(zh + I.tick(zh), 2), a / close - 1
         elif b < close:
             side, stop, dist = "下方", round(zl - I.tick(zl - 1e-9), 2), b / close - 1

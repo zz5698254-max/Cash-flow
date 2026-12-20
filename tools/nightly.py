@@ -88,11 +88,13 @@ def next_weekday(d: dt.date) -> dt.date:
 
 
 def attach_zones(r: dict, b5, b60) -> bool:
-    """區間＝20 天 15 分 K＋250 天 60 分 K 長期（§7.6）。寫進 r；上方 3 個寬度內（含收盤所在）有區就回 True。"""
+    """區間＝20 天 15 分 K＋250 天 60 分 K 長期（§7.6）。寫進 r；上方 3 個寬度內（含收盤所在）有區就回 True。
+    tz 另外列出遠期（約兩年 60 分 K，src＝遠期）只當參考（§7.25）：區間／停損欄、有沒有區都不看它。"""
     tz = ZT.build_zones(b5, r["close"], bars60=b60)
     w = tz["width"]
-    above = [z for z in tz["zones"] if z["side"] == "上方" and z["lo"] - r["close"] <= 3 * w]
-    inside = [z for z in tz["zones"] if z["side"] == "收盤所在"]
+    real = [z for z in tz["zones"] if z["src"] != "遠期"]
+    above = [z for z in real if z["side"] == "上方" and z["lo"] - r["close"] <= 3 * w]
+    inside = [z for z in real if z["side"] == "收盤所在"]
     za = min(above, key=lambda z: z["lo"]) if above else None
     r.update({"zone": [za["lo"], za["hi"]] if za else None, "stop": za["stop"] if za else None,
               "dist": za["dist"] if za else None, "zsrc": za["src"] if za else None,

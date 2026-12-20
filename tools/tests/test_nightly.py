@@ -23,6 +23,22 @@ class TestNightly(unittest.TestCase):
         self.assertEqual(N.MIN_UP, 0.03)
         self.assertEqual(N.LIMIT_UP, 0.095)
 
+    def test_far_zones_not_used_for_columns(self):
+        """遠期（兩年）區間只放在 tz 裡參考：區間／停損欄、收盤所在都不看它（§7.25）。"""
+        from unittest import mock
+        fake = {"width": 1.7, "zones": [
+            {"lo": 101.0, "hi": 102.7, "n": 12, "side": "上方", "stop": None, "dist": 0.01, "src": "遠期"},
+            {"lo": 104.0, "hi": 105.7, "n": 6, "side": "上方", "stop": 105.8, "dist": 0.04, "src": "20天"},
+            {"lo": 99.0, "hi": 100.7, "n": 9, "side": "收盤所在", "stop": None, "dist": 0.0, "src": "遠期"}]}
+        with mock.patch.object(N.ZT, "build_zones", return_value=fake):
+            r = {"close": 100.0}
+            self.assertTrue(N.attach_zones(r, [], []))
+        self.assertEqual((r["zone"], r["stop"], r["zsrc"], r["inside"]), ([104.0, 105.7], 105.8, "20天", None))
+        self.assertEqual(len(r["tz"]), 3)
+        fake["zones"] = fake["zones"][:1]
+        with mock.patch.object(N.ZT, "build_zones", return_value=fake):
+            self.assertFalse(N.attach_zones({"close": 100.0}, [], []))
+
 
 if __name__ == "__main__":
     unittest.main()

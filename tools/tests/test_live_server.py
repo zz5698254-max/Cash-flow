@@ -122,6 +122,19 @@ class TestBatch(unittest.TestCase):
         self.assertIn("%5B%222330.TW%22%2C%222303.TW%22%5D", calls[0])
 
 
+class TestBoardState(unittest.TestCase):
+    def test_far_in_state_not_in_signal_zones(self):
+        b = L.Board([], False, 5)
+        b.order = ["8234.TWO"]
+        b.items = {"8234.TWO": {"code": "8234", "sym": "8234.TWO", "name": "", "pc": 78.4, "chg_prev": 0.1,
+                                "lim": True, "pin": True, "manual": False, "miss": [], "yday": [], "bars": [],
+                                "src": None, "status": {"kind": "wait", "text": "", "lines": [], "marks": []},
+                                "zones": [(75.65, 76.98, 13, "長期")], "far": [(79.65, 80.98, 30)], "t_data": None}}
+        st = b.state()["syms"][0]
+        self.assertEqual(st["zones"], [[75.6, 77.0, 13, "長期"]])
+        self.assertEqual(st["far"], [[79.6, 81.0, 30]])
+
+
 class FakeBoard:
     def __init__(self):
         self.added = []

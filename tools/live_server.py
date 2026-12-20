@@ -218,6 +218,9 @@ class Board:
         z20 = M.signal_zones(b5, day)
         zl = M.long_zones([b for b in b60 if b.time().date() < day], pc) if b60 else []
         zones = [(a, b, n, src) for a, b, n, src in M.merge_zones(z20, zl)]
+        # 遠期（約兩年 60 分 K，§7.25）：只畫出來參考，不進 evaluate、不出訊號
+        far = [(a, b, n) for a, b, n in M.far_zones([b for b in b60 if b.time().date() < day], pc, zones)
+               if b >= pc * 0.9 and a <= pc * 1.1] if b60 else []
         ov = M.overhead(prev)
         chg = pc / ppc - 1
         miss = list((info or {}).get("miss") or [])
@@ -234,7 +237,7 @@ class Board:
         name = (info or {}).get("name") or M.stock_name(sym) or ""
         return {"code": sym.split(".")[0], "sym": sym, "name": name, "pc": pc, "chg_prev": chg,
                 "lim": chg >= LIMIT_UP, "pin": bool((info or {}).get("pin")), "manual": info is None, "miss": miss,
-                "zones": zones, "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
+                "zones": zones, "far": far, "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
                 "status": {"kind": "wait", "text": "等開盤資料…", "lines": [], "marks": []}}
 
     def note(self, text: str, sym: str = "", kind: str = "info") -> None:
@@ -340,7 +343,9 @@ class Board:
                 it = self.items[s]
                 row = {k: it[k] for k in ("code", "sym", "name", "pc", "chg_prev", "lim", "pin", "manual", "miss",
                                           "yday", "bars", "src", "status")}
-                row.update(zones=[list(M.round_zone(z[0], z[1])) + [z[2], z[3]] for z in it["zones"]], last=it.get("last"), t_data=it["t_data"])
+                row.update(zones=[list(M.round_zone(z[0], z[1])) + [z[2], z[3]] for z in it["zones"]],
+                           far=[list(M.round_zone(z[0], z[1])) + [z[2]] for z in it.get("far", [])],
+                           last=it.get("last"), t_data=it["t_data"])
                 syms.append(row)
             return {"session": self.session.isoformat() if self.session else None, "msg": self.msg,
                     "updated": f"{self.updated:%H:%M:%S}" if self.updated else None,
