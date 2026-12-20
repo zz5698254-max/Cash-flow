@@ -117,12 +117,15 @@ class TestTakeProfit(unittest.TestCase):
         e = Z.Entry(i_sig=0, side=-1, stop=103.0, target=None, setup="t")
         zs = [(101.0, 102.0, 5, "20天"), (97.0, 98.0, 5, "20天"), (94.0, 95.0, 5, "長期")]
         x = B.tp_variants(c, e, zs)
-        for k, ex in (("t1325", 93.5), ("s1hi", 98.0), ("s1mid", 97.5), ("s1lo", 97.0), ("s2hi", 95.0), ("stand", 95.4)):
+        for k, ex in (("t1325", 93.5), ("s1hi", 98.0), ("s1mid", 97.5), ("s1lo", 97.0), ("s2hi", 95.0), ("stand", 95.4),
+                      ("s2stand", 95.4), ("s2mid", 94.5), ("s2lo", 94.0)):
             self.assertAlmostEqual(x[k][0], Z.net_ret(100, ex, -1), msg=k)
         self.assertEqual(x["t1325"][1], "time")
         self.assertEqual(x["s1hi"][1], "target")
         self.assertEqual(x["_"][:2], (True, True))
         self.assertAlmostEqual(x["_"][2], 0.02)
+        self.assertAlmostEqual(x["_"][5], 0.06)
+        self.assertEqual({k for k, _ in B.TP}, {k for k in x if k != "_"})
         y = B.tp_variants(c, e, [(101.0, 102.0, 5, "20天")])              # 下面沒有支撐區：全部照 13:20 出場
         self.assertEqual(len({v[0] for k, v in y.items() if k != "_"}), 1)
 

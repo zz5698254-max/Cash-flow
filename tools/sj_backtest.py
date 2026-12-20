@@ -29,6 +29,7 @@
 
 二攻的停利規則（使用者 12/20 要求；決定以後都圍繞二攻做）：同一筆進場、停損照舊，條件沒成立就 13:20 那根收盤出場。
   ① 碰到下個或下下個支撐區、二站（二攻倒過來）就回補  ② 下個支撐區上緣  ③ 下個支撐區中點  ④ 下個支撐區下緣  ⑤ 下下個支撐區上緣
+  ⑥ 下下個支撐區上緣二站（只看下下個）  ⑦ 下下個支撐區中點  ⑧ 下下個支撐區下緣（12/20 使用者電腦上的版本先加、報告已跑，這裡補進版控）
 
 區間畫法變體（使用者 12/20 問 8234 上面區間太少；§7.25）：同一天、同一個二攻規則（13:20 出場），只換區間：
   現行      20 天 15 分 K＋長期 250 天 60 分 K
@@ -205,7 +206,8 @@ def blind_stops(c, zs) -> dict:
 
 
 TP = (("t1325", "13:20 那根收盤（現行）"), ("stand", "① 下個／下下個支撐區二站"), ("s1hi", "② 下個支撐區上緣"),
-      ("s1mid", "③ 下個支撐區中點"), ("s1lo", "④ 下個支撐區下緣"), ("s2hi", "⑤ 下下個支撐區上緣"))
+      ("s1mid", "③ 下個支撐區中點"), ("s1lo", "④ 下個支撐區下緣"), ("s2hi", "⑤ 下下個支撐區上緣"),
+      ("s2stand", "⑥ 下下個支撐區上緣二站"), ("s2mid", "⑦ 下下個支撐區中點"), ("s2lo", "⑧ 下下個支撐區下緣"))
 
 
 def second_entry(c, zs):
@@ -288,7 +290,8 @@ def tp_exit(bars: list, i_e: int, stop: float | None, target: float | None = Non
 
 def tp_variants(c, e, zs) -> dict | None:
     """同一筆二攻進場、同一個停損，換不同的停利；停利條件沒成立就 13:20 那根收盤出場。
-    回傳 {規則: (淨報酬, 出場原因, 要穿價 1 檔才成交時的淨報酬)}，另外 "_"＝(有下個支撐區, 有下下個, 離下個上緣, 離下個下緣, 離下下個上緣)。"""
+    回傳 {規則: (淨報酬, 出場原因, 要穿價 1 檔才成交時的淨報酬)}，
+    另外 "_"＝(有下個支撐區, 有下下個, 離下個上緣, 離下個下緣, 離下下個上緣, 離下下個下緣)。"""
     i_e = e.i_sig + 1
     d = c.bars
     if i_e >= len(d):
@@ -303,19 +306,23 @@ def tp_variants(c, e, zs) -> dict | None:
           "s1hi": _tick_round(s1[1]) if s1 else None,
           "s1mid": _tick_round((s1[0] + s1[1]) / 2) if s1 else None,
           "s1lo": _tick_round(s1[0]) if s1 else None,
-          "s2hi": _tick_round(s2[1]) if s2 else None}
+          "s2hi": _tick_round(s2[1]) if s2 else None,
+          "s2mid": _tick_round((s2[0] + s2[1]) / 2) if s2 else None,
+          "s2lo": _tick_round(s2[0]) if s2 else None}
     out = {}
     for k, t in tg.items():
         ex, why = tp_exit(d, i_e, e.stop, t)
         ex2, _ = tp_exit(d, i_e, e.stop, t, through=I.tick(t) if t else 0.0)
         out[k] = (Z.net_ret(px, ex, -1), why, Z.net_ret(px, ex2, -1))
-    ix = [x for z in (s1, s2) if z for m in ("RH", "RN") if (x := stand_confirm(d, i_e, z, m)) is not None]
-    xa = min(ix) + 1 if ix and min(ix) + 1 < len(d) else None
-    ex, why = tp_exit(d, i_e, e.stop, None, x_at=xa)
-    r = Z.net_ret(px, ex, -1)
-    out["stand"] = (r, why, r)
+    for k, zz in (("stand", (s1, s2)), ("s2stand", (s2,))):          # ⑥＝同 ① 的二站，只看下下個支撐區
+        ix = [x for z in zz if z for m in ("RH", "RN") if (x := stand_confirm(d, i_e, z, m)) is not None]
+        xa = min(ix) + 1 if ix and min(ix) + 1 < len(d) else None
+        ex, why = tp_exit(d, i_e, e.stop, None, x_at=xa)
+        r = Z.net_ret(px, ex, -1)
+        out[k] = (r, why, r)
     out["_"] = (s1 is not None, s2 is not None, (px - s1[1]) / px if s1 else None,
-                (px - s1[0]) / px if s1 else None, (px - s2[1]) / px if s2 else None)
+                (px - s1[0]) / px if s1 else None, (px - s2[1]) / px if s2 else None,
+                (px - s2[0]) / px if s2 else None)
     return out
 
 
@@ -750,7 +757,7 @@ def _tp_row(rs: list, k: str) -> list[str]:
     return [str(n), f"{mu:+.2%}（{t:.1f}）", "－" if k == "t1325" else f"{dm:+.2%}（t {dtt:.1f}）",
             f"{eo[0]:+.2%}（{eo[1]:.1f}）" if eo else "—", f"{sum(y > 0 for y in v) / len(v):.0%}",
             "－" if k == "t1325" else f"{why.count('target') / len(why):.0%}", f"{why.count('stop') / len(why):.0%}",
-            f"{sd:.2%}", f"{cum:+.1%}", f"{mdd:.1%}", "－" if k in ("t1325", "stand") else f"{tm:+.2%}（{tt:.1f}）"]
+            f"{sd:.2%}", f"{cum:+.1%}", f"{mdd:.1%}", "－" if k in ("t1325", "stand", "s2stand") else f"{tm:+.2%}（{tt:.1f}）"]
 
 
 def _med(v: list) -> str:
@@ -764,7 +771,8 @@ def tp_report(sel: list) -> str:
          "支撐區＝密集區裡整個在進場價以下的區，由近到遠：下個、下下個。"
          "① 二站＝把進場的二攻倒過來：從上面碰進支撐區、收回上緣以上（一站），再碰回上緣以下沒破前低後又收回上緣以上（RH），"
          "或回檔到上緣上方半個寬內沒碰到上緣、再收過一站那根的高（RN），確認那根的下一根開盤回補；收破下緣＝跌破，等下下個。"
-         "②～⑤ 限價回補：碰到就算成交（價位取最近的檔位）；「穿價 1 檔」＝要再低 1 檔才算成交（保守版）。"
+         "⑥ 同 ① 的二站，但只看下下個支撐區（下個支撐區不管）。"
+         "②～⑤、⑦、⑧ 限價回補：碰到就算成交（價位取最近的檔位）；「穿價 1 檔」＝要再低 1 檔才算成交（保守版）。"
          "同一根同時碰到停損和停利算停損先到。沒有那個支撐區＝照 13:20 出場。", ""]
     for nm, rs in (sel[6], sel[5], sel[2]):
         t = [r["tp"] for r in rs if r.get("tp")]
@@ -772,7 +780,8 @@ def tp_report(sel: list) -> str:
             continue
         g = [x["_"] for x in t]
         o += [f"**{nm}**（二攻 {len(t)} 筆；有下個支撐區 {sum(x[0] for x in g) / len(g):.0%}、有下下個 {sum(x[1] for x in g) / len(g):.0%}；"
-              f"離進場價中位數：下個上緣 {_med([x[2] for x in g])}、下個下緣 {_med([x[3] for x in g])}、下下個上緣 {_med([x[4] for x in g])}）", "",
+              f"離進場價中位數：下個上緣 {_med([x[2] for x in g])}、下個下緣 {_med([x[3] for x in g])}、下下個上緣 {_med([x[4] for x in g])}、"
+              f"下下個下緣 {_med([x[5] for x in g])}）", "",
               "| 停利 | 筆數 | 每筆淨（t） | 比 13:20 收盤（配對 t） | 樣本外（2026-09-20 以前） | 勝率 | 停利成交 | 被停損 | 標準差 | 累積 | 最大回落 | 穿價 1 檔才成交 |",
               "|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for k, lab in TP:
