@@ -83,5 +83,30 @@ class TestBlindStops(unittest.TestCase):
         self.assertAlmostEqual(r2["blindZ"][0], Z.net_ret(100, 95, -1))
         self.assertFalse(r2["blindZ"][1])
 
+
+class TestFixDaily(unittest.TestCase):
+    def test_fix_adjusted_daily(self):
+        from market_data import Bar
+        import datetime as dt
+        t0 = int(dt.datetime(2025, 3, 3, 1, 0, tzinfo=dt.timezone.utc).timestamp())
+        day = 86400
+        # Yahoo：三天都還原過（×0.9）
+        y = [Bar(t0, 90, 91, 89, 90, 9000), Bar(t0 + day, 90, 91, 89, 90, 9000), Bar(t0 + 2 * day, 90, 91, 89, 90, 9000)]
+        raw = {dt.date(2025, 3, 4): (Bar(t0 + day, 100, 101, 99, 100, 1000), True),
+               dt.date(2025, 3, 5): (Bar(t0 + 2 * day, 100, 101, 99, 99.5, 1000), False)}
+        out, dev = B.fix_daily(y, raw)
+        self.assertAlmostEqual(out[0].close, 100.0)          # 永豐沒有的那天：乘上第一天的比例
+        self.assertAlmostEqual(out[0].volume, 8100.0)
+        self.assertEqual(out[1].close, 100)                  # 永豐有收盤撮合的那天：直接用原始價
+        self.assertAlmostEqual(out[2].close, 100.0)          # 沒有收盤撮合：收盤用 Yahoo×比例（不是 13:25 前最後一筆 99.5）
+        self.assertAlmostEqual(dev, 100 / 90 - 1)
+        self.assertEqual(B.fix_daily(y, {})[0], y)
+
+    def test_raw_daily_close_is_last_bucket(self):
+        px = [(100, 101, 99, 100)] * 53 + [(100, 100, 100, 102)]            # 最後一根＝13:25（收盤撮合）
+        raw = B.raw_daily(day_of(px))
+        r, auc = list(raw.values())[0]
+        self.assertEqual((r.close, r.high, r.volume, auc), (102, 101, 54 * 100.0 * 1000, True))
+
 if __name__ == "__main__":
     unittest.main()

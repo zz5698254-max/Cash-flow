@@ -47,7 +47,7 @@ import zone_tactics as T  # noqa: E402
 import zone_tool as ZT  # noqa: E402
 import zone_playbook as Z  # noqa: E402
 from daily_zone_study import DESIGN_START, _half, features  # noqa: E402
-from market_data import load  # noqa: E402
+from market_data import Bar, load  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STRATS = ("second", "M", "Z", "blind")
@@ -204,13 +204,73 @@ def day_result(c, zs, blind: bool = True) -> dict:
     return out
 
 
+DIAG: dict = {}
+
+
+def raw_daily(bars5: list[Bar]) -> dict:
+    """永豐 5 分 K 合成原始日 K：{日期: (日 K, 有沒有收盤撮合那根)}。13:25 那根含 13:30 收盤撮合，有的話收盤＝最後一盤；
+    量換成股（永豐是張，Yahoo 是股）。"""
+    out = {}
+    for d in ZT.by_day(bars5):
+        out[d[0].time(8).date()] = (Bar(d[0].ts, d[0].open, max(b.high for b in d), min(b.low for b in d), d[-1].close,
+                                        sum(b.volume for b in d) * 1000), I.minute_of(d[-1]) >= I.CONT_END)
+    return out
+
+
+def fix_daily(daily: list[Bar], raw: dict) -> tuple[list[Bar], float]:
+    """Yahoo 日 K 換成原始價。Yahoo 有些股票的歷史價格還原過配股、減資（收盤變成 320.4545 這種不在檔位上的數），
+    和永豐的原始 5 分 K 混用會出錯（例如最後一盤出場價偏低、昨收偏低）。
+    永豐有收盤撮合那根的日子：直接用永豐合成的日 K，並記下「永豐收盤 ÷ Yahoo 收盤」的比例；
+    永豐有資料但沒有收盤撮合：開高低量用永豐，收盤用 Yahoo×比例；永豐沒有的日子：Yahoo 開高低收×比例、量÷比例
+    （更早的日子用第一個比例）。一天都沒有收盤撮合時，用 13:25 前最後一筆當收盤估比例。回傳（修正後日 K, 最大 |比例−1|）。"""
+    days = [b.time(8).date() for b in daily]
+    anchors = {d for d, (_, a) in raw.items() if a} or set(raw)
+    first = next((i for i, d in enumerate(days) if d in anchors and daily[i].close), None)
+    if first is None:
+        return daily, 0.0
+    f = raw[days[first]][0].close / daily[first].close
+    out, dev = [], 0.0
+    for b, d in zip(daily, days):
+        r = raw.get(d)
+        if r is not None and b.close:
+            if d in anchors:
+                f = r[0].close / b.close
+                out.append(Bar(b.ts, r[0].open, r[0].high, r[0].low, r[0].close, r[0].volume))
+            else:
+                out.append(Bar(b.ts, r[0].open, r[0].high, r[0].low, b.close * f, r[0].volume))
+        else:
+            out.append(Bar(b.ts, b.open * f, b.high * f, b.low * f, b.close * f, b.volume / f if f else b.volume))
+        dev = max(dev, abs(f - 1))
+    return out, dev
+
+
 def collect(sj_dir: str, daily_dir: str, end: dt.date) -> list[dict]:
     names = json.load(open(f"{ROOT}/data/tw_profiles.json", encoding="utf-8"))
     ds = {f[:-11]: [b for b in load(os.path.join(daily_dir, f)) if b.time(8).date() <= end]
           for f in os.listdir(daily_dir) if f.endswith("_1d_5y.json")}
+    files = sorted(f for f in os.listdir(sj_dir) if f.endswith("_5m_sj.json"))
+    adj, auc_days, all_days, vr = {}, 0, 0, []
+    for n, f in enumerate(files, 1):                     # 第一輪：日 K 換成永豐原始價（標籤、昨收、最後一盤都用它）
+        sym = f[:-len("_5m_sj.json")]
+        print(f"[日 K 校正 {n}/{len(files)}] {sym}", file=sys.stderr, flush=True)
+        if sym not in ds:
+            continue
+        b5 = [b for b in load(os.path.join(sj_dir, f)) if b.time(8).date() <= end]
+        if not b5:
+            continue
+        raw = raw_daily(b5)
+        yv = {b.time(8).date(): b.volume for b in ds[sym][-60:]}
+        vr += [raw[d][0].volume / v for d, v in yv.items() if d in raw and v > 0][:20]
+        ds[sym], dev = fix_daily(ds[sym], raw)
+        if dev > 0.005:
+            adj[sym] = dev
+        for d in ZT.by_day(b5):
+            all_days += 1
+            auc_days += I.minute_of(d[-1]) >= I.CONT_END
+    vr.sort()
+    DIAG.update(adj=adj, auc=auc_days / max(1, all_days), vr=vr[len(vr) // 2] if vr else None)
     tags = CB.tag_table(ds, {k: v.get("shares") for k, v in names.items()})
     rows = []
-    files = sorted(f for f in os.listdir(sj_dir) if f.endswith("_5m_sj.json"))
     for n, f in enumerate(files, 1):
         sym = f[:-len("_5m_sj.json")]
         print(f"[{n}/{len(files)}] {sym}", file=sys.stderr, flush=True)
@@ -238,6 +298,7 @@ def collect(sj_dir: str, daily_dir: str, end: dt.date) -> list[dict]:
             row.update(features(daily, i))
             row["r"] = day_result(c, zs)
             row["x"] = day_exits(c, zs, daily[i].close)
+            row["auc"] = daily[i].close / c.bars[-1].close - 1          # 最後一盤 vs 13:25：檢查用，平均應該接近 0
             row["r"].update(blind_stops(c, zs))
             cells = grid_cells(zs, pc)
             row["g"] = {"A": {k: v for k, v in row["r"].items() if k != "blind"},
@@ -291,6 +352,17 @@ def _vs_blind(rs: list, s: str) -> str:
     return f"{mu:+.2%}（{t:.1f}，{n}）"
 
 
+def _diag(rows: list) -> str:
+    adj = DIAG.get("adj", {})
+    au = sorted(r["auc"] for r in rows if "auc" in r)
+    top = "、".join(f"{k}（{v:.0%}）" for k, v in sorted(adj.items(), key=lambda x: -x[1])[:5])
+    return (f"資料檢查：Yahoo 日 K 有還原過（和永豐原始價差 >0.5%）的 {len(adj)} 檔已改用永豐原始價"
+            + (f"，差最多的 {top}" if top else "") + "；"
+            + f"有 13:25～13:30 收盤撮合那根的交易日 {DIAG.get('auc', 0):.0%}；"
+            + (f"永豐量×1000 ÷ Yahoo 量 中位數 {DIAG['vr']:.2f}（應該接近 1）；" if DIAG.get("vr") else "")
+            + (f"最後一盤相對 13:25 的價差：平均 {sum(au) / len(au):+.2%}、中位數 {au[len(au) // 2]:+.2%}（應該接近 0）。" if au else ""))
+
+
 def report(rows: list) -> str:
     days = sorted({r["day"] for r in rows})
     AQ = [r for r in rows if r["q"]]
@@ -302,6 +374,7 @@ def report(rows: list) -> str:
            ("昨漲 ≥9.5%（漲停）", [r for r in AQ if r["prev"] >= 0.095])]
     o = ["#### 永豐 5 分 K 兩年回測（使用者原本的打法）", "",
          f"期間 {days[0]}～{days[-1]}（{len(days)} 天），{len({r['sym'] for r in rows})} 檔；每格＝每筆淨（分群 t，筆數），成本 0.435%。", "",
+         _diag(rows), "",
          "| 選股 | 股票日 | " + " | ".join(SNAME[s] for s in STRATS) + " | 二攻：每個股票日（沒訊號算 0） | 等確認的代價（二攻−同股同日盲空） |",
          "|---|---|" + "---|" * (len(STRATS) + 2)]
     for nm, rs in sel:
