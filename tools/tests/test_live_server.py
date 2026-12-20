@@ -1,4 +1,5 @@
 import datetime as dt
+import gzip
 import json
 import os
 import sys
@@ -94,8 +95,10 @@ class FakeBoard:
     def __init__(self):
         self.added = []
 
+    big = False
+
     def state(self):
-        return {"syms": [], "events": []}
+        return {"syms": [{"code": "2330"}] * 300 if self.big else [], "events": []}
 
     def add(self, code):
         self.added.append(code)
@@ -124,6 +127,18 @@ class TestServer(unittest.TestCase):
             self.assertIn(b"<title>", body)
             st, body = get("/secret123/api/state")
             self.assertEqual(json.loads(body), {"syms": [], "events": []})
+            req = urllib.request.Request(base + "/secret123/api/state")
+            with urllib.request.urlopen(req, timeout=5) as r:
+                etag = r.headers["ETag"]
+            req = urllib.request.Request(base + "/secret123/api/state", headers={"If-None-Match": etag})
+            with self.assertRaises(urllib.error.HTTPError) as cm:      # 資料沒變：304，不重傳
+                urllib.request.urlopen(req, timeout=5)
+            self.assertEqual(cm.exception.code, 304)
+            board.big = True                                           # 資料變大：gzip
+            req = urllib.request.Request(base + "/secret123/api/state", headers={"Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(req, timeout=5) as r:
+                self.assertEqual(r.headers["Content-Encoding"], "gzip")
+                self.assertEqual(len(json.loads(gzip.decompress(r.read()))["syms"]), 300)
             self.assertEqual(get("/secret123/api/add?code=2330")[0], 200)
             self.assertEqual(get("/secret123/api/add?code=%3Cx%3E")[0], 400)
             self.assertEqual(board.added, ["2330"])
