@@ -196,7 +196,8 @@ def blind_stops(c, zs) -> dict:
 
 
 TP = (("t1325", "13:20 那根收盤（現行）"), ("stand", "① 下個／下下個支撐區二站"), ("s1hi", "② 下個支撐區上緣"),
-      ("s1mid", "③ 下個支撐區中點"), ("s1lo", "④ 下個支撐區下緣"), ("s2hi", "⑤ 下下個支撐區上緣"))
+      ("s1mid", "③ 下個支撐區中點"), ("s1lo", "④ 下個支撐區下緣"), ("s2hi", "⑤ 下下個支撐區上緣"),
+      ("s2stand", "⑥ 下下個支撐區上緣二站"), ("s2mid", "⑦ 下下個支撐區中點"), ("s2lo", "⑧ 下下個支撐區下緣"))
 
 
 def second_entry(c, zs):
@@ -279,7 +280,7 @@ def tp_exit(bars: list, i_e: int, stop: float | None, target: float | None = Non
 
 def tp_variants(c, e, zs) -> dict | None:
     """同一筆二攻進場、同一個停損，換不同的停利；停利條件沒成立就 13:20 那根收盤出場。
-    回傳 {規則: (淨報酬, 出場原因, 要穿價 1 檔才成交時的淨報酬)}，另外 "_"＝(有下個支撐區, 有下下個, 離下個上緣, 離下個下緣, 離下下個上緣)。"""
+    回傳 {規則: (淨報酬, 出場原因, 要穿價 1 檔才成交時的淨報酬)}，另外 "_"＝(有下個支撐區, 有下下個, 離下個上緣, 離下個下緣, 離下下個上緣, 離下下個下緣)。"""
     i_e = e.i_sig + 1
     d = c.bars
     if i_e >= len(d):
@@ -294,7 +295,9 @@ def tp_variants(c, e, zs) -> dict | None:
           "s1hi": _tick_round(s1[1]) if s1 else None,
           "s1mid": _tick_round((s1[0] + s1[1]) / 2) if s1 else None,
           "s1lo": _tick_round(s1[0]) if s1 else None,
-          "s2hi": _tick_round(s2[1]) if s2 else None}
+          "s2hi": _tick_round(s2[1]) if s2 else None,
+          "s2mid": _tick_round((s2[0] + s2[1]) / 2) if s2 else None,
+          "s2lo": _tick_round(s2[0]) if s2 else None}
     out = {}
     for k, t in tg.items():
         ex, why = tp_exit(d, i_e, e.stop, t)
@@ -305,8 +308,14 @@ def tp_variants(c, e, zs) -> dict | None:
     ex, why = tp_exit(d, i_e, e.stop, None, x_at=xa)
     r = Z.net_ret(px, ex, -1)
     out["stand"] = (r, why, r)
+    ix2 = [x for m in ("RH", "RN") if s2 and (x := stand_confirm(d, i_e, s2, m)) is not None]   # 只看下下個（使用者 12/21）
+    xa2 = min(ix2) + 1 if ix2 and min(ix2) + 1 < len(d) else None
+    ex, why = tp_exit(d, i_e, e.stop, None, x_at=xa2)
+    r = Z.net_ret(px, ex, -1)
+    out["s2stand"] = (r, why, r)
     out["_"] = (s1 is not None, s2 is not None, (px - s1[1]) / px if s1 else None,
-                (px - s1[0]) / px if s1 else None, (px - s2[1]) / px if s2 else None)
+                (px - s1[0]) / px if s1 else None, (px - s2[1]) / px if s2 else None,
+                (px - s2[0]) / px if s2 else None)
     return out
 
 
@@ -362,7 +371,21 @@ def fix_daily(daily: list[Bar], raw: dict) -> tuple[list[Bar], float]:
     return out, dev
 
 
-def collect(sj_dir: str, daily_dir: str, end: dt.date) -> list[dict]:
+def load_universe(path: str, key: str = "A") -> set:
+    """market_universe.py 的 data/universe/pit_lists.csv → {(收盤那天, 代號)}：當時全市場名單 A 或 B（給下一個交易日用）。"""
+    out = set()
+    with open(path, encoding="utf-8") as f:
+        head = f.readline().strip().split(",")
+        ik, isym, iday = head.index(key), head.index("sym"), head.index("day")
+        for line in f:
+            r = line.strip().split(",")
+            if r[ik] == "1":
+                out.add((dt.date.fromisoformat(r[iday]), r[isym]))
+    return out
+
+
+def collect(sj_dir: str, daily_dir: str, end: dt.date, universe: set | None = None) -> list[dict]:
+    """universe 有給＝每天只做「前一個交易日收盤時在全市場名單上」的股票（取代股票池內排名的 tag_table）。"""
     names = json.load(open(f"{ROOT}/data/tw_profiles.json", encoding="utf-8"))
     ds = {f[:-11]: [b for b in load(os.path.join(daily_dir, f)) if b.time(8).date() <= end]
           for f in os.listdir(daily_dir) if f.endswith("_1d_5y.json")}
@@ -405,7 +428,9 @@ def collect(sj_dir: str, daily_dir: str, end: dt.date) -> list[dict]:
         didx = {b.time(8).date(): i for i, b in enumerate(daily)}
         for c in ctxs:
             i = didx.get(c.day)
-            if c.day not in zm or i is None or i < 121 or not CB.tagged(tags, sym, daily, c.day):
+            ok = ((daily[i - 1].time(8).date(), sym) in universe) if universe is not None and i else \
+                CB.tagged(tags, sym, daily, c.day)
+            if c.day not in zm or i is None or i < 121 or not ok:
                 continue
             j = sum(1 for x in dates60 if x < c.day)
             pc = daily[i - 1].close
@@ -671,7 +696,7 @@ def _tp_row(rs: list, k: str) -> list[str]:
     return [str(n), f"{mu:+.2%}（{t:.1f}）", "－" if k == "t1325" else f"{dm:+.2%}（t {dtt:.1f}）",
             f"{eo[0]:+.2%}（{eo[1]:.1f}）" if eo else "—", f"{sum(y > 0 for y in v) / len(v):.0%}",
             "－" if k == "t1325" else f"{why.count('target') / len(why):.0%}", f"{why.count('stop') / len(why):.0%}",
-            f"{sd:.2%}", f"{cum:+.1%}", f"{mdd:.1%}", "－" if k in ("t1325", "stand") else f"{tm:+.2%}（{tt:.1f}）"]
+            f"{sd:.2%}", f"{cum:+.1%}", f"{mdd:.1%}", "－" if k in ("t1325", "stand", "s2stand") else f"{tm:+.2%}（{tt:.1f}）"]
 
 
 def _med(v: list) -> str:
@@ -685,7 +710,8 @@ def tp_report(sel: list) -> str:
          "支撐區＝密集區裡整個在進場價以下的區，由近到遠：下個、下下個。"
          "① 二站＝把進場的二攻倒過來：從上面碰進支撐區、收回上緣以上（一站），再碰回上緣以下沒破前低後又收回上緣以上（RH），"
          "或回檔到上緣上方半個寬內沒碰到上緣、再收過一站那根的高（RN），確認那根的下一根開盤回補；收破下緣＝跌破，等下下個。"
-         "②～⑤ 限價回補：碰到就算成交（價位取最近的檔位）；「穿價 1 檔」＝要再低 1 檔才算成交（保守版）。"
+         "⑥ 同 ① 的二站，但只看下下個支撐區（下個支撐區不管）。"
+         "②～⑤、⑦、⑧ 限價回補：碰到就算成交（價位取最近的檔位）；「穿價 1 檔」＝要再低 1 檔才算成交（保守版）。"
          "同一根同時碰到停損和停利算停損先到。沒有那個支撐區＝照 13:20 出場。", ""]
     for nm, rs in (sel[6], sel[5], sel[2]):
         t = [r["tp"] for r in rs if r.get("tp")]
@@ -693,7 +719,7 @@ def tp_report(sel: list) -> str:
             continue
         g = [x["_"] for x in t]
         o += [f"**{nm}**（二攻 {len(t)} 筆；有下個支撐區 {sum(x[0] for x in g) / len(g):.0%}、有下下個 {sum(x[1] for x in g) / len(g):.0%}；"
-              f"離進場價中位數：下個上緣 {_med([x[2] for x in g])}、下個下緣 {_med([x[3] for x in g])}、下下個上緣 {_med([x[4] for x in g])}）", "",
+              f"離進場價中位數：下個上緣 {_med([x[2] for x in g])}、下個下緣 {_med([x[3] for x in g])}、下下個上緣 {_med([x[4] for x in g])}、下下個下緣 {_med([x[5] for x in g])}）", "",
               "| 停利 | 筆數 | 每筆淨（t） | 比 13:20 收盤（配對 t） | 樣本外（2026-09-20 以前） | 勝率 | 停利成交 | 被停損 | 標準差 | 累積 | 最大回落 | 穿價 1 檔才成交 |",
               "|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for k, lab in TP:
@@ -772,6 +798,8 @@ def main(argv=None):
     ap.add_argument("--yahoo", default=f"{ROOT}/data/raw/nightly")
     ap.add_argument("--end", default=dt.date.today().isoformat())
     ap.add_argument("--compare", action="store_true")
+    ap.add_argument("--universe", help="market_universe.py 的 pit_lists.csv：改用當時的全市場名單（不給＝股票池內排名）")
+    ap.add_argument("--universe-key", default="A", choices=["A", "B"])
     ap.add_argument("--out", help="報告寫進這個檔（UTF-8）；不給就印在螢幕上")
     a = ap.parse_args(argv)
     try:
@@ -781,7 +809,10 @@ def main(argv=None):
     if a.compare:
         print(compare(a.sj, a.yahoo))
         return
-    rep = report(collect(a.sj, a.daily, dt.date.fromisoformat(a.end)))
+    uni = load_universe(a.universe, a.universe_key) if a.universe else None
+    rep = report(collect(a.sj, a.daily, dt.date.fromisoformat(a.end), uni))
+    if uni is not None:
+        rep = rep.replace("\n", f"\n\n選股：每天改用當時的全市場名單 {a.universe_key}（{a.universe}），不是股票池內排名。\n", 1)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:
             f.write(rep + "\n")
