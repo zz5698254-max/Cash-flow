@@ -23,6 +23,16 @@ class TestNightly(unittest.TestCase):
         self.assertEqual(N.MIN_UP, 0.03)
         self.assertEqual(N.LIMIT_UP, 0.095)
 
+    def test_close_high_sort(self):
+        """12/20 使用者同意：加「收最高」標籤（昨收在當天高低的前 5%），和漲停一起排最前面，組內照漲幅（§7.27）。"""
+        self.assertEqual(N.CLOSE_HIGH, 0.95)
+        rows = [{"sym": "A", "chg": 0.08, "lim": False, "hc": False},
+                {"sym": "B", "chg": 0.04, "lim": False, "hc": True},
+                {"sym": "C", "chg": 0.099, "lim": True, "hc": True},
+                {"sym": "D", "chg": 0.05, "lim": False},                 # 舊資料沒有 hc
+                {"sym": "E", "chg": 0.06, "lim": False, "hc": True}]
+        self.assertEqual([r["sym"] for r in sorted(rows, key=N.watch_key)], ["C", "E", "B", "A", "D"])
+
     def test_far_zones_not_used_for_columns(self):
         """遠期（兩年）區間只放在 tz 裡參考：區間／停損欄、收盤所在都不看它（§7.25）。"""
         from unittest import mock

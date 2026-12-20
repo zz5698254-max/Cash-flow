@@ -113,7 +113,7 @@ function render() {
   $("#px").textContent = fp(x.last);
   $("#px").className = "px " + (chg > 0 ? "up" : chg < 0 ? "dn" : "");
   $("#chg").innerHTML = `<span class="${chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${pct(chg)}</span> <span class="mut">昨收 ${fp(x.pc)}（昨天 ${pct(x.chg_prev)}）</span>`;
-  $("#tags").innerHTML = (x.lim ? '<span class="tag lim">昨天漲停</span> ' : "") + (x.pin ? '<span class="tag">備選</span> ' : "") + (x.manual ? '<span class="tag">自己加的</span>' : "");
+  $("#tags").innerHTML = (x.lim ? '<span class="tag lim">昨天漲停</span> ' : x.hc ? '<span class="tag lim">昨天收最高</span> ' : "") + (x.pin ? '<span class="tag">備選</span> ' : "") + (x.manual ? '<span class="tag">自己加的</span>' : "");
   const st = $("#st");
   st.className = "card k-" + x.status.kind;
   st.textContent = (KIND[x.status.kind] || "") + "：" + (x.status.text || "");

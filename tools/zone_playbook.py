@@ -374,7 +374,10 @@ def scan_next_day(sym: str, bars5: list[Bar], daily: list[Bar], min_up: float = 
             stop = ceil_tick(hi + tick(hi) * 0.5)
             above.append({"lo": lo, "hi": hi, "n": n, "stop": stop, "dist": max(lo - close, 0) / close,
                           "risk": (stop - lo) / lo, "inside": lo <= close})
-    return {"sym": sym, "day": last, "close": close, "chg": chg, "vol_lots": dmap[last].volume / 1000,
+    d = dmap[last]
+    rng = d.high - d.low
+    return {"sym": sym, "day": last, "close": close, "chg": chg, "vol_lots": d.volume / 1000,
+            "clv": (d.close - d.low) / rng if rng > 0 else 1.0,   # 收在當天高低的位置（1＝收最高；一字漲停算 1）
             "zones": above, "width": width}
 
 

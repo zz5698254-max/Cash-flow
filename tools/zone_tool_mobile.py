@@ -372,7 +372,9 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
             print(f"{sym}：沒有密集區，跳過")
             continue
         near = [z for z in sorted(zs) if z[1] > pc][:3]
-        print(f"{sym}：昨收 {fp(pc)}（{chg:+.1%}{'，昨天漲停，優先' if chg >= 0.095 else ''}），上方的區 " +
+        d = prev[-1]
+        hc = d.high == d.low or (d.close - d.low) / (d.high - d.low) >= 0.95   # 收最高（漲停的只說漲停）
+        print(f"{sym}：昨收 {fp(pc)}（{chg:+.1%}{'，昨天漲停，優先' if chg >= 0.095 else '，昨天收最高，優先' if hc else ''}），上方的區 " +
               "、".join(f"{fp(round_zone(a, b)[0])}～{fp(round_zone(a, b)[1])}" for a, b, _ in near))
         plan[sym] = (pc, zs)
         time.sleep(1)

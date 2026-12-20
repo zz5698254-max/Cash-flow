@@ -49,6 +49,7 @@ TOKEN_FILE = os.path.join(ROOT, "data", "live_token.txt")
 PAGE_FILE = os.path.join(HERE, "live_page.html")
 TZ = M.TZ
 MIN_UP, LIMIT_UP, MIN_PRICE = 0.03, 0.095, 50
+CLOSE_HIGH = 0.95   # 收最高：昨收在昨天高低的前 5%（和 nightly.py 同一個門檻）
 FEE, TAX = 0.001425, 0.0015          # 手續費（不打折）、當沖稅；和回測一樣
 EXIT_BAR = 260                       # 13:20 那根（開盤後第 260 分鐘）收盤出場
 
@@ -161,14 +162,14 @@ def bar_rows(bars: list, t_data: float) -> list:
 
 
 def load_list(path: str = LIST_FILE) -> tuple[list[dict], dict]:
-    """每晚的名單：[{code, name, lim, pin, miss}]、meta。"""
+    """每晚的名單：[{code, name, lim, hc, pin, miss}]、meta。"""
     try:
         with open(path, encoding="utf-8") as f:
             d = json.load(f)
     except (OSError, ValueError):
         return [], {}
-    rows = [{"code": r["ysym"], "name": r.get("name") or "", "lim": bool(r.get("lim")), "pin": bool(r.get("pin")),
-             "miss": r.get("miss") or []} for r in d.get("watch", [])]
+    rows = [{"code": r["ysym"], "name": r.get("name") or "", "lim": bool(r.get("lim")), "hc": bool(r.get("hc")),
+             "pin": bool(r.get("pin")), "miss": r.get("miss") or []} for r in d.get("watch", [])]
     return rows, d.get("meta", {})
 
 
@@ -223,6 +224,8 @@ class Board:
                if b >= pc * 0.9 and a <= pc * 1.1] if b60 else []
         ov = M.overhead(prev)
         chg = pc / ppc - 1
+        rng = prev[-1].high - prev[-1].low
+        clv = (pc - prev[-1].low) / rng if rng > 0 else 1.0
         miss = list((info or {}).get("miss") or [])
         if not info:
             if chg < MIN_UP:
@@ -236,7 +239,7 @@ class Board:
         yday = [b for b in b5 if b.time().date() == prev[-1].time().date() and 0 <= M.minute_of(b) < 270]
         name = (info or {}).get("name") or M.stock_name(sym) or ""
         return {"code": sym.split(".")[0], "sym": sym, "name": name, "pc": pc, "chg_prev": chg,
-                "lim": chg >= LIMIT_UP, "pin": bool((info or {}).get("pin")), "manual": info is None, "miss": miss,
+                "lim": chg >= LIMIT_UP, "hc": chg >= MIN_UP and clv >= CLOSE_HIGH, "pin": bool((info or {}).get("pin")), "manual": info is None, "miss": miss,
                 "zones": zones, "far": far, "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
                 "status": {"kind": "wait", "text": "等開盤資料…", "lines": [], "marks": []}}
 
@@ -341,7 +344,7 @@ class Board:
             syms = []
             for s in self.order:
                 it = self.items[s]
-                row = {k: it[k] for k in ("code", "sym", "name", "pc", "chg_prev", "lim", "pin", "manual", "miss",
+                row = {k: it[k] for k in ("code", "sym", "name", "pc", "chg_prev", "lim", "hc", "pin", "manual", "miss",
                                           "yday", "bars", "src", "status")}
                 row.update(zones=[list(M.round_zone(z[0], z[1])) + [z[2], z[3]] for z in it["zones"]],
                            far=[list(M.round_zone(z[0], z[1])) + [z[2]] for z in it.get("far", [])],

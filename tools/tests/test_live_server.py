@@ -78,11 +78,12 @@ class TestHelpers(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             p = os.path.join(td, "d.json")
             with open(p, "w", encoding="utf-8") as f:
-                json.dump({"meta": {"next": "2026-12-21"}, "watch": [{"ysym": "3147.TWO", "name": "大綜", "lim": True},
+                json.dump({"meta": {"next": "2026-12-21"}, "watch": [{"ysym": "3147.TWO", "name": "大綜", "lim": True, "hc": True},
                                                                    {"ysym": "2395.TW", "pin": True, "miss": ["量不到 5 千張"]}]}, f)
             rows, meta = L.load_list(p)
             self.assertEqual([r["code"] for r in rows], ["3147.TWO", "2395.TW"])
             self.assertTrue(rows[0]["lim"] and rows[1]["pin"])
+            self.assertEqual([r["hc"] for r in rows], [True, False])     # 收最高（舊名單沒有這欄就是 False）
             self.assertEqual(meta["next"], "2026-12-21")
             self.assertEqual(L.load_list(os.path.join(td, "none.json")), ([], {}))
             tf = os.path.join(td, "sub", "tok.txt")
@@ -127,12 +128,13 @@ class TestBoardState(unittest.TestCase):
         b = L.Board([], False, 5)
         b.order = ["8234.TWO"]
         b.items = {"8234.TWO": {"code": "8234", "sym": "8234.TWO", "name": "", "pc": 78.4, "chg_prev": 0.1,
-                                "lim": True, "pin": True, "manual": False, "miss": [], "yday": [], "bars": [],
+                                "lim": True, "hc": True, "pin": True, "manual": False, "miss": [], "yday": [], "bars": [],
                                 "src": None, "status": {"kind": "wait", "text": "", "lines": [], "marks": []},
                                 "zones": [(75.65, 76.98, 13, "長期")], "far": [(79.65, 80.98, 30)], "t_data": None}}
         st = b.state()["syms"][0]
         self.assertEqual(st["zones"], [[75.6, 77.0, 13, "長期"]])
         self.assertEqual(st["far"], [[79.6, 81.0, 30]])
+        self.assertTrue(st["lim"] and st["hc"])
 
 
 class FakeBoard:

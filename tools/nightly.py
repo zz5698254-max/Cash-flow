@@ -41,6 +41,7 @@ WEEK = "一二三四五六日"
 MIN_PRICE = 50
 MIN_UP = 0.03       # 昨漲門檻（12/19 從 0.01 提高，§7.20）
 LIMIT_UP = 0.095    # 漲停（回測用的同一個門檻）
+CLOSE_HIGH = 0.95   # 收最高：收盤在當天高低的前 5%（clv ≥ 0.95；12/20 使用者同意加標籤，§7.27）
 
 
 def load_pool(path: str = f"{PAGE}/pool.txt") -> list[str]:
@@ -103,6 +104,11 @@ def attach_zones(r: dict, b5, b60) -> bool:
     return bool(above or inside)
 
 
+def watch_key(r: dict):
+    """名單排序：昨天漲停或收最高的排前面（兩年回測二攻贏盲空的就是這兩組，§7.26），組內照漲幅。"""
+    return (not (r.get("lim") or r.get("hc")), -r["chg"])
+
+
 def pin_rows(asof: dt.date, rank_path: str, skip: set[str] = frozenset()) -> list[dict]:
     """備選名單（validation/page/pins.txt）：照樣算標籤、套牢、區間，但不篩掉，列出沒通過的條件（miss）。"""
     out = []
@@ -123,7 +129,7 @@ def pin_rows(asof: dt.date, rank_path: str, skip: set[str] = frozenset()) -> lis
         ov = ZT.overhead([b for b in d1 if b.time(8).date() <= asof])
         row = {"sym": s.split(".")[0], "ysym": s, "close": round(r["close"], 2), "chg": r["chg"],
                "lots": r["vol_lots"], "dd120": ov["dd"] if ov else None, "above120": ov["above"] if ov else None,
-               "pin": True, "lim": r["chg"] >= LIMIT_UP}
+               "pin": True, "lim": r["chg"] >= LIMIT_UP, "clv": round(r["clv"], 3), "hc": r["chg"] >= MIN_UP and r["clv"] >= CLOSE_HIGH}
         P.tag_rows([row], rank_path)
         has_zone = attach_zones(row, b5, b60)
         miss = []
@@ -225,7 +231,8 @@ def main(argv=None) -> int:
             continue
         cache[s] = b5
         rows.append({"sym": s.split(".")[0], "ysym": s, "close": round(r["close"], 2), "chg": r["chg"],
-                     "lim": r["chg"] >= LIMIT_UP, "lots": r["vol_lots"], "dd120": ov["dd"] if ov else None, "above120": ov["above"] if ov else None})
+                     "lim": r["chg"] >= LIMIT_UP, "clv": round(r["clv"], 3), "hc": r["chg"] >= MIN_UP and r["clv"] >= CLOSE_HIGH,
+                     "lots": r["vol_lots"], "dd120": ov["dd"] if ov else None, "above120": ov["above"] if ov else None})
     cut = P.tag_rows(rows, f"{rk_dir}/tw_rank.json")
     tagged = [r for r in rows if r["vol5k"] and r["top100"]]  # 使用者要求：兩個標籤都要有
     kept = []
@@ -240,7 +247,7 @@ def main(argv=None) -> int:
         if not attach_zones(r, cache[r["ysym"]], b60):   # 上方 3 個寬度內（含收盤所在）沒有密集區，這個打法用不到
             continue
         kept.append(r)
-    data["watch"] = sorted(kept, key=lambda r: -r["chg"])
+    data["watch"] = sorted(kept, key=watch_key)
     pins = set(load_pool(f"{PAGE}/pins.txt"))
     for r in data["watch"]:
         if r["ysym"] in pins:
@@ -254,15 +261,16 @@ def main(argv=None) -> int:
                     "n_rows": len(rows), "n_tagged": len(tagged),
                     "n_kept": len(kept), "cut": cut, "n_rank": len(table),
                     "min_up": MIN_UP, "n_lim": sum(1 for r in kept if r.get("lim")),
+                    "n_hc": sum(1 for r in kept if r.get("hc") and not r.get("lim")),   # 收最高但沒漲停（漲停幾乎都收最高）
                     "updated": dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")}
     build_page(data)
     print(f"{asof}：選股池 {len(universe)} 檔（抓到 {n_scan}），收漲 ≥{MIN_UP:.0%} {n_up} 檔，去掉 50 元以下 {n_cheap}、"
-          f"套牢重 {n_trap} 檔後 {len(rows)} 檔，兩個標籤都有 {len(tagged)} 檔，上方有區 {len(kept)} 檔（漲停 {data['meta']['n_lim']} 檔）；"
+          f"套牢重 {n_trap} 檔後 {len(rows)} 檔，兩個標籤都有 {len(tagged)} 檔，上方有區 {len(kept)} 檔（漲停 {data['meta']['n_lim']}、收最高沒漲停 {data['meta']['n_hc']} 檔）；"
           f"加權 {data['meta']['idx_chg']:+.2%}")
     for r in data["watch"][:15]:
         z = f"{r['zone'][0]}～{r['zone'][1]} 停 {r['stop']}" if r["zone"] else "－"
         print(f"  {r['sym']} {r.get('name') or ''} {r['chg']:+.1%} 收 {r['close']} 上方區 {z}"
-              f"{' 漲停' if r.get('lim') else ''}{' ≥5千張' if r['vol5k'] else ''}{' 週轉前100' if r['top100'] else ''}")
+              f"{' 漲停' if r.get('lim') else ''}{' 收最高' if r.get('hc') else ''}{' ≥5千張' if r['vol5k'] else ''}{' 週轉前100' if r['top100'] else ''}")
     if fails:
         print("抓不到：", "、".join(fails[:10]), f"等 {len(fails)} 檔" if len(fails) > 10 else "")
     return 0
