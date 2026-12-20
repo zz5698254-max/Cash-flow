@@ -91,6 +91,37 @@ class TestHelpers(unittest.TestCase):
             self.assertEqual(L.get_token(tf), t)                    # 第二次讀同一個
 
 
+class TestBatch(unittest.TestCase):
+    def test_bucket_and_batch(self):
+        t9 = int(T0.timestamp())
+        # 奇摩的 1 分 K：時間標「那一分鐘結束」；09:00 那筆是空的；量是張
+        ch = {"meta": {"symbol": "2330.TW", "regularMarketTime": t9 + 400},
+              "timestamp": [t9, t9 + 60, t9 + 120, t9 + 300, t9 + 360],
+              "indicators": {"quote": [{"open": [None, 10, 11, 12, 13], "high": [None, 11, 12, 12.5, 14],
+                                        "low": [None, 9.5, 10.5, 11.5, 12.5], "close": [None, 11, 11.5, 12, 13.5],
+                                        "volume": [None, 1, 2, 3, 4]}]}}
+        bars, t_data = M._bucket_5m(ch, t9 + 1000)
+        self.assertEqual(t_data, t9 + 400)                         # min(現在, 最新成交)
+        self.assertEqual([b.ts for b in bars], [t9, t9 + 300])      # 09:01～09:05 → 09:00 那根；09:06 → 09:05 那根
+        self.assertEqual(bars[0][1:], (10.0, 12.5, 9.5, 12.0, 6000.0))
+        calls = []
+
+        def fake_get(url, tries=3):
+            calls.append(url)
+            return json.dumps({"data": [{"symbol": "2330.TW", "chart": ch},
+                                        {"symbol": "9999.TW", "chart": dict(ch, meta={"symbol": "9999.TW"})}]}).encode()
+        old = M._get
+        M._get = fake_get
+        try:
+            got = M.tw_live_batch(["2330.TW", "2303.TW"], t9 + 1000)
+        finally:
+            M._get = old
+        self.assertEqual(list(got), ["2330.TW"])                    # 沒要的代號不收
+        self.assertEqual(len(calls), 1)                             # 一次請求抓全部
+        self.assertIn("ApacLibraCharts", calls[0])
+        self.assertIn("%5B%222330.TW%22%2C%222303.TW%22%5D", calls[0])
+
+
 class FakeBoard:
     def __init__(self):
         self.added = []

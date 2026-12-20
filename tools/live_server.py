@@ -4,7 +4,8 @@
   名單：預設讀 validation/page/playbook_data.json（每天晚上更新的反壓空名單，先 git pull）；也可以在指令後面直接給代號，
         或在網頁上「加一檔」。檔案更新（盤中 git pull）會自動重讀。
   區間：開盤前的資料算（20 天 15 分 K 密集區＋250 天 60 分 K 長期區，不重疊才加）；8:00 以後換成今天的區間。
-  報價：Yahoo 奇摩報價頁的 1 分 K（實測晚約 12 秒）合成 5 分 K；抓不到才退回 Yahoo 國際版（晚約 20 分鐘，網頁會標紅）。
+  報價：Yahoo 奇摩的圖表 JSON（和報價頁同一份 1 分 K，實測晚約 12 秒；一次抓全部，10 檔約 15 KB）合成 5 分 K，盤中每 5 秒一輪；
+        抓不到才用報價頁、再退回 Yahoo 國際版（晚約 20 分鐘，網頁會標紅）。
   訊號：只用收完的 5 分 K。第一次收回下緣以下＝預備；二攻不過（RH／RN）＝進場（下一根開盤空），停損＝碰進以來最高
         （至少上緣）＋1 檔，盤中碰到就出，沒停損就 13:20 那根收盤出場；11:00 以後不再找新訊號（§7.13）。
         進場後列出下個、下下個支撐區當參考（§7.23：停利規則目前都輸給抱到 13:20，只是參考）。
@@ -265,11 +266,12 @@ class Board:
         self.note(f"看盤日 {self.session}，{len(order)} 檔：" + "、".join(f"{items[s]['code']}{items[s]['name']}" for s in order))
 
     # ---------- 盤中更新 ----------
-    def refresh(self, sym: str, now: dt.datetime) -> None:
+    def refresh(self, sym: str, now: dt.datetime, live=None) -> None:
+        """live：這一輪批次抓到的 (5 分 K, 資料時間)；沒有就自己抓（奇摩報價頁 → 國際版）。"""
         it = self.items.get(sym)
         if not it:
             return
-        live = M.tw_live_5m(sym, now.timestamp())
+        live = live or M.tw_live_5m(sym, now.timestamp())
         src = "奇摩"
         if live and live[0]:
             bars, t_data = live
@@ -315,13 +317,15 @@ class Board:
                         self.order.append(it["sym"])
                     self.manual.append(code)
                     self.note(f"加入 {it['code']} {it['name']}")
-            for sym in list(self.order):
-                self.refresh(sym, dt.datetime.now(TZ))
-                time.sleep(0.3)
+            t0 = time.time()
+            syms = list(self.order)
+            batch = M.tw_live_batch(syms, t0)            # 一次抓全部（奇摩圖表 JSON，10 檔壓縮後約 15 KB）
+            for sym in syms:
+                self.refresh(sym, dt.datetime.now(TZ), batch.get(sym))
             self.updated = dt.datetime.now(TZ)
             m = now.hour * 60 + now.minute
             in_session = now.weekday() < 5 and 8 * 60 + 55 <= m <= 13 * 60 + 35
-            time.sleep(self.poll if in_session else 300)
+            time.sleep(max(1.0, self.poll - (time.time() - t0)) if in_session else 300)
 
     def _live_day(self, sym: str, now: dt.datetime) -> dt.date | None:
         if now.weekday() < 5 and now.hour >= 8:
@@ -434,7 +438,7 @@ def main(argv=None):
     ap.add_argument("codes", nargs="*", help="只看這幾檔（不讀名單）；加 --add 就是加在名單後面")
     ap.add_argument("--add", action="store_true", help="代號加在每晚名單後面")
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--poll", type=int, default=20, help="盤中每幾秒抓一輪（預設 20）")
+    ap.add_argument("--poll", type=int, default=5, help="盤中每幾秒抓一輪（預設 5；10 檔一輪約 15 KB）")
     a = ap.parse_args(argv)
     try:
         sys.stdout.reconfigure(errors="replace")

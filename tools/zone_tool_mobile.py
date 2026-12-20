@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import gzip
 import html
 import json
 import math
@@ -367,10 +368,11 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
         if mnow >= last_min + 30:      # 萬一退回國際版（晚約 20 分鐘），多等一下才看得到最後一根
             break
         lag = []
+        batch = tw_live_batch([s_ for s_ in plan if s_ not in done], now.timestamp())   # 一次抓全部（很輕）
         for sym, (pc, zs) in plan.items():
             if sym in done:
                 continue
-            live = tw_live_5m(sym, now.timestamp())   # 先用 Yahoo 奇摩（即時）
+            live = batch.get(sym) or tw_live_5m(sym, now.timestamp())   # 先用 Yahoo 奇摩（即時）
             if live and live[0]:
                 bars, t_data = live
                 bars = [b for b in bars if b.time().date() == today]
@@ -427,9 +429,10 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
 def _get(url: str, tries: int = 3) -> bytes:
     for k in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
             with urllib.request.urlopen(req, timeout=30) as r:
-                return r.read()
+                body = r.read()
+                return gzip.decompress(body) if r.headers.get("Content-Encoding") == "gzip" else body
         except Exception:  # noqa: BLE001
             if k == tries - 1:
                 raise
@@ -464,22 +467,13 @@ def chart(sym: str, range_: str, interval: str) -> list[Bar]:
     return out
 
 
-def tw_live_5m(sym: str, now_ts: float | None = None) -> tuple[list[Bar], float] | None:
-    """Yahoo 奇摩股市（tw.stock.yahoo.com）報價頁內嵌的當天 1 分 K（即時，約晚十幾秒），合成 5 分 K。
-    頁面的 1 分 K 時間標的是「那一分鐘結束」（標 09:01 的是 09:00～09:01），成交量單位是張。
-    回傳（今天的 5 分 K，開始時間在 5 分鐘整點上；資料時間＝min(現在, 最新成交時間)），抓不到回 None。"""
-    try:
-        s = _get(f"https://tw.stock.yahoo.com/quote/{sym}", 2).decode("utf-8", "replace")
-        k = s.find('"libra":{"' + sym + '":')
-        k = s.find("{", k + 10) if k >= 0 else s.rfind('{"meta":', 0, s.index('"timestamp":['))
-        o, _ = json.JSONDecoder().raw_decode(s[k:])
-        if (o.get("meta") or {}).get("symbol", sym) != sym:
-            return None
-        q = o["indicators"]["quote"][0]
-    except Exception:  # noqa: BLE001
-        return None
+def _bucket_5m(o: dict, now_ts: float | None = None) -> tuple[list[Bar], float]:
+    """Yahoo 奇摩的當天 1 分 K（{meta, timestamp, indicators}）合成 5 分 K。
+    1 分 K 的時間標的是「那一分鐘結束」（標 09:01 的是 09:00～09:01），成交量單位是張。
+    回傳（5 分 K，開始時間在 5 分鐘整點上；資料時間＝min(現在, 最新成交時間)）。"""
+    q = o["indicators"]["quote"][0]
     now_ts = now_ts or time.time()
-    t_data = min(now_ts, float(o["meta"].get("regularMarketTime") or now_ts))
+    t_data = min(now_ts, float((o.get("meta") or {}).get("regularMarketTime") or now_ts))
     buck: dict[int, list] = {}
     for i, t in enumerate(o.get("timestamp") or []):
         op, hi, lo, cl = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
@@ -494,6 +488,51 @@ def tw_live_5m(sym: str, now_ts: float | None = None) -> tuple[list[Bar], float]
             x = buck[b0]
             x[1], x[2], x[3], x[4] = max(x[1], hi), min(x[2], lo), float(cl), x[4] + v
     return [Bar(t, *x) for t, x in sorted(buck.items())], t_data
+
+
+TW_CHART = ("https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;"
+            "symbols={};type=tick?lang=zh-Hant-TW&region=TW&site=finance&returnMeta=true")
+
+
+def tw_live_batch(syms: list[str], now_ts: float | None = None, chunk: int = 10) -> dict:
+    """Yahoo 奇摩的圖表資料（JSON，和報價頁內嵌的是同一份 1 分 K）：一次抓好幾檔，每檔壓縮後約 1.5 KB
+    （報價頁整頁約 320 KB）。回傳 {代號: (今天的 5 分 K, 資料時間)}，抓不到的代號不在裡面。"""
+    out: dict = {}
+    for k in range(0, len(syms), chunk):
+        part = syms[k:k + chunk]
+        q = urllib.parse.quote(json.dumps(part, separators=(",", ":")), safe="")
+        try:
+            d = json.loads(_get(TW_CHART.format(q), 2))
+        except Exception:  # noqa: BLE001
+            continue
+        for x in d.get("data") or []:
+            try:
+                ch = x["chart"]
+                if (ch.get("meta") or {}).get("symbol", x.get("symbol")) not in part:
+                    continue
+                out[ch["meta"]["symbol"]] = _bucket_5m(ch, now_ts)
+            except (KeyError, TypeError, IndexError):
+                continue
+    return out
+
+
+def tw_live_5m(sym: str, now_ts: float | None = None) -> tuple[list[Bar], float] | None:
+    """Yahoo 奇摩股市（tw.stock.yahoo.com）的當天 1 分 K（即時，約晚十幾秒），合成 5 分 K。
+    先用圖表 JSON（tw_live_batch，很輕），抓不到再用報價頁內嵌的資料（整頁約 320 KB）。
+    回傳（今天的 5 分 K，開始時間在 5 分鐘整點上；資料時間＝min(現在, 最新成交時間)），抓不到回 None。"""
+    got = tw_live_batch([sym], now_ts).get(sym)
+    if got and got[0]:
+        return got
+    try:
+        s = _get(f"https://tw.stock.yahoo.com/quote/{sym}", 2).decode("utf-8", "replace")
+        k = s.find('"libra":{"' + sym + '":')
+        k = s.find("{", k + 10) if k >= 0 else s.rfind('{"meta":', 0, s.index('"timestamp":['))
+        o, _ = json.JSONDecoder().raw_decode(s[k:])
+        if (o.get("meta") or {}).get("symbol", sym) != sym:
+            return None
+        return _bucket_5m(o, now_ts)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def get_data(code: str):

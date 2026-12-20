@@ -193,7 +193,7 @@ $("#addf").addEventListener("submit", async e => { e.preventDefault(); const c =
   try { const r = await fetch("api/add?code=" + encodeURIComponent(c)); $("#addmsg").textContent = r.ok ? c + " 加入中（抓資料約十幾秒）" : "代號不對"; } catch (er) { $("#addmsg").textContent = "連不到電腦"; }
   $("#code").value = ""; });
 const ro = new ResizeObserver(() => draw()); ro.observe(svg);
-poll(); setInterval(poll, 10000);
+poll(); setInterval(poll, 5000);
 }
 </script>
 </body>
