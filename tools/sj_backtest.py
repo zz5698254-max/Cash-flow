@@ -745,6 +745,22 @@ def grid_report(sel: list) -> str:
             o.append(f"| {SETNAME[g]} | " + " | ".join(_cell(rs, s, g) for s in ("second", "M", "Z"))
                      + f" | {_cell([r for r in rs if r['day'] < DESIGN_START], 'second', g)} | {_stop_rate(rs, g, 'second')} |")
         o.append("")
+    # 每半年（使用者 12/21：2026 上半年大多頭、很多股票上方沒有密集區，換成等差格會不會比較好）
+    for nm, rs in (sel[6], sel[5]):
+        halves = sorted({_half(r["day"]) for r in rs}, key=lambda x: (x[:4], x[4] != "上"))
+        hs = {h: [r for r in rs if _half(r["day"]) == h] for h in halves}
+        o += [f"**{nm}：每半年（每筆淨（t，筆數））**", "", "| 畫法／打法 | " + " | ".join(halves) + " |",
+              "|---|" + "---|" * len(halves),
+              "| 股票日 | " + " | ".join(str(len(hs[h])) for h in halves) + " |"]
+        for s, slab in (("second", "二攻"), ("M", "M 頭")):
+            for g in SETS:
+                o.append(f"| {SETNAME[g]}：{slab} | " + " | ".join(_cell(hs[h], s, g) for h in halves) + " |")
+            if s == "second":
+                o.append("| 有二攻訊號的股票日比例（A／B） | " + " | ".join(
+                    f"{sum('second' in r['g']['A'] for r in hs[h]) / max(1, len(hs[h])):.0%}／"
+                    f"{sum('second' in r['g']['B'] for r in hs[h]) / max(1, len(hs[h])):.0%}" for h in halves) + " |")
+        o.append("| 09:05 盲空（不停損，對照） | " + " | ".join(_cell(hs[h], "blind") for h in halves) + " |")
+        o.append("")
     rs = sel[1][1]
     cells = sum(r["ncell"] for r in rs)
     walls = sum(r["nwall"] for r in rs)
