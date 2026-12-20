@@ -95,13 +95,15 @@ function render() {
   const x = cur();
   $("#day").textContent = S.session ? "看盤日 " + S.session : "—";
   $("#clock").textContent = "更新 " + (S.updated || "—");
-  const lags = S.syms.map(s => s.t_data).filter(v => v != null).map(t => Date.now() / 1000 - t);
+  const lags = S.syms.filter(s => s.bars.length).map(s => s.t_data).filter(v => v != null).map(t => Date.now() / 1000 - t);
+  const tp = new Date(Date.now() + 8 * 3600 * 1000), tm = tp.getUTCHours() * 60 + tp.getUTCMinutes();
   const lag = lags.length ? Math.max(...lags) : null;
   const intl = S.syms.some(s => s.src === "國際版");
   const src = $("#src");
   const live = S.session === S.today;
-  src.textContent = !live ? "非交易時間：顯示 " + (S.session || "").slice(5) + " 的盤" : intl ? "國際版報價（晚約 20 分）" : lag == null ? "等資料" : lag < 180 ? "即時（晚 " + Math.round(lag) + " 秒）" : "資料停在 " + Math.round(lag / 60) + " 分前";
-  src.className = "pill" + (!live ? "" : intl || (lag != null && lag >= 180) ? " bad" : lag != null ? " ok" : "");
+  const pre = live && !lags.length, closed = live && tm >= 13 * 60 + 31;
+  src.textContent = !live ? "非交易時間：顯示 " + (S.session || "").slice(5) + " 的盤" : pre ? "等開盤（09:00 後出現第一根）" : closed ? "已收盤" : intl ? "國際版報價（晚約 20 分）" : lag < 180 ? "即時（晚 " + Math.round(lag) + " 秒）" : "資料停在 " + Math.round(lag / 60) + " 分前";
+  src.className = "pill" + (!live || pre || closed ? "" : intl || lag >= 180 ? " bad" : " ok");
   const m = S.meta || {};
   $("#warn").textContent = S.msg || (live && m.next && m.next !== S.session ? "名單是 " + m.asof + " 收盤後算的（給 " + m.next + " 用），不是今天的：電腦上先 git pull（盤中拉也可以，會自動重讀）。" : "");
   $("#chips").innerHTML = S.syms.map(s => `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}</span><small>${esc(KIND[s.status.kind] || "")} ${s.last != null ? fp(s.last) : ""}</small></button>`).join("");
