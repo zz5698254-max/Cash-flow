@@ -27,9 +27,10 @@ class TestMobileMatchesDesktop(unittest.TestCase):
 
     def test_same_far_zones_with_60m(self):
         """帶 60 分 K（長期＋遠期）時，手機版跟電腦版也要一模一樣；遠期沒有停損、不跟其他區重疊。"""
-        pairs = [(f, f.replace("_5m_60d.json", "_60m_2y.json"))
-                 for f in sorted(glob.glob(os.path.join(ROOT, "data/raw/nightly/*_5m_60d.json")))]
-        pairs = [p for p in pairs if os.path.exists(p[1])][:6]
+        pairs = [(f, f.replace("/pit/", "/long/").replace("_5m_60d.json", "_60m_2y.json"))
+                 for f in sorted(glob.glob(os.path.join(ROOT, "data/raw/2026-12-17/pit/*_5m_60d.json")))]
+        pairs = [p for p in pairs if os.path.exists(p[1])]
+        pairs = [p for p in pairs if "8234" in p[0]] + [p for p in pairs if "8234" not in p[0]][:7]
         if not pairs:
             self.skipTest("沒有存檔資料")
         mb = lambda bs: [M.Bar(b.ts, b.open, b.high, b.low, b.close, b.volume) for b in bs]  # noqa: E731
