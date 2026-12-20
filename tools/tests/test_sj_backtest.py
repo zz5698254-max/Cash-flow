@@ -84,6 +84,48 @@ class TestBlindStops(unittest.TestCase):
         self.assertFalse(r2["blindZ"][1])
 
 
+class TestTakeProfit(unittest.TestCase):
+    def test_stand_confirm(self):
+        z = (95.0, 96.0)
+        rh = day_of([(100, 100.5, 99, 99.5), (99.5, 99.6, 95.5, 96.5), (96.5, 97, 95.8, 96.2)])
+        self.assertEqual(B.stand_confirm(rh, 0, z, "RH"), 2)            # 碰進來收回上緣（一站）→ 再碰、沒破前低又收回
+        broke = day_of([(100, 100.5, 99, 99.5), (99.5, 99.6, 95.5, 96.5), (96.5, 97, 95.2, 96.2)])
+        self.assertIsNone(B.stand_confirm(broke, 0, z, "RH"))           # 二站破了一站的低 → 取消
+        rn = day_of([(97.5, 98, 97, 97.2), (97, 97.2, 95.5, 96.4), (96.4, 96.8, 96.3, 96.6), (96.6, 97.5, 96.6, 97.4)])
+        self.assertEqual(B.stand_confirm(rn, 0, z, "RN"), 3)            # 回檔沒碰上緣、再收過一站高
+        self.assertIsNone(B.stand_confirm(rn, 0, z, "RH"))
+        down = day_of([(97.5, 98, 97, 97.2), (97, 97.2, 95.5, 96.4), (96.4, 96.5, 94, 94.5), (94.5, 96.5, 94.5, 96.4)])
+        self.assertIsNone(B.stand_confirm(down, 0, z, "RH"))            # 收破下緣＝跌破支撐
+
+    def test_tp_exit(self):
+        d = day_of([(100.5, 101, 100, 100.2), (100, 101, 99.7, 99.8), (99.5, 100, 97.9, 98.5), (98.5, 99, 97, 97.5), (97.5, 98, 96, 96.5)])
+        self.assertEqual(B.tp_exit(d, 1, 103.0, 98.0), (98.0, "target"))
+        self.assertEqual(B.tp_exit(d, 1, 103.0, 98.0, through=0.5), (98.0, "target"))   # 第 3 根才穿過
+        self.assertEqual(B.tp_exit(d, 1, 103.0, 99.6), (99.5, "target"))                # 開盤就在下面＝開盤價
+        self.assertEqual(B.tp_exit(d, 1, 103.0, None), (96.5, "time"))
+        self.assertEqual(B.tp_exit(d, 1, 103.0, None, x_at=3), (98.5, "target"))
+        s = day_of([(100.5, 101, 100, 100.2), (100, 103.5, 97, 98)])
+        self.assertEqual(B.tp_exit(s, 1, 103.0, 98.0), (103.0, "stop"))                 # 同一根：停損先到
+
+    def test_tp_variants(self):
+        import intraday as I
+        import zone_playbook as Z
+        px = [(100.5, 101, 100, 100.2), (100, 100.5, 99, 99.2), (99.2, 99.5, 97.6, 97.8), (97.8, 98, 96.5, 96.8),
+              (96.8, 97, 94.5, 95.2), (95.2, 95.5, 94.8, 95.3), (95.4, 95.6, 95, 95.5)] + [(95.5, 95.8, 93, 93.5)] * 3
+        c = I.DayCtx(day=None, bars=day_of(px), prev_close=99)
+        e = Z.Entry(i_sig=0, side=-1, stop=103.0, target=None, setup="t")
+        zs = [(101.0, 102.0, 5, "20天"), (97.0, 98.0, 5, "20天"), (94.0, 95.0, 5, "長期")]
+        x = B.tp_variants(c, e, zs)
+        for k, ex in (("t1325", 93.5), ("s1hi", 98.0), ("s1mid", 97.5), ("s1lo", 97.0), ("s2hi", 95.0), ("stand", 95.4)):
+            self.assertAlmostEqual(x[k][0], Z.net_ret(100, ex, -1), msg=k)
+        self.assertEqual(x["t1325"][1], "time")
+        self.assertEqual(x["s1hi"][1], "target")
+        self.assertEqual(x["_"][:2], (True, True))
+        self.assertAlmostEqual(x["_"][2], 0.02)
+        y = B.tp_variants(c, e, [(101.0, 102.0, 5, "20天")])              # 下面沒有支撐區：全部照 13:20 出場
+        self.assertEqual(len({v[0] for k, v in y.items() if k != "_"}), 1)
+
+
 class TestFixDaily(unittest.TestCase):
     def test_fix_adjusted_daily(self):
         from market_data import Bar

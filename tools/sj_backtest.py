@@ -27,6 +27,9 @@
   12:30（12:30 那根開盤）、13:00（13:00 那根開盤）、13:25（現行：13:20 那根收盤＝連續撮合最後一筆）、
   最後一盤（13:30 收盤集合競價＝日 K 收盤價）出場。
 
+二攻的停利規則（使用者 12/20 要求；決定以後都圍繞二攻做）：同一筆進場、停損照舊，條件沒成立就 13:20 那根收盤出場。
+  ① 碰到下個或下下個支撐區、二站（二攻倒過來）就回補  ② 下個支撐區上緣  ③ 下個支撐區中點  ④ 下個支撐區下緣  ⑤ 下下個支撐區上緣
+
   python3 tools/sj_backtest.py --out sj_report.md   # 報告（UTF-8）
   python3 tools/sj_backtest.py --compare    # 先檢查：永豐 5 分 K 和 Yahoo 5 分 K（最近 60 天）對不對得起來
 """
@@ -192,6 +195,121 @@ def blind_stops(c, zs) -> dict:
     return out
 
 
+TP = (("t1325", "13:20 那根收盤（現行）"), ("stand", "① 下個／下下個支撐區二站"), ("s1hi", "② 下個支撐區上緣"),
+      ("s1mid", "③ 下個支撐區中點"), ("s1lo", "④ 下個支撐區下緣"), ("s2hi", "⑤ 下下個支撐區上緣"))
+
+
+def second_entry(c, zs):
+    return _first(T.setup_second(c, zs, "RH", 120), T.setup_second(c, zs, "RN", 120))
+
+
+def supports(zs: list, px: float) -> list[tuple[float, float]]:
+    """進場價下面的支撐區（整個區都在進場價以下），由近到遠。"""
+    return sorted(((z[0], z[1]) for z in zs if z[1] < px), key=lambda z: -z[1])
+
+
+def stand_confirm(bars: list, start: int, zone: tuple, mode: str) -> int | None:
+    """支撐區「二站」＝把進場的二攻（RH、RN）上下倒過來（使用者 12/20：碰到支撐區、跌不下去就停利）。
+    到了：從上面碰進來（前一根收在上緣以上、這根最低 ≤ 上緣；start 那根拿開盤價當前一根收盤）。
+    收破下緣＝支撐跌破，取消（要重新碰進來）。
+    一站：碰進來以後第一次收回上緣以上，記 L1＝碰進來以來最低、H1＝那根最高。
+    RH  之後又碰回上緣以下（最低 ≤ 上緣）、沒破 L1＝二站，再收回上緣以上 → 確認；破了 L1 就取消。
+    RN  之後回檔到上緣上方半個寬以內（最低 ≤ 上緣＋0.5 寬）但沒碰到上緣，再收過 H1 → 確認；碰到上緣就取消（換 RH 那條路）。
+    回傳確認那根的 index（下一根開盤回補），沒有就 None。"""
+    lo, hi = zone
+    w = hi - lo
+    st = None
+    for i in range(start, len(bars)):
+        b = bars[i]
+        ref = bars[i - 1].close if i > start else bars[start].open
+        if st is None:
+            if not (ref > hi >= b.low):
+                continue
+            st = {"ph": "in", "ext": b.low, "l1": None, "h1": None, "att": False}
+        else:
+            st["ext"] = min(st["ext"], b.low)
+        if b.close < lo:
+            st = None
+            continue
+        if st["ph"] == "in":
+            if b.close > hi:
+                st.update(ph="out", l1=st["ext"], h1=b.high)
+            continue
+        if mode == "RH":
+            if b.low <= hi:
+                if b.low < st["l1"]:
+                    st = None
+                    continue
+                st["att"] = True
+            if st["att"] and b.close > hi:
+                return i
+        else:
+            if b.low <= hi:
+                st = None
+                continue
+            if b.low <= hi + 0.5 * w and b.close <= st["h1"]:
+                st["att"] = True
+            elif st["att"] and b.close > st["h1"]:
+                return i
+    return None
+
+
+def tp_exit(bars: list, i_e: int, stop: float | None, target: float | None = None, x_at: int | None = None,
+            through: float = 0.0) -> tuple[float, str]:
+    """空單，i_e 那根開盤進場。停損照舊（盤中碰到就出、跳空過停損就開盤價）；同一根碰到停損和停利算停損先到。
+    target＝限價回補價：開盤就在 target 以下＝開盤價成交；盤中最低 ≤ target−through 才算成交，成交在 target
+    （through＝0 碰到就算；1 檔＝要穿過 1 檔才算，保守版）。x_at＝在這一根開盤回補（二站確認的下一根）。
+    都沒有就最後一根（13:20 那根）收盤。回傳（出場價, 'stop'／'target'／'time'）。"""
+    last = len(bars) - 1
+    for j in range(i_e, last + 1):
+        b = bars[j]
+        if j > i_e:
+            if stop is not None and b.open >= stop:
+                return b.open, "stop"
+            if x_at is not None and j == x_at:
+                return b.open, "target"
+            if target is not None and b.open <= target:
+                return b.open, "target"
+        if stop is not None and b.high >= stop:
+            return stop, "stop"
+        if target is not None and b.low <= target - through:
+            return target, "target"
+    return bars[last].close, "time"
+
+
+def tp_variants(c, e, zs) -> dict | None:
+    """同一筆二攻進場、同一個停損，換不同的停利；停利條件沒成立就 13:20 那根收盤出場。
+    回傳 {規則: (淨報酬, 出場原因, 要穿價 1 檔才成交時的淨報酬)}，另外 "_"＝(有下個支撐區, 有下下個, 離下個上緣, 離下個下緣, 離下下個上緣)。"""
+    i_e = e.i_sig + 1
+    d = c.bars
+    if i_e >= len(d):
+        return None
+    px = d[i_e].open
+    if e.stop is not None and px >= e.stop:
+        return None
+    sup = supports(zs, px)
+    s1 = sup[0] if sup else None
+    s2 = sup[1] if len(sup) > 1 else None
+    tg = {"t1325": None,
+          "s1hi": _tick_round(s1[1]) if s1 else None,
+          "s1mid": _tick_round((s1[0] + s1[1]) / 2) if s1 else None,
+          "s1lo": _tick_round(s1[0]) if s1 else None,
+          "s2hi": _tick_round(s2[1]) if s2 else None}
+    out = {}
+    for k, t in tg.items():
+        ex, why = tp_exit(d, i_e, e.stop, t)
+        ex2, _ = tp_exit(d, i_e, e.stop, t, through=I.tick(t) if t else 0.0)
+        out[k] = (Z.net_ret(px, ex, -1), why, Z.net_ret(px, ex2, -1))
+    ix = [x for z in (s1, s2) if z for m in ("RH", "RN") if (x := stand_confirm(d, i_e, z, m)) is not None]
+    xa = min(ix) + 1 if ix and min(ix) + 1 < len(d) else None
+    ex, why = tp_exit(d, i_e, e.stop, None, x_at=xa)
+    r = Z.net_ret(px, ex, -1)
+    out["stand"] = (r, why, r)
+    out["_"] = (s1 is not None, s2 is not None, (px - s1[1]) / px if s1 else None,
+                (px - s1[0]) / px if s1 else None, (px - s2[1]) / px if s2 else None)
+    return out
+
+
 def day_result(c, zs, blind: bool = True) -> dict:
     out = {}
     for k, e in (("second", _first(T.setup_second(c, zs, "RH", 120), T.setup_second(c, zs, "RN", 120))),
@@ -300,6 +418,8 @@ def collect(sj_dir: str, daily_dir: str, end: dt.date) -> list[dict]:
             row["x"] = day_exits(c, zs, daily[i].close)
             row["auc"] = daily[i].close / c.bars[-1].close - 1          # 最後一盤 vs 13:25：檢查用，平均應該接近 0
             row["r"].update(blind_stops(c, zs))
+            e2 = second_entry(c, zs)
+            row["tp"] = tp_variants(c, e2, zs) if e2 else None
             cells = grid_cells(zs, pc)
             row["g"] = {"A": {k: v for k, v in row["r"].items() if k != "blind"},
                         "B": day_result(c, cells, False),
@@ -396,7 +516,7 @@ def report(rows: list) -> str:
     st = [r for r in AQ if r["prev"] >= 0.03 and "second" in r["r"]]
     if st:
         o.append(f"\n現行名單（昨漲 ≥3%）的二攻：被停損 {sum(r['r']['second'][1] for r in st) / len(st):.0%}。")
-    o += ["", versus_report(sel), "", exit_report(sel), "", grid_report(sel)]
+    o += ["", tp_report(sel), "", versus_report(sel), "", exit_report(sel), "", grid_report(sel)]
     return "\n".join(o)
 
 
@@ -521,6 +641,70 @@ def exit_report(sel: list) -> str:
     o += [f"**{nm}：二攻每半年**", "", "| 出場 | " + " | ".join(halves) + " |", "|---|" + "---|" * len(halves)]
     for k, lab, _ in EXITS:
         o.append(f"| {lab} | " + " | ".join(_xcell([r for r in rs if _half(r["day"]) == h], "second", k) for h in halves) + " |")
+    return "\n".join(o)
+
+
+def _tp_row(rs: list, k: str) -> list[str]:
+    """一種停利：筆數、每筆淨（t）、比 13:20 收盤（同一筆配對、依日期算 t）、樣本外、勝率、停利成交、被停損、標準差、
+    累積、最大回落（每天把當天出手平均、沒出手算 0）、要穿價 1 檔才成交時的每筆淨。"""
+    xs = [(r["day"], r["tp"][k], r["tp"]["t1325"][0]) for r in rs if r.get("tp")]
+    if len(xs) < 10:
+        return [f"—（{len(xs)}）"] + ["—"] * 10
+    by, dif, thr = {}, {}, {}
+    for d, x, h in xs:
+        by.setdefault(d, []).append(x[0])
+        dif.setdefault(d, []).append(x[0] - h)
+        thr.setdefault(d, []).append(x[2])
+    mu, t, n, _ = I.cluster_mean_t(by)
+    dm, dtt, _, _ = I.cluster_mean_t(dif)
+    tm, tt, _, _ = I.cluster_mean_t(thr)
+    early = {d: v for d, v in by.items() if d < DESIGN_START}
+    eo = I.cluster_mean_t(early) if sum(len(v) for v in early.values()) >= 10 else None
+    v = [x[1][0] for x in xs]
+    sd = (sum((y - mu) ** 2 for y in v) / (len(v) - 1)) ** 0.5
+    cum = peak = mdd = 0.0
+    for d in sorted({r["day"] for r in rs}):
+        cum += sum(by[d]) / len(by[d]) if d in by else 0.0
+        peak = max(peak, cum)
+        mdd = min(mdd, cum - peak)
+    why = [x[1][1] for x in xs]
+    return [str(n), f"{mu:+.2%}（{t:.1f}）", "－" if k == "t1325" else f"{dm:+.2%}（t {dtt:.1f}）",
+            f"{eo[0]:+.2%}（{eo[1]:.1f}）" if eo else "—", f"{sum(y > 0 for y in v) / len(v):.0%}",
+            "－" if k == "t1325" else f"{why.count('target') / len(why):.0%}", f"{why.count('stop') / len(why):.0%}",
+            f"{sd:.2%}", f"{cum:+.1%}", f"{mdd:.1%}", "－" if k in ("t1325", "stand") else f"{tm:+.2%}（{tt:.1f}）"]
+
+
+def _med(v: list) -> str:
+    v = sorted(x for x in v if x is not None)
+    return f"{v[len(v) // 2]:.1%}" if v else "—"
+
+
+def tp_report(sel: list) -> str:
+    o = ["#### 二攻的停利規則比較（使用者 12/20 要求）", "",
+         "同一筆二攻進場（RH＋RN，11:00 前）、同一個停損（盤中碰到就出）；停利條件沒成立就 13:20 那根收盤出場（現行）。"
+         "支撐區＝密集區裡整個在進場價以下的區，由近到遠：下個、下下個。"
+         "① 二站＝把進場的二攻倒過來：從上面碰進支撐區、收回上緣以上（一站），再碰回上緣以下沒破前低後又收回上緣以上（RH），"
+         "或回檔到上緣上方半個寬內沒碰到上緣、再收過一站那根的高（RN），確認那根的下一根開盤回補；收破下緣＝跌破，等下下個。"
+         "②～⑤ 限價回補：碰到就算成交（價位取最近的檔位）；「穿價 1 檔」＝要再低 1 檔才算成交（保守版）。"
+         "同一根同時碰到停損和停利算停損先到。沒有那個支撐區＝照 13:20 出場。", ""]
+    for nm, rs in (sel[6], sel[5], sel[2]):
+        t = [r["tp"] for r in rs if r.get("tp")]
+        if not t:
+            continue
+        g = [x["_"] for x in t]
+        o += [f"**{nm}**（二攻 {len(t)} 筆；有下個支撐區 {sum(x[0] for x in g) / len(g):.0%}、有下下個 {sum(x[1] for x in g) / len(g):.0%}；"
+              f"離進場價中位數：下個上緣 {_med([x[2] for x in g])}、下個下緣 {_med([x[3] for x in g])}、下下個上緣 {_med([x[4] for x in g])}）", "",
+              "| 停利 | 筆數 | 每筆淨（t） | 比 13:20 收盤（配對 t） | 樣本外（2026-09-20 以前） | 勝率 | 停利成交 | 被停損 | 標準差 | 累積 | 最大回落 | 穿價 1 檔才成交 |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for k, lab in TP:
+            o.append(f"| {lab} | " + " | ".join(_tp_row(rs, k)) + " |")
+        o.append("")
+    for nm, rs in (sel[6], sel[2]):
+        halves = sorted({_half(r["day"]) for r in rs}, key=lambda x: (x[:4], x[4] != "上"))
+        o += [f"**{nm}：每半年（每筆淨）**", "", "| 停利 | " + " | ".join(halves) + " |", "|---|" + "---|" * len(halves)]
+        for k, lab in TP:
+            o.append(f"| {lab} | " + " | ".join(_tp_row([r for r in rs if _half(r["day"]) == h], k)[1] for h in halves) + " |")
+        o.append("")
     return "\n".join(o)
 
 
