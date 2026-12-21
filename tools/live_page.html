@@ -9,16 +9,29 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px}
-.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.top{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.top .pill{font-size:12px;padding:1px 6px}
 h1{font-size:18px;margin:0;font-weight:700}
 .pill{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--card);color:var(--mut)}
 .pill.bad{background:var(--stop);color:#fff}
 .pill.ok{background:var(--dn);color:#fff}
 button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-#chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
-#chips button{flex:none;display:flex;flex-direction:column;align-items:flex-start;padding:5px 10px;line-height:1.25;min-height:44px}
-#chips button.on{border-color:var(--ink);border-width:2px;padding:4px 9px}
+.nav{display:flex;gap:6px;align-items:center;padding-top:6px}
+.nav button{min-height:40px;padding:4px 10px}
+#pick{flex:1;display:flex;align-items:center;gap:6px;text-align:left;overflow:hidden;white-space:nowrap}
+#pick b{font-size:16px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#pkn{flex:none}
+#panel{max-height:62svh;overflow:auto;padding:8px 0 4px}
+#chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+#chips button{display:flex;flex-direction:column;align-items:flex-start;padding:5px 8px;line-height:1.25;min-height:44px;overflow:hidden;white-space:nowrap}
+#chips button>span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#chips button.on{border-color:var(--ink);border-width:2px;padding:4px 7px}
+#chips .gh{grid-column:1/-1;font-size:12px;color:var(--acc);font-weight:700;padding:4px 2px 0}
+.chartwrap{position:relative}
+#tip{position:absolute;left:8px;top:6px;right:60px;font-size:12px;pointer-events:none;background:var(--card);opacity:.92;border-radius:6px;padding:0 4px}
+#tip:empty{display:none}
+details.leg{font-size:13px;color:var(--mut);margin:8px 0}
 #chips small{font-size:12px;color:var(--mut)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--mut)}
 .k-pend .dot{background:var(--acc)}.k-signal .dot,.k-hold .dot{background:var(--up)}.k-stop .dot{background:#888}.k-done .dot{background:var(--dn)}
@@ -30,8 +43,7 @@ main{padding:8px 12px 40px;max-width:1100px;margin:0 auto}
 .tag{font-size:12px;padding:1px 6px;border-radius:6px;border:1px solid var(--line);color:var(--mut)}
 .tag.lim{border-color:var(--up);color:var(--up)}
 .tag.th{border-color:var(--acc);background:var(--acc);color:#fff;font-weight:600}
-#tip{font-size:13px;color:var(--mut);min-height:20px}
-svg{display:block;width:100%;height:min(62vh,520px);background:var(--card);border-radius:10px;touch-action:pan-y}
+svg{display:block;width:100%;height:clamp(300px,calc(100svh - 175px),720px);background:var(--card);border-radius:10px;touch-action:pan-y}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .card{background:var(--card);border-radius:10px;padding:10px 12px;margin:8px 0;white-space:pre-line}
 .card.k-pend{border-left:4px solid var(--acc)}.card.k-signal,.card.k-hold{border-left:4px solid var(--up)}.card.k-done{border-left:4px solid var(--dn)}
@@ -54,23 +66,27 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 </head>
 <body>
 <header>
-  <div class="top"><h1>盤中看盤</h1><span class="pill" id="day">—</span><span class="pill" id="src">—</span><span class="pill" id="clock">—</span>
-    <button type="button" id="snd">開提醒音</button></div>
+  <div class="top"><span class="pill" id="day">—</span><span class="pill" id="src">—</span><span class="pill" id="clock">—</span>
+    <button type="button" id="snd" style="min-height:30px;padding:2px 10px;font-size:13px">開提醒音</button></div>
+  <div class="nav"><button type="button" id="prev" aria-label="上一檔">‹</button>
+    <button type="button" id="pick" aria-expanded="false" aria-controls="panel">☰ <b id="pk">—</b><small class="mut" id="pkn"></small><span style="margin-left:auto">▾</span></button>
+    <button type="button" id="next" aria-label="下一檔">›</button><button type="button" id="yd" aria-pressed="false">含昨天</button></div>
+  <div id="panel" hidden>
   <div id="chips" role="tablist" aria-label="股票"></div>
   <div class="tools"><label>排序 <select id="sort" aria-label="排序">
       <option value="list">名單順序</option><option value="state">狀態（訊號、持有、預備在前）</option>
-      <option value="chg">昨天漲幅</option><option value="grp">族群</option><option value="own">自訂（用 ◀ ▶ 移）</option></select></label>
-    <button type="button" id="mvl" aria-label="這檔往前">◀</button><button type="button" id="mvr" aria-label="這檔往後">▶</button>
+      <option value="chg">昨天漲幅</option><option value="grp">族群</option><option value="own">自訂（用 往前／往後 移）</option></select></label>
+    <button type="button" id="mvl" aria-label="這檔往前移">往前移</button><button type="button" id="mvr" aria-label="這檔往後移">往後移</button>
     <button type="button" id="setg">設族群</button><button type="button" id="hide">隱藏這檔</button><button type="button" id="showh" aria-pressed="false">顯示隱藏的（0）</button></div>
+  </div>
 </header>
 <main>
   <div id="warn" class="miss"></div>
   <div class="name"><b id="nm">載入中…</b><span class="px" id="px"></span><span id="chg"></span><span id="tags"></span></div>
-  <div class="row"><button type="button" id="yd" aria-pressed="false">含昨天</button><span class="mut" id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；紅虛線＝停損</span></div>
-  <div id="tip">點 K 棒看開高低收</div>
-  <svg id="ch" role="img" aria-label="5 分 K 與區間"></svg>
+  <div class="chartwrap"><div id="tip"></div><svg id="ch" role="img" aria-label="5 分 K 與區間"></svg></div>
   <div class="card" id="st"></div>
   <div class="miss" id="ms"></div>
+  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；紅虛線＝停損；點 K 棒看開高低收</span></details>
   <h2>區間（離現價由近到遠）</h2>
   <table><thead><tr><th>區間</th><th>轉折</th><th>來源</th><th>離現價</th></tr></thead><tbody id="zt"></tbody></table>
   <h2>提醒紀錄</h2>
@@ -154,7 +170,11 @@ function render() {
   $("#showh").setAttribute("aria-pressed", showHid);
   $("#hide").textContent = x && hid.includes(x.sym) ? "取消隱藏" : "隱藏這檔";
   $("#sort").value = sortBy;
-  $("#chips").innerHTML = view().map(s => `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}${s.lbrk ? " ⚠" : ""}</span><small>${esc(KIND[s.status.kind] || "")} ${s.last != null ? fp(s.last) : ""}${s.theme || s.ind ? "・" + esc(s.theme || s.ind) : ""}</small></button>`).join("");
+  $("#pk").textContent = x ? x.code + " " + x.name : "選股";
+  $("#pkn").textContent = `${view().length} 檔`;
+  let lastG = null;
+  $("#chips").innerHTML = view().map(s => { const g = s.theme || s.ind || "其他";
+    const head = sortBy === "grp" && g !== lastG ? `<div class="gh">${esc(g)}</div>` : ""; lastG = g; return head + `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}${s.lbrk ? " ⚠" : ""}</span><small>${esc(KIND[s.status.kind] || "")} ${s.last != null ? fp(s.last) : ""}${sortBy !== "grp" && (s.theme || s.ind) ? "・" + esc(s.theme || s.ind) : ""}</small></button>`; }).join("");
   if (!x) { $("#nm").textContent = S.syms.length ? "全部都隱藏了：按上面「顯示隱藏的」" : S.msg || "沒有股票：名單是空的，用下面「加一檔」"; svg.innerHTML = ""; return; }
   $("#nm").textContent = x.code + " " + x.name;
   const chg = x.last != null ? x.last / x.pc - 1 : null;
@@ -223,7 +243,7 @@ function draw() {
   svg.onpointerdown = svg.onpointermove = ev => { if (ev.type === "pointermove" && ev.pointerType !== "mouse") return;
     const r = svg.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left - L) / cw), hitr = rows.find(q => q[1] === i);
     tipIdx = hitr ? i : null; const b = hitr && hitr[0];
-    $("#tip").textContent = b ? `${i < off ? "昨天 " : ""}${hm(b[0])}　開 ${fp(b[1])}　高 ${fp(b[2])}　低 ${fp(b[3])}　收 ${fp(b[4])}　量 ${b[5].toLocaleString("en-US")} 張${b[6] ? "" : "（還沒收完）"}` : "點 K 棒看開高低收";
+    $("#tip").textContent = b ? `${i < off ? "昨天 " : ""}${hm(b[0])}　開 ${fp(b[1])}　高 ${fp(b[2])}　低 ${fp(b[3])}　收 ${fp(b[4])}　量 ${b[5].toLocaleString("en-US")} 張${b[6] ? "" : "（還沒收完）"}` : "";
     draw(); };
 }
 
@@ -242,8 +262,13 @@ async function poll() {
   }
 }
 
-$("#chips").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return; sel = b.dataset.s; tipIdx = null;
-  try { localStorage.setItem("live_sel", sel); } catch (er) {} render(); });
+function pick(sym) { sel = sym; tipIdx = null; $("#tip").textContent = ""; try { localStorage.setItem("live_sel", sel); } catch (er) {} render(); }
+function panel(open) { $("#panel").hidden = !open; $("#pick").setAttribute("aria-expanded", open); }
+$("#chips").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return; panel(false); pick(b.dataset.s); window.scrollTo(0, 0); });
+$("#pick").addEventListener("click", () => panel($("#panel").hidden));
+const step = d => { const v = view(), x = cur(); if (!v.length) return; const j = Math.max(0, v.findIndex(s => s === x)); pick(v[(j + d + v.length) % v.length].sym); };
+$("#prev").addEventListener("click", () => step(-1));
+$("#next").addEventListener("click", () => step(1));
 $("#yd").addEventListener("click", () => { withY = !withY; $("#yd").setAttribute("aria-pressed", withY); tipIdx = null;
   try { localStorage.setItem("live_y", withY ? "1" : "0"); } catch (er) {} draw(); });
 $("#yd").setAttribute("aria-pressed", withY);
