@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>盤中看盤</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--card:light-dark(#f4f5f7,#171b21);--ink:light-dark(#16181d,#e8eaed);--mut:light-dark(#646a73,#9aa1ab);--line:light-dark(#dfe2e6,#2a3038);--up:#e5484d;--dn:#2f9e66;--zone:light-dark(rgba(40,110,230,.13),rgba(90,150,255,.17));--zl:light-dark(rgba(140,70,200,.13),rgba(170,110,240,.18));--acc:#f0a020;--stop:#e5484d}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--card:light-dark(#f4f5f7,#171b21);--ink:light-dark(#16181d,#e8eaed);--mut:light-dark(#646a73,#9aa1ab);--line:light-dark(#dfe2e6,#2a3038);--up:#e5484d;--dn:#2f9e66;--zone:light-dark(rgba(40,110,230,.13),rgba(90,150,255,.17));--zl:light-dark(rgba(140,70,200,.13),rgba(170,110,240,.18));--acc:#f0a020;--stop:#e5484d;--t29:rgba(229,72,77,.2);--t23:rgba(240,140,30,.22);--t17:rgba(225,195,30,.26);--t11:rgba(47,158,102,.2)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px}
@@ -44,6 +44,11 @@ form{display:flex;gap:6px}
 input{font:16px/1.2 inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:9em}
 .mut{color:var(--mut);font-size:13px}
 h2{font-size:15px;margin:16px 0 4px}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0 2px;font-size:13px}
+.tools button{min-height:34px;padding:4px 10px;font-size:13px}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 8px;min-height:34px}
+#chips button.hid{opacity:.45;border-style:dashed}
+.sw{display:inline-block;min-width:2.2em;padding:0 4px;border-radius:4px;text-align:center}
 </style>
 </head>
 <body>
@@ -51,11 +56,16 @@ h2{font-size:15px;margin:16px 0 4px}
   <div class="top"><h1>盤中看盤</h1><span class="pill" id="day">—</span><span class="pill" id="src">—</span><span class="pill" id="clock">—</span>
     <button type="button" id="snd">開提醒音</button></div>
   <div id="chips" role="tablist" aria-label="股票"></div>
+  <div class="tools"><label>排序 <select id="sort" aria-label="排序">
+      <option value="list">名單順序</option><option value="state">狀態（訊號、持有、預備在前）</option>
+      <option value="chg">昨天漲幅</option><option value="own">自訂（用 ◀ ▶ 移）</option></select></label>
+    <button type="button" id="mvl" aria-label="這檔往前">◀</button><button type="button" id="mvr" aria-label="這檔往後">▶</button>
+    <button type="button" id="hide">隱藏這檔</button><button type="button" id="showh" aria-pressed="false">顯示隱藏的（0）</button></div>
 </header>
 <main>
   <div id="warn" class="miss"></div>
   <div class="name"><b id="nm">載入中…</b><span class="px" id="px"></span><span id="chg"></span><span id="tags"></span></div>
-  <div class="row"><button type="button" id="yd" aria-pressed="false">含昨天</button><span class="mut" id="leg">藍＝20 天密集區、紫＝長期區、灰框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；紅虛線＝停損</span></div>
+  <div class="row"><button type="button" id="yd" aria-pressed="false">含昨天</button><span class="mut" id="leg">區間底色看轉折：<span class="sw" style="background:var(--t29)">≥29</span> <span class="sw" style="background:var(--t23)">23～28</span> <span class="sw" style="background:var(--t17)">17～22</span> <span class="sw" style="background:var(--t11)">11～16</span>，10 以下藍＝20 天、紫＝長期；灰框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；紅虛線＝停損</span></div>
   <div id="tip">點 K 棒看開高低收</div>
   <svg id="ch" role="img" aria-label="5 分 K 與區間"></svg>
   <div class="card" id="st"></div>
@@ -79,11 +89,37 @@ const hm = ts => { const d = new Date((ts + 8 * 3600) * 1000); return String(d.g
 const slot = ts => { const d = new Date((ts + 8 * 3600) * 1000); return Math.floor(((d.getUTCHours() - 9) * 60 + d.getUTCMinutes()) / 5); };
 const BONUS = 21;   // 加分標記：區間轉折 ≥21（回測：昨漲 ≥3% 組每筆較好，但不顯著；只標示、不改訊號）
 const KIND = {wait: "等待", pend: "預備", signal: "訊號", hold: "持有中", stop: "停損", done: "已出場", skip: "不進", late: "11:00 後"};
+const RANK = {signal: 0, hold: 1, pend: 2, skip: 3, wait: 4, late: 5, stop: 6, done: 7};
+const zfill = z => z[2] >= 29 ? "var(--t29)" : z[2] >= 23 ? "var(--t23)" : z[2] >= 17 ? "var(--t17)" : z[2] >= 11 ? "var(--t11)" : z[3] === "長期" ? "var(--zl)" : "var(--zone)";
+let sortBy = "list", showHid = false;
 let S = null, sel = null, withY = false, lastEv = null, ctx = null, tipIdx = null;
+try { sortBy = localStorage.getItem("live_sort") || "list"; } catch (e) {}
 try { sel = localStorage.getItem("live_sel"); withY = localStorage.getItem("live_y") === "1"; } catch (e) {}
 const svg = $("#ch");
 
-function cur() { return S && (S.syms.find(x => x.sym === sel) || S.syms[0]); }
+// 隱藏、自訂順序只存在這支手機（localStorage），每個看盤日分開；隔天名單換了自動重來
+const uiKey = () => "live_ui_" + ((S && S.session) || "");
+function ui() { try { const u = JSON.parse(localStorage.getItem(uiKey())); if (u && u.hid && u.ord) return u; } catch (e) {} return {hid: [], ord: []}; }
+function saveUi(u) { try { localStorage.setItem(uiKey(), JSON.stringify(u)); } catch (e) {} }
+function view(all) {
+  if (!S) return [];
+  const u = ui();
+  const a = S.syms.map((s, i) => [s, i]).filter(([s]) => all || showHid || !u.hid.includes(s.sym));
+  const k = sortBy === "state" ? ([s, i]) => (RANK[s.status.kind] ?? 9) * 1e4 + i
+    : sortBy === "chg" ? ([s, i]) => -(s.chg_prev || 0) * 1e6 + i * 1e-3
+    : sortBy === "own" ? ([s, i]) => { const j = u.ord.indexOf(s.sym); return j < 0 ? 1e6 + i : j; }
+    : ([s, i]) => i;
+  return a.sort((p, q) => k(p) - k(q)).map(r => r[0]);
+}
+function cur() { const v = view(); return v.find(x => x.sym === sel) || v[0] || null; }
+function move(d) {
+  const x = cur(); if (!x) return;
+  const u = ui(), full = view(true).map(s => s.sym), v = view().map(s => s.sym), j = v.indexOf(x.sym), t = v[j + d];
+  if (t == null) return;
+  const a = full.indexOf(x.sym), b = full.indexOf(t); full[a] = t; full[b] = x.sym;
+  u.ord = full; saveUi(u); sortBy = "own";
+  try { localStorage.setItem("live_sort", "own"); } catch (e) {} render();
+}
 
 function beep() {
   if (!ctx) return;
@@ -107,8 +143,13 @@ function render() {
   src.className = "pill" + (!live || pre || closed ? "" : intl || lag >= 180 ? " bad" : " ok");
   const m = S.meta || {};
   $("#warn").textContent = S.msg || (live && m.next && m.next !== S.session ? "名單是 " + m.asof + " 收盤後算的（給 " + m.next + " 用），不是今天的：電腦上先 git pull（盤中拉也可以，會自動重讀）。" : "");
-  $("#chips").innerHTML = S.syms.map(s => `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}</span><small>${esc(KIND[s.status.kind] || "")} ${s.last != null ? fp(s.last) : ""}</small></button>`).join("");
-  if (!x) { $("#nm").textContent = S.msg || "沒有股票：名單是空的，用下面「加一檔」"; svg.innerHTML = ""; return; }
+  const hid = ui().hid, nh = S.syms.filter(s => hid.includes(s.sym)).length;
+  $("#showh").textContent = (showHid ? "收起隱藏的" : "顯示隱藏的") + "（" + nh + "）";
+  $("#showh").setAttribute("aria-pressed", showHid);
+  $("#hide").textContent = x && hid.includes(x.sym) ? "取消隱藏" : "隱藏這檔";
+  $("#sort").value = sortBy;
+  $("#chips").innerHTML = view().map(s => `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}</span><small>${esc(KIND[s.status.kind] || "")} ${s.last != null ? fp(s.last) : ""}</small></button>`).join("");
+  if (!x) { $("#nm").textContent = S.syms.length ? "全部都隱藏了：按上面「顯示隱藏的」" : S.msg || "沒有股票：名單是空的，用下面「加一檔」"; svg.innerHTML = ""; return; }
   $("#nm").textContent = x.code + " " + x.name;
   const chg = x.last != null ? x.last / x.pc - 1 : null;
   $("#px").textContent = fp(x.last);
@@ -121,7 +162,7 @@ function render() {
   $("#ms").textContent = x.miss && x.miss.length ? "沒通過：" + x.miss.join("、") + "（回測沒涵蓋，訊號要打折看）" : "";
   const ref = x.last ?? x.pc;
   $("#zt").innerHTML = x.zones.concat((x.far || []).map(z => [z[0], z[1], z[2], "遠期（參考）"])).sort((a, b) => Math.abs((a[0] + a[1]) / 2 - ref) - Math.abs((b[0] + b[1]) / 2 - ref)).slice(0, 8)
-    .map(z => `<tr><td>${fp(z[0])}～${fp(z[1])}</td><td>${z[2] >= BONUS && !String(z[3]).startsWith("遠") ? `<b style="color:var(--up)">★${z[2]}</b>` : z[2]}</td><td>${esc(z[3])}</td><td>${pct(((z[0] + z[1]) / 2) / ref - 1)}</td></tr>`).join("");
+    .map(z => `<tr><td>${fp(z[0])}～${fp(z[1])}</td><td>${String(z[3]).startsWith("遠") ? z[2] : `<span class="sw" style="background:${zfill(z)}">${z[2] >= BONUS ? "★" : ""}${z[2]}</span>`}</td><td>${esc(z[3])}</td><td>${pct(((z[0] + z[1]) / 2) / ref - 1)}</td></tr>`).join("");
   $("#ev").innerHTML = S.events.slice().reverse().map(e => `<div><b>${esc(e.t)}</b> ${esc(e.sym)} ${esc(e.text)}</div>`).join("") || '<div class="mut">還沒有</div>';
   draw();
 }
@@ -148,7 +189,7 @@ function draw() {
   const Y = v => T + (hi - v) / (hi - lo) * (H - T - B), X = i => L + (i + 0.5) * cw;
   let s = "";
   x.zones.forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo));
-    s += `<rect x="${L}" y="${y1}" width="${W - L - R}" height="${Math.max(1, y2 - y1)}" fill="${z[3] === "長期" ? "var(--zl)" : "var(--zone)"}"/>`
+    s += `<rect x="${L}" y="${y1}" width="${W - L - R}" height="${Math.max(1, y2 - y1)}" fill="${zfill(z)}"/>`
       + `<text x="${W - R + 3}" y="${(y1 + y2) / 2 + 4}" font-size="10" fill="${z[2] >= BONUS ? "var(--up)" : "var(--mut)"}">${z[2] >= BONUS ? "★" : ""}${fp(z[0])}</text>`; });
   (x.far || []).forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo));
     s += `<rect x="${L + 0.5}" y="${y1}" width="${W - L - R - 1}" height="${Math.max(1, y2 - y1)}" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/>`
@@ -183,7 +224,8 @@ async function poll() {
     if (!r.ok) throw new Error(r.status);
     S = await r.json();
     const top = S.events.length ? S.events[S.events.length - 1].id : 0;
-    if (lastEv != null && S.events.some(e => e.id > lastEv && ["pend", "signal", "hold", "stop", "done"].includes(e.kind))) beep();
+    const hidc = S.syms.filter(s => ui().hid.includes(s.sym)).map(s => s.code + " ");   // 隱藏的不響
+    if (lastEv != null && S.events.some(e => e.id > lastEv && ["pend", "signal", "hold", "stop", "done"].includes(e.kind) && !hidc.some(c => String(e.sym).startsWith(c)))) beep();
     lastEv = top;
     render();
   } catch (e) {
@@ -196,6 +238,13 @@ $("#chips").addEventListener("click", e => { const b = e.target.closest("button[
 $("#yd").addEventListener("click", () => { withY = !withY; $("#yd").setAttribute("aria-pressed", withY); tipIdx = null;
   try { localStorage.setItem("live_y", withY ? "1" : "0"); } catch (er) {} draw(); });
 $("#yd").setAttribute("aria-pressed", withY);
+$("#sort").addEventListener("change", e => { sortBy = e.target.value; try { localStorage.setItem("live_sort", sortBy); } catch (er) {} render(); });
+$("#mvl").addEventListener("click", () => move(-1));
+$("#mvr").addEventListener("click", () => move(1));
+$("#hide").addEventListener("click", () => { const x = cur(); if (!x) return; const u = ui(), j = u.hid.indexOf(x.sym);
+  if (j >= 0) u.hid.splice(j, 1); else { u.hid.push(x.sym); if (!showHid) { const v = view().filter(s => s.sym !== x.sym); sel = v.length ? v[0].sym : null; } }
+  saveUi(u); render(); });
+$("#showh").addEventListener("click", () => { showHid = !showHid; render(); });
 $("#snd").addEventListener("click", () => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); beep(); $("#snd").textContent = "提醒音已開"; } catch (e) { $("#snd").textContent = "這個瀏覽器不能出聲"; } });
 $("#addf").addEventListener("submit", async e => { e.preventDefault(); const c = $("#code").value.trim(); if (!c) return;
   try { const r = await fetch("api/add?code=" + encodeURIComponent(c)); $("#addmsg").textContent = r.ok ? c + " 加入中（抓資料約十幾秒）" : "代號不對"; } catch (er) { $("#addmsg").textContent = "連不到電腦"; }
