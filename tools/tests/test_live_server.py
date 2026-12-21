@@ -203,3 +203,13 @@ class TestServer(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestShadowTags(unittest.TestCase):
+    def test_tags(self):
+        bar = lambda o, h, l, c: M.Bar(0, o, h, l, c, 1.0)
+        self.assertEqual(M.shadow_tags(bar(100, 105, 99, 105), 0.05), (True, False))     # 收最高
+        self.assertEqual(M.shadow_tags(bar(100, 106, 99, 105), 0.05), (False, False))    # 有上影線
+        self.assertEqual(M.shadow_tags(bar(100, 110, 99, 110), 0.10), (False, False))    # 漲停鎖住
+        self.assertEqual(M.shadow_tags(bar(100, 110, 99, 109), 0.095), (False, True))    # 漲停沒鎖
+        self.assertEqual(M.shadow_tags(bar(100, 102, 99, 102), 0.02), (False, False))    # 沒漲 3%

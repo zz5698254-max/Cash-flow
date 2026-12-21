@@ -378,6 +378,7 @@ def scan_next_day(sym: str, bars5: list[Bar], daily: list[Bar], min_up: float = 
     rng = d.high - d.low
     return {"sym": sym, "day": last, "close": close, "chg": chg, "vol_lots": d.volume / 1000,
             "clv": (d.close - d.low) / rng if rng > 0 else 1.0,   # 收在當天高低的位置（1＝收最高；一字漲停算 1）
+            "flat": d.high <= max(d.open, d.close) * (1 + 1e-9),   # 沒有上影線（收在當天最高或開在最高）
             "zones": above, "width": width}
 
 

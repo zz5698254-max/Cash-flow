@@ -235,6 +235,7 @@ class Board:
         chg = pc / ppc - 1
         rng = prev[-1].high - prev[-1].low
         clv = (pc - prev[-1].low) / rng if rng > 0 else 1.0
+        nsh, lbrk = M.shadow_tags(prev[-1], chg)
         miss = list((info or {}).get("miss") or [])
         if not info:
             if chg < MIN_UP:
@@ -248,7 +249,7 @@ class Board:
         yday = [b for b in b5 if b.time().date() == prev[-1].time().date() and 0 <= M.minute_of(b) < 270]
         name = (info or {}).get("name") or M.stock_name(sym) or ""
         return {"code": sym.split(".")[0], "sym": sym, "name": name, "pc": pc, "chg_prev": chg,
-                "lim": chg >= LIMIT_UP, "hc": chg >= MIN_UP and clv >= CLOSE_HIGH, "pin": bool((info or {}).get("pin")), "manual": info is None, "miss": miss,
+                "lim": chg >= LIMIT_UP, "hc": chg >= MIN_UP and clv >= CLOSE_HIGH, "nsh": nsh, "lbrk": lbrk, "pin": bool((info or {}).get("pin")), "manual": info is None, "miss": miss,
                 "zones": zones, "far": far, "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
                 "status": {"kind": "wait", "text": "等開盤資料…", "lines": [], "marks": []}}
 
@@ -357,7 +358,7 @@ class Board:
                                           "yday", "bars", "src", "status")}
                 row.update(zones=[list(M.round_zone(z[0], z[1])) + [z[2], z[3]] for z in it["zones"]],
                            far=[list(M.round_zone(z[0], z[1])) + [z[2]] for z in it.get("far", [])],
-                           last=it.get("last"), t_data=it["t_data"])
+                           last=it.get("last"), t_data=it["t_data"], nsh=it.get("nsh", False), lbrk=it.get("lbrk", False))
                 syms.append(row)
             return {"session": self.session.isoformat() if self.session else None, "msg": self.msg,
                     "updated": f"{self.updated:%H:%M:%S}" if self.updated else None,

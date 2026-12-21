@@ -73,6 +73,14 @@ def below_tick(x: float) -> float:
     return round((math.ceil(x / t - 1e-9) - 1) * t, 6)
 
 
+def shadow_tags(d, chg: float) -> tuple[bool, bool]:
+    """前一天日 K d、漲幅 chg → (無上影線, 漲停沒鎖)。只是標記，不篩股票、不改訊號。
+    無上影線：漲 3%～9.5%、收在當天最高（3～9.5% 組盲空 +0.67%（t 2.5，218 天）、二攻 +0.33%（t 1.2，82 筆））。
+    漲停沒鎖：漲 ≥9.5% 但收在當天最高以下（56 天盲空 −0.82%，別盲空）。validation/2026-12-21_昨日上影線分組.md"""
+    flat = d.high <= max(d.open, d.close) * (1 + 1e-9)
+    return 0.03 <= chg < 0.095 and flat, chg >= 0.095 and not flat
+
+
 def round_zone(lo: float, hi: float) -> tuple[float, float]:
     t = tick(lo)
     return round(int(lo / t + 1e-9) * t, 2), round(ceil_tick(hi), 2)
@@ -374,7 +382,9 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
         near = [z for z in sorted(zs) if z[1] > pc][:3]
         d = prev[-1]
         hc = d.high == d.low or (d.close - d.low) / (d.high - d.low) >= 0.95   # 收最高（漲停的只說漲停）
-        print(f"{sym}：昨收 {fp(pc)}（{chg:+.1%}{'，昨天漲停，優先' if chg >= 0.095 else '，昨天收最高，優先' if hc else ''}），上方的區 " +
+        nsh, lbrk = shadow_tags(d, chg)
+        print(f"{sym}：昨收 {fp(pc)}（{chg:+.1%}{'，昨天漲停，優先' if chg >= 0.095 else '，昨天收最高，優先' if hc else ''}"
+              f"{'，無上影線' if nsh else ''}{'，漲停沒鎖：別盲空' if lbrk else ''}），上方的區 " +
               "、".join(f"{fp(round_zone(a, b)[0])}～{fp(round_zone(a, b)[1])}" for a, b, _ in near))
         plan[sym] = (pc, zs)
         time.sleep(1)

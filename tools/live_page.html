@@ -148,14 +148,15 @@ function render() {
   $("#showh").setAttribute("aria-pressed", showHid);
   $("#hide").textContent = x && hid.includes(x.sym) ? "取消隱藏" : "隱藏這檔";
   $("#sort").value = sortBy;
-  $("#chips").innerHTML = view().map(s => `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}</span><small>${esc(KIND[s.status.kind] || "")} ${s.last != null ? fp(s.last) : ""}</small></button>`).join("");
+  $("#chips").innerHTML = view().map(s => `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}${s.lbrk ? " ⚠" : ""}</span><small>${esc(KIND[s.status.kind] || "")} ${s.last != null ? fp(s.last) : ""}</small></button>`).join("");
   if (!x) { $("#nm").textContent = S.syms.length ? "全部都隱藏了：按上面「顯示隱藏的」" : S.msg || "沒有股票：名單是空的，用下面「加一檔」"; svg.innerHTML = ""; return; }
   $("#nm").textContent = x.code + " " + x.name;
   const chg = x.last != null ? x.last / x.pc - 1 : null;
   $("#px").textContent = fp(x.last);
   $("#px").className = "px " + (chg > 0 ? "up" : chg < 0 ? "dn" : "");
   $("#chg").innerHTML = `<span class="${chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${pct(chg)}</span> <span class="mut">昨收 ${fp(x.pc)}（昨天 ${pct(x.chg_prev)}）</span>`;
-  $("#tags").innerHTML = (x.lim ? '<span class="tag lim">昨天漲停</span> ' : x.hc ? '<span class="tag lim">昨天收最高</span> ' : "") + (x.pin ? '<span class="tag">備選</span> ' : "") + (x.manual ? '<span class="tag">自己加的</span>' : "");
+  $("#tags").innerHTML = (x.lim ? '<span class="tag lim">昨天漲停</span> ' : x.hc ? '<span class="tag lim">昨天收最高</span> ' : "")
+    + (x.nsh ? '<span class="tag lim">無上影線</span> ' : "") + (x.lbrk ? '<span class="tag" style="border-color:var(--acc);color:var(--acc)">漲停沒鎖：別盲空</span> ' : "") + (x.pin ? '<span class="tag">備選</span> ' : "") + (x.manual ? '<span class="tag">自己加的</span>' : "");
   const st = $("#st");
   st.className = "card k-" + x.status.kind;
   st.textContent = (KIND[x.status.kind] || "") + "：" + (x.status.text || "");

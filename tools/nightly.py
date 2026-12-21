@@ -104,6 +104,11 @@ def attach_zones(r: dict, b5, b60) -> bool:
     return bool(above or inside)
 
 
+def shadow(r: dict) -> dict:
+    """無上影線（3～9.5% 收在當天最高）、漲停沒鎖（≥9.5% 收在最高以下，別盲空）；只標記。和 zone_tool_mobile.shadow_tags 同一個定義。"""
+    return {"nsh": MIN_UP <= r["chg"] < LIMIT_UP and r["flat"], "lbrk": r["chg"] >= LIMIT_UP and not r["flat"]}
+
+
 def watch_key(r: dict):
     """名單排序：昨天漲停或收最高的排前面（兩年回測二攻贏盲空的就是這兩組，§7.26），組內照漲幅。"""
     return (not (r.get("lim") or r.get("hc")), -r["chg"])
@@ -129,7 +134,7 @@ def pin_rows(asof: dt.date, rank_path: str, skip: set[str] = frozenset()) -> lis
         ov = ZT.overhead([b for b in d1 if b.time(8).date() <= asof])
         row = {"sym": s.split(".")[0], "ysym": s, "close": round(r["close"], 2), "chg": r["chg"],
                "lots": r["vol_lots"], "dd120": ov["dd"] if ov else None, "above120": ov["above"] if ov else None,
-               "pin": True, "lim": r["chg"] >= LIMIT_UP, "clv": round(r["clv"], 3), "hc": r["chg"] >= MIN_UP and r["clv"] >= CLOSE_HIGH}
+               "pin": True, "lim": r["chg"] >= LIMIT_UP, "clv": round(r["clv"], 3), "hc": r["chg"] >= MIN_UP and r["clv"] >= CLOSE_HIGH, **shadow(r)}
         P.tag_rows([row], rank_path)
         has_zone = attach_zones(row, b5, b60)
         miss = []
@@ -231,7 +236,7 @@ def main(argv=None) -> int:
             continue
         cache[s] = b5
         rows.append({"sym": s.split(".")[0], "ysym": s, "close": round(r["close"], 2), "chg": r["chg"],
-                     "lim": r["chg"] >= LIMIT_UP, "clv": round(r["clv"], 3), "hc": r["chg"] >= MIN_UP and r["clv"] >= CLOSE_HIGH,
+                     "lim": r["chg"] >= LIMIT_UP, "clv": round(r["clv"], 3), "hc": r["chg"] >= MIN_UP and r["clv"] >= CLOSE_HIGH, **shadow(r),
                      "lots": r["vol_lots"], "dd120": ov["dd"] if ov else None, "above120": ov["above"] if ov else None})
     cut = P.tag_rows(rows, f"{rk_dir}/tw_rank.json")
     tagged = [r for r in rows if r["vol5k"] and r["top100"]]  # 使用者要求：兩個標籤都要有
