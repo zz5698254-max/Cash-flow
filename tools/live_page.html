@@ -55,7 +55,7 @@ h2{font-size:15px;margin:16px 0 4px}
 <main>
   <div id="warn" class="miss"></div>
   <div class="name"><b id="nm">載入中…</b><span class="px" id="px"></span><span id="chg"></span><span id="tags"></span></div>
-  <div class="row"><button type="button" id="yd" aria-pressed="false">含昨天</button><span class="mut" id="leg">藍＝20 天密集區、紫＝長期區、灰框＝遠期（兩年，參考，不出訊號）；紅虛線＝停損</span></div>
+  <div class="row"><button type="button" id="yd" aria-pressed="false">含昨天</button><span class="mut" id="leg">藍＝20 天密集區、紫＝長期區、灰框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；紅虛線＝停損</span></div>
   <div id="tip">點 K 棒看開高低收</div>
   <svg id="ch" role="img" aria-label="5 分 K 與區間"></svg>
   <div class="card" id="st"></div>
@@ -77,6 +77,7 @@ const fp = x => x == null ? "—" : (+x).toLocaleString("en-US", {maximumFractio
 const pct = x => x == null ? "—" : (x >= 0 ? "+" : "") + (x * 100).toFixed(2) + "%";
 const hm = ts => { const d = new Date((ts + 8 * 3600) * 1000); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
 const slot = ts => { const d = new Date((ts + 8 * 3600) * 1000); return Math.floor(((d.getUTCHours() - 9) * 60 + d.getUTCMinutes()) / 5); };
+const BONUS = 21;   // 加分標記：區間轉折 ≥21（回測：昨漲 ≥3% 組每筆較好，但不顯著；只標示、不改訊號）
 const KIND = {wait: "等待", pend: "預備", signal: "訊號", hold: "持有中", stop: "停損", done: "已出場", skip: "不進", late: "11:00 後"};
 let S = null, sel = null, withY = false, lastEv = null, ctx = null, tipIdx = null;
 try { sel = localStorage.getItem("live_sel"); withY = localStorage.getItem("live_y") === "1"; } catch (e) {}
@@ -120,7 +121,7 @@ function render() {
   $("#ms").textContent = x.miss && x.miss.length ? "沒通過：" + x.miss.join("、") + "（回測沒涵蓋，訊號要打折看）" : "";
   const ref = x.last ?? x.pc;
   $("#zt").innerHTML = x.zones.concat((x.far || []).map(z => [z[0], z[1], z[2], "遠期（參考）"])).sort((a, b) => Math.abs((a[0] + a[1]) / 2 - ref) - Math.abs((b[0] + b[1]) / 2 - ref)).slice(0, 8)
-    .map(z => `<tr><td>${fp(z[0])}～${fp(z[1])}</td><td>${z[2]}</td><td>${esc(z[3])}</td><td>${pct(((z[0] + z[1]) / 2) / ref - 1)}</td></tr>`).join("");
+    .map(z => `<tr><td>${fp(z[0])}～${fp(z[1])}</td><td>${z[2] >= BONUS && !String(z[3]).startsWith("遠") ? `<b style="color:var(--up)">★${z[2]}</b>` : z[2]}</td><td>${esc(z[3])}</td><td>${pct(((z[0] + z[1]) / 2) / ref - 1)}</td></tr>`).join("");
   $("#ev").innerHTML = S.events.slice().reverse().map(e => `<div><b>${esc(e.t)}</b> ${esc(e.sym)} ${esc(e.text)}</div>`).join("") || '<div class="mut">還沒有</div>';
   draw();
 }
@@ -148,7 +149,7 @@ function draw() {
   let s = "";
   x.zones.forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo));
     s += `<rect x="${L}" y="${y1}" width="${W - L - R}" height="${Math.max(1, y2 - y1)}" fill="${z[3] === "長期" ? "var(--zl)" : "var(--zone)"}"/>`
-      + `<text x="${W - R + 3}" y="${(y1 + y2) / 2 + 4}" font-size="10" fill="var(--mut)">${fp(z[0])}</text>`; });
+      + `<text x="${W - R + 3}" y="${(y1 + y2) / 2 + 4}" font-size="10" fill="${z[2] >= BONUS ? "var(--up)" : "var(--mut)"}">${z[2] >= BONUS ? "★" : ""}${fp(z[0])}</text>`; });
   (x.far || []).forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo));
     s += `<rect x="${L + 0.5}" y="${y1}" width="${W - L - R - 1}" height="${Math.max(1, y2 - y1)}" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/>`
       + `<text x="${W - R + 3}" y="${(y1 + y2) / 2 + 4}" font-size="10" fill="var(--mut)">${fp(z[0])}遠</text>`; });

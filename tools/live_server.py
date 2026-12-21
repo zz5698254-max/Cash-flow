@@ -73,6 +73,15 @@ def _ln(y: float, label: str, kind: str) -> dict:
     return {"y": round(y, 4), "label": label, "kind": kind}
 
 
+BONUS_TURNS = 21   # 加分標記：區間轉折 ≥21（validation/2026-12-21_密集區轉折門檻.md；只標出來，不改訊號規則）
+
+
+def bonus(zs: list, lo: float, hi: float) -> str:
+    """這個區間的轉折數 ≥ BONUS_TURNS 就回傳加分字樣（20 天、長期同一個門檻）。"""
+    n = next((z[2] for z in zs if abs(z[0] - lo) < 1e-9 and abs(z[1] - hi) < 1e-9), 0)
+    return f"【加分：轉折 {n} ≥{BONUS_TURNS}】" if n >= BONUS_TURNS else ""
+
+
 def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int) -> dict:
     """今天的 5 分 K（bars，含還沒收完的最後一根）→ 狀態。
     kind：wait 等待／pend 預備／signal 訊號剛成立（下一根開盤空）／skip 下一根開盤已經過停損，不進／
@@ -89,7 +98,7 @@ def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int) ->
         out.update(stop=stop, marks=[{"ts": sig.ts, "label": "訊號"}])
         out["lines"].append(_ln(stop, f"停損 {fp(stop)}", "stop"))
         zr = M.round_zone(lo, hi)
-        head = f"{sig.time():%H:%M} 那根收 {fp(sig.close)}，{kind}（區間 {fp(zr[0])}～{fp(zr[1])}）"
+        head = f"{sig.time():%H:%M} 那根收 {fp(sig.close)}，{kind}（區間 {fp(zr[0])}～{fp(zr[1])}）{bonus(zs, lo, hi)}"
         if i + 1 >= len(bars):
             out.update(kind="signal", text=f"★ {head} → 下一根開盤空，停損 {fp(stop)}，抱到 13:20")
             return out
@@ -139,7 +148,7 @@ def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int) ->
             out["marks"].append({"ts": closed[p["i1"]].ts, "label": "預備"})
             out["lines"] += [_ln(h1, f"一攻高 {fp(h1)}", "pend"), _ln(low1, f"第一次收破那根低 {fp(low1)}", "pend"),
                              _ln(stp, f"停損（目前）{fp(stp)}", "stop")]
-            msgs.append(f"◎ 預備：{closed[p['i1']].time():%H:%M} 那根第一次收回區間下緣（區間 {fp(M.ceil_tick(lo))}～"
+            msgs.append(bonus(zs, lo, hi) + f"◎ 預備：{closed[p['i1']].time():%H:%M} 那根第一次收回區間下緣（區間 {fp(M.ceil_tick(lo))}～"
                         f"{fp(M.below_tick(hi))}，一攻高 {fp(h1)}）。盯二攻：① 反彈碰到 {fp(M.ceil_tick(lo))} 以上、最高不超過 "
                         f"{fp(h1)}，5 分 K 再收在 {fp(M.below_tick(lo))} 以下 → 進；② 反彈到 {fp(M.ceil_tick(lo - 0.5 * w))}～"
                         f"{fp(M.below_tick(lo))}（沒碰到 {fp(M.ceil_tick(lo))}），5 分 K 收在 {fp(M.below_tick(low1))} 以下 → 進。"

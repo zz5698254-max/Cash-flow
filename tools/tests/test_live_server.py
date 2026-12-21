@@ -49,6 +49,13 @@ class TestEvaluate(unittest.TestCase):
         live = L.evaluate(b, done_at(b, 5), 98, ZONES, 35)       # 最後一根還沒收完：一樣算持有，現價用它
         self.assertEqual(live["kind"], "hold")
 
+    def test_bonus_turns(self):
+        b = bars_of(BASE)
+        self.assertNotIn("加分", L.evaluate(b[:5], done_at(b, 4), 98, ZONES, 25)["text"])
+        z21 = [(100.0, 102.0, 21, "20天"), (95.0, 96.0, 6, "長期")]
+        self.assertIn("加分：轉折 21", L.evaluate(b[:3], done_at(b, 2), 98, z21, 15)["text"])   # 預備
+        self.assertIn("加分：轉折 21", L.evaluate(b[:5], done_at(b, 4), 98, z21, 25)["text"])   # 訊號
+
     def test_stop_skip_done_late(self):
         b = bars_of(BASE + [(97.4, 103, 97, 102)])
         st = L.evaluate(b, done_at(b, 7), 98, ZONES, 40)
