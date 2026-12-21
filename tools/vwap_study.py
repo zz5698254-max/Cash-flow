@@ -119,7 +119,9 @@ def day_rules(c, zs) -> dict:
     return out
 
 
-def collect(sj_dir: str, daily_dir: str, end: dt.date, universe: set) -> list[dict]:
+def collect(sj_dir: str, daily_dir: str, end: dt.date, universe: set, fn=None) -> list[dict]:
+    """fn(c, zs) → {規則: 淨報酬}；不給＝day_rules（均價線）。"""
+    fn = fn or day_rules
     files = sorted(f for f in os.listdir(sj_dir) if f.endswith("_5m_sj.json"))
     rows = []
     for n, f in enumerate(files, 1):
@@ -149,7 +151,7 @@ def collect(sj_dir: str, daily_dir: str, end: dt.date, universe: set) -> list[di
             zs = ZT.merge_zones(zm[c.day]["密集"], ZT.long_zones([b for d in days60[max(0, j - ZT.LONG_DAYS):j] for b in d], pc))
             row = {"day": c.day, "sym": sym, "prev": pc / daily[i - 2].close - 1}
             row.update(features(daily, i))
-            row["r"] = day_rules(c, zs)
+            row["r"] = fn(c, zs)
             rows.append(row)
     return rows
 
