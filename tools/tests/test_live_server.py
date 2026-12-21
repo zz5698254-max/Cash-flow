@@ -213,3 +213,22 @@ class TestShadowTags(unittest.TestCase):
         self.assertEqual(M.shadow_tags(bar(100, 110, 99, 110), 0.10), (False, False))    # 漲停鎖住
         self.assertEqual(M.shadow_tags(bar(100, 110, 99, 109), 0.095), (False, True))    # 漲停沒鎖
         self.assertEqual(M.shadow_tags(bar(100, 102, 99, 102), 0.02), (False, False))    # 沒漲 3%
+
+
+class TestGroups(unittest.TestCase):
+    def test_parse_groups(self):
+        html = ('"sectorName":"櫃電子商務","x":1,"stockList":[{"categoryName":"雲端產業","categoryRankDay":"+1%","categoryLabel":"概念股"},'
+                '{"categoryName":"中信","categoryLabel":"集團股"}]')
+        self.assertEqual(L.parse_groups(html), {"ind": "電子商務", "con": ["雲端產業"]})
+
+    def test_themes_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "themes.txt")
+            L.save_theme("6690", "資安", p)
+            L.save_theme("6214.TW", "資安", p)
+            L.save_theme("3017", "散熱", p)
+            self.assertEqual(L.load_themes(p), {"6690": "資安", "6214": "資安", "3017": "散熱"})
+            L.save_theme("6690", "散熱", p)          # 換族群
+            L.save_theme("6214", "", p)              # 拿掉
+            self.assertEqual(L.load_themes(p), {"6690": "散熱", "3017": "散熱"})
+            self.assertTrue(open(p, encoding="utf-8").read().startswith("#"))

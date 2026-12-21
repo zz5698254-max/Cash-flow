@@ -31,6 +31,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import secrets
 import socket
 import sys
@@ -46,6 +47,8 @@ import zone_tool_mobile as M  # noqa: E402
 ROOT = os.path.dirname(HERE)
 LIST_FILE = os.path.join(ROOT, "validation", "page", "playbook_data.json")
 TOKEN_FILE = os.path.join(ROOT, "data", "live_token.txt")
+THEME_FILE = os.path.join(ROOT, "data", "themes.txt")          # 使用者自己的族群（手機上設，也可以直接改檔）
+GROUP_CACHE = os.path.join(ROOT, "data", "live_groups.json")   # 奇摩的產業／概念股（快取，不進 git）
 PAGE_FILE = os.path.join(HERE, "live_page.html")
 TZ = M.TZ
 MIN_UP, LIMIT_UP, MIN_PRICE = 0.03, 0.095, 50
@@ -182,6 +185,68 @@ def load_list(path: str = LIST_FILE) -> tuple[list[dict], dict]:
     return rows, d.get("meta", {})
 
 
+# ---------- 族群：奇摩產業類別＋概念股（自動）、使用者族群（data/themes.txt） ----------
+def parse_groups(html: str) -> dict:
+    """奇摩基本資料頁 → {"ind": 產業類別, "con": [概念股…]}（概念股是奇摩的分類，偏舊，只當參考）。"""
+    m = re.search(r'"sectorName":"([^"]*)"', html)
+    con: list[str] = []
+    for blk in re.findall(r'"stockList":\[(.*?)\]', html):
+        for c, lab in re.findall(r'"categoryName":"([^"]*)".*?"categoryLabel":"([^"]*)"', blk):
+            if lab == "概念股" and c not in con:
+                con.append(c)
+    ind = m.group(1) if m else None
+    if ind and ind.startswith("櫃"):            # 上櫃的產業名前面多一個「櫃」
+        ind = ind[1:]
+    return {"ind": ind, "con": con[:5]}
+
+
+def load_themes(path: str = THEME_FILE) -> dict[str, str]:
+    """data/themes.txt：一行一個族群「資安：6690 6214 4739」（冒號全形半形都可以；代號用空白、逗號、頓號隔開；# 開頭是註解）。
+    回傳 {代號: 族群}；同一個代號寫在兩行，後面的算。"""
+    out: dict[str, str] = {}
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        return out
+    for ln in lines:
+        ln = ln.strip()
+        if not ln or ln.startswith("#"):
+            continue
+        name, sep, rest = ln.replace(":", "：").partition("：")
+        if not sep or not name.strip():
+            continue
+        for c in re.split(r"[\s,，、]+", rest):
+            if c:
+                out[c.split(".")[0].upper()] = name.strip()
+    return out
+
+
+def save_theme(code: str, theme: str, path: str = THEME_FILE) -> None:
+    """把代號放進某個族群（theme 空字串＝拿掉）。保留註解和其他族群的順序。"""
+    code = code.split(".")[0].upper()
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        lines = ["# 族群（盤中看盤「設族群」會改這個檔；也可以直接改）。一行一個：族群名：代號 代號 …",
+                 "# 例：資安：6690 6214"]
+    out, done = [], False
+    for ln in lines:
+        name, sep, rest = ln.replace(":", "：").partition("：")
+        if ln.strip().startswith("#") or not sep:
+            out.append(ln)
+            continue
+        codes = [c for c in re.split(r"[\s,，、]+", rest) if c and c.split(".")[0].upper() != code]
+        if theme and name.strip() == theme:
+            codes.append(code)
+            done = True
+        if codes:
+            out.append(f"{name.strip()}：{' '.join(codes)}")
+    if theme and not done:
+        out.append(f"{theme}：{code}")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+
+
 def session_day(now: dt.datetime, live_day: dt.date | None) -> dt.date:
     """看哪一天：平日 8:00 以後＝今天（開盤前也是今天的區間）；其他時間＝最近有成交的那天。"""
     if now.weekday() < 5 and now.hour >= 8:
@@ -209,6 +274,12 @@ class Board:
         self.updated = None
         self.queue: list[str] = []
         self.msg = "啟動中…"
+        try:
+            self.groups: dict[str, dict] = json.load(open(GROUP_CACHE, encoding="utf-8"))
+        except (OSError, ValueError):
+            self.groups = {}
+        self.themes: dict[str, str] = {}
+        self.theme_mtime = None
 
     # ---------- 準備（開盤前的資料：區間、昨收） ----------
     def prepare(self, code: str, info: dict | None = None) -> dict | None:
@@ -248,10 +319,43 @@ class Board:
             miss.append("沒有密集區")
         yday = [b for b in b5 if b.time().date() == prev[-1].time().date() and 0 <= M.minute_of(b) < 270]
         name = (info or {}).get("name") or M.stock_name(sym) or ""
+        self.group_of(sym)
         return {"code": sym.split(".")[0], "sym": sym, "name": name, "pc": pc, "chg_prev": chg,
                 "lim": chg >= LIMIT_UP, "hc": chg >= MIN_UP and clv >= CLOSE_HIGH, "nsh": nsh, "lbrk": lbrk, "pin": bool((info or {}).get("pin")), "manual": info is None, "miss": miss,
                 "zones": zones, "far": far, "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
                 "status": {"kind": "wait", "text": "等開盤資料…", "lines": [], "marks": []}}
+
+    def group_of(self, sym: str) -> dict:
+        """奇摩產業／概念股，抓過的存在 data/live_groups.json（7 天內不重抓）。"""
+        g = self.groups.get(sym)
+        today = dt.date.today().isoformat()
+        if g and g.get("at", "") >= (dt.date.today() - dt.timedelta(days=7)).isoformat():
+            return g
+        try:
+            g = dict(parse_groups(M._get(f"https://tw.stock.yahoo.com/quote/{sym}/profile", 1).decode("utf-8", "ignore")), at=today)
+        except Exception:  # noqa: BLE001
+            return g or {"ind": None, "con": []}
+        self.groups[sym] = g
+        try:
+            with open(GROUP_CACHE, "w", encoding="utf-8") as f:
+                json.dump(self.groups, f, ensure_ascii=False)
+        except OSError:
+            pass
+        return g
+
+    def theme_map(self) -> dict[str, str]:
+        try:
+            mt = os.path.getmtime(THEME_FILE)
+        except OSError:
+            mt = None
+        if mt != self.theme_mtime:
+            self.themes, self.theme_mtime = load_themes(), mt
+        return self.themes
+
+    def set_theme(self, code: str, theme: str) -> None:
+        with self.lock:
+            save_theme(code, theme)
+            self.theme_mtime = None
 
     def note(self, text: str, sym: str = "", kind: str = "info") -> None:
         now = dt.datetime.now(TZ)
@@ -350,6 +454,7 @@ class Board:
         return live[0][-1].time().date() if live and live[0] else None
 
     def state(self) -> dict:
+        themes = self.theme_map()
         with self.lock:
             syms = []
             for s in self.order:
@@ -358,7 +463,9 @@ class Board:
                                           "yday", "bars", "src", "status")}
                 row.update(zones=[list(M.round_zone(z[0], z[1])) + [z[2], z[3]] for z in it["zones"]],
                            far=[list(M.round_zone(z[0], z[1])) + [z[2]] for z in it.get("far", [])],
-                           last=it.get("last"), t_data=it["t_data"], nsh=it.get("nsh", False), lbrk=it.get("lbrk", False))
+                           last=it.get("last"), t_data=it["t_data"], nsh=it.get("nsh", False), lbrk=it.get("lbrk", False),
+                           theme=themes.get(it["code"], ""), ind=(self.groups.get(s) or {}).get("ind"),
+                           con=(self.groups.get(s) or {}).get("con", []))
                 syms.append(row)
             return {"session": self.session.isoformat() if self.session else None, "msg": self.msg,
                     "updated": f"{self.updated:%H:%M:%S}" if self.updated else None,
@@ -426,6 +533,15 @@ def make_handler(board, token: str, page_file: str = PAGE_FILE):
                 if not code or len(code) > 12 or not all(ch.isalnum() or ch == "." for ch in code):
                     return self._send(400, "代號不對".encode("utf-8"))
                 board.add(code)
+                return self._send(200, b"ok")
+            if rest == "api/theme":                 # 設族群：?code=6690&g=資安（g 空白＝拿掉）
+                q = parse_qs(u.query, keep_blank_values=True)
+                code = (q.get("code") or [""])[0].strip().upper()
+                g = (q.get("g") or [""])[0].strip()
+                if not code or len(code) > 12 or not all(ch.isalnum() or ch == "." for ch in code) \
+                        or len(g) > 12 or any(ch in g for ch in "：:#\r\n\t,，、 "):
+                    return self._send(400, "代號或族群名不對（族群名 12 字內，不要有冒號、逗號、空白）".encode("utf-8"))
+                board.set_theme(code, g)
                 return self._send(200, b"ok")
             return self._send(404, b"not found")
 
