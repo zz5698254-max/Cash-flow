@@ -66,7 +66,7 @@ def day_detail(c, zs) -> dict:
     t = T.trade(c, e) if e else None
     if not t:
         return {}
-    return {"second": t["ret"], "d": [[I.minute_of(b) // 5] + x for b, x in zip(c.bars, pack(c.bars, 1000))], "k": pack(c.hist[-120:], 1000), "pc": rnd(c.prev_close),
+    return {"second": t["ret"], "d": [[I.minute_of(b) // 5] + x for b, x in zip(c.bars, pack(c.bars))], "k": pack(c.hist[-120:], 1000), "pc": rnd(c.prev_close),
             "z": [[rnd(z[0]), rnd(z[1]), z[2], 1 if z[3] == "長期" else 0] for z in zs if z[1] > c.prev_close * .88 and z[0] < c.prev_close * 1.12],
             "i": t["i_sig"], "e": t["i_e"], "x": t["j"], "px": rnd(t["entry"]), "ex": rnd(t["exit"]), "st": rnd(t["stop"]), "why": t["why"], "ty": "碰回區間" if e.setup == "S2H" else "沒碰回區間",
             "sg": ZT.surged(c.hist), "pd": c.hist[-1].time(8).date()}
@@ -98,7 +98,9 @@ def build(sel: list, batch: int) -> list:
         for d in want:
             r = got.get((d, sym))
             if r:
-                r["y"] = [[I.minute_of(b) // 5] + x for b, x in zip(yd[r["r"]["pd"]], pack(yd[r["r"]["pd"]], 1000)) if 0 <= I.minute_of(b) < I.CONT_END]
+                pd, on = r["r"]["pd"], lambda q: [b for b in yd[q] if 0 <= I.minute_of(b) < I.CONT_END]      # 永豐分 K 的量本來就是張
+                r["y"] = [[I.minute_of(b) // 5] + x for b, x in zip(on(pd), pack(on(pd)))]
+                r["w"] = [rnd(b.close) for q in sorted(q for q in yd if q < pd)[-3:] for b in on(q)][-39:]     # 更早的收盤，讓均線從昨天第一根就有
     out = []
     for s in sel:
         r = got[s["day"], s["sym"]]
@@ -108,7 +110,7 @@ def build(sel: list, batch: int) -> list:
         out.append({"id": sid(s["day"], s["sym"]), "b": batch, "code": s["sym"].split(".")[0], "name": (names.get(s["sym"]) or {}).get("name") or "", "day": s["day"].isoformat(),
                     "ret": round(v["second"], 5), "chg": round(s["prev"], 4), "gap": round(s["gap"], 4), "ush": round(s["ush"], 3),
                     "m1": round(tw[k - 1].close / tw[k - 2].close - 1, 4) if k else None, "m0": round(tw[k].open / tw[k - 1].close - 1, 4) if k else None,
-                    **{q: v[q] for q in ("pc", "z", "i", "e", "x", "px", "ex", "st", "why", "ty", "sg", "k", "d")}, "y": r["y"]})
+                    **{q: v[q] for q in ("pc", "z", "i", "e", "x", "px", "ex", "st", "why", "ty", "sg", "k", "d")}, "y": r["y"], "w": r["w"]})
     return out
 
 
