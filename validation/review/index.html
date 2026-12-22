@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>進場樣本排查</title>
+<meta name="claude:search" content="台股當沖二攻訊號的樣本排查頁：隨機抽出歷史訊號，5 分 K 只畫到進場那一刻，先選會進或不進、寫下想做和不想做的理由，存檔後才揭曉當天走勢和輸贏。可以回頭看寫過的理由、數每個理由出現幾次。看盤風格的 K 線圖，紅漲綠跌。也可稱為盲測練習、交易日誌、進場理由蒐集。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--card:light-dark(#f4f5f7,#171b21);--ink:light-dark(#16181d,#e8eaed);--mut:light-dark(#5c626b,#a0a7b1);--line:light-dark(#d9dce1,#2a3038);--up:light-dark(#d93036,#ff6166);--dn:light-dark(#1f8a55,#3fb87c);--acc:light-dark(#b86a00,#f0a020);--zr:rgba(229,72,77,.22);--zy:rgba(225,190,30,.28);--zg:rgba(47,158,102,.2);--zgy:light-dark(rgba(110,115,125,.18),rgba(160,165,175,.18))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:0 auto;padding:12px 16px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-bottom:4px}
+h1{font-size:22px;margin:0;line-height:1.2}
+h2{font-size:18px;margin:0 0 6px}
+nav{display:flex;gap:6px;margin-left:auto}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+.main{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#16181d);font-weight:700}
+.mut{color:var(--mut);font-size:14px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+#work{display:grid;gap:16px}
+@media(min-width:900px){#work{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}}
+svg{display:block;width:100%;background:var(--card);border-radius:10px;touch-action:pan-y}
+#m5{height:clamp(300px,52svh,520px)}#dk{height:220px;margin-top:8px}
+.facts{display:flex;flex-wrap:wrap;gap:2px 16px;margin:8px 0;font-size:15px}
+.facts b{font-weight:600}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
+.box{margin:0 0 14px}
+.box label{font-weight:600}
+.add{display:flex;gap:6px;margin:6px 0}
+input,textarea{font:16px/1.4 inherit;font-family:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:6px 12px;font-size:15px;overflow-wrap:anywhere;text-align:left}
+.pro button[aria-pressed=true]{background:var(--up);border-color:var(--up);color:light-dark(#fff,#16181d)}
+.con button[aria-pressed=true]{background:var(--dn);border-color:var(--dn);color:light-dark(#fff,#16181d)}
+.res{font-size:32px;font-weight:700;line-height:1.15}
+.go{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#msg{color:var(--acc);font-weight:600}
+#msg:empty{display:none}
+ul{list-style:none;padding:0;margin:12px 0}
+#list li{border-bottom:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+#list p{margin:2px 0;overflow-wrap:anywhere}
+.cols{display:grid;gap:20px}@media(min-width:760px){.cols{grid-template-columns:1fr 1fr}}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0}
+.bar i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1>進場樣本排查</h1><span class="mut" id="prog">載入中…</span>
+<nav><button type="button" id="t-work" aria-pressed="true">排查</button><button type="button" id="t-list" aria-pressed="false">寫過的</button><button type="button" id="t-stat" aria-pressed="false">理由統計</button></nav></header>
+<main>
+<p id="msg" role="status"></p>
+<section id="work" hidden>
+<div>
+<svg id="m5" role="img" aria-label="昨天和今天的 5 分 K"></svg>
+<div class="mut" id="tip" aria-live="off">點 K 棒看數字。左半是昨天，右半是今天。</div>
+<div class="facts" id="facts"></div>
+<svg id="dk" role="img" aria-label="日 K，到前一天為止"></svg>
+<p class="mut">日 K 到前一天為止，均線：<span style="color:#3aa0ff">5</span>、<span style="color:#e0a000">10</span>、<span style="color:#b06be0">20</span>、<span style="color:#ff7a3d">60</span>。底色是密集區：轉折 20 以上紅、10～19 黃、9 以下綠、長期灰。</p>
+</div>
+<div>
+<div id="ask">
+<h2>這一刻，你會空嗎？</h2>
+<p class="mut">圖只畫到訊號那根，下一根開盤就是進場價。寫完才揭曉代號、日期和輸贏。</p>
+<div class="pick" id="pick"><button type="button" data-d="go">會進</button><button type="button" data-d="maybe">猶豫</button><button type="button" data-d="skip">不進</button></div>
+<div class="box pro"><label for="ip">想做的理由</label><div class="add"><input id="ip" maxlength="80" placeholder="一次寫一個，例如你看到什麼" enterkeyhint="done" autocomplete="off"><button type="button" id="bp">加</button></div><div class="chips" id="cp"></div></div>
+<div class="box con"><label for="ic">不想做的理由</label><div class="add"><input id="ic" maxlength="80" placeholder="一次寫一個" enterkeyhint="done" autocomplete="off"><button type="button" id="bc">加</button></div><div class="chips" id="cc"></div></div>
+<div class="go"><button type="button" class="main" id="save">存起來，看結果</button><button type="button" id="later">先跳過</button></div>
+</div>
+<div id="ans" hidden>
+<h2 id="who"></h2>
+<div class="res" id="res"></div>
+<p id="how"></p>
+<div id="mine"></div>
+<div class="box"><label for="ia">看完結果的補充</label><textarea id="ia" rows="3" maxlength="500" placeholder="選填。會和上面的理由分開存，不會混在一起"></textarea></div>
+<div class="go"><button type="button" class="main" id="next">下一筆</button><button type="button" id="edit">改理由</button></div>
+</div>
+</div>
+</section>
+<section id="s-list" hidden><h2>寫過的</h2><div class="add"><input id="find" placeholder="找代號、股名或理由" autocomplete="off"></div><ul id="list"></ul></section>
+<section id="s-stat" hidden><h2>理由統計</h2><p id="sum"></p><div class="cols"><div><h2>想做的理由</h2><div id="sp"></div></div><div><h2>不想做的理由</h2><div id="sc"></div></div></div></section>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s), esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = x => x == null ? "—" : (x > 0 ? "+" : "") + (x * 100).toFixed(2) + "%", cls = x => x > 0 ? "up" : x < 0 ? "dn" : "";
+const fp = x => (+x).toLocaleString("en-US", {maximumFractionDigits: 2}), hm = i => `${9 + Math.floor(i / 12)}:${String(i % 12 * 5).padStart(2, "0")}`;
+const NAME = {go: "會進", maybe: "猶豫", skip: "不進"}, NEED = 30;
+let S = [], R = {}, db = null, id = null, editing = false, tab = "work", skipped = [], tip = null, loaded = false;
+let D = {};                                              // 還沒存的草稿：{id: {d, pros, cons, ip, ic}}
+try { D = JSON.parse(localStorage.getItem("review_draft")) || {}; } catch (e) {}
+const keep = () => { try { localStorage.setItem("review_draft", JSON.stringify(D)); } catch (e) {} };
+const draft = () => D[id] ||= {d: null, pros: [], cons: [], ip: "", ic: ""};
+const say = t => { $("#msg").textContent = t; };
+const cur = () => S.find(s => s.id === id), shown = () => !!R[id] && !editing;
+
+function chart(svg, rows, o) {                           // rows：[格子, 開, 高, 低, 收, 量]
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H || !rows.length) return;
+  const L = 6, RR = 54, T = 8, B = 20, vh = (H - T - B) * .16, ph = H - T - B - vh - 6, cw = (W - L - RR) / o.n;
+  let lo = Math.min(...rows.map(r => r[3]), ...o.keep), hi = Math.max(...rows.map(r => r[2]), ...o.keep); const pad = (hi - lo) * .06; lo -= pad; hi += pad;
+  const Y = v => T + (hi - v) / (hi - lo) * ph, X = i => L + (i + .5) * cw, vm = Math.max(...rows.map(r => r[5])) || 1, bw = Math.max(1, cw * .7);
+  let s = "";
+  (o.zones || []).forEach(z => { if (z[1] < lo || z[0] > hi) return; const a = Y(Math.min(z[1], hi)), b = Y(Math.max(z[0], lo));
+    s += `<rect x="${L}" y="${a}" width="${W - L - RR}" height="${Math.max(1, b - a)}" fill="${z[3] ? "var(--zgy)" : z[2] >= 20 ? "var(--zr)" : z[2] >= 10 ? "var(--zy)" : "var(--zg)"}"/><text x="${W - RR + 4}" y="${(a + b) / 2 + 4}" font-size="11" fill="var(--mut)">${fp(z[0])}</text>`; });
+  o.ticks.forEach(([i, t]) => { s += `<line x1="${L + i * cw}" x2="${L + i * cw}" y1="${T}" y2="${H - B}" stroke="var(--line)"/><text x="${L + i * cw + 2}" y="${H - 6}" font-size="11" fill="var(--mut)">${t}</text>`; });
+  rows.forEach(r => { const c = r[4] >= r[1] ? "var(--up)" : "var(--dn)", x = X(r[0]), h = r[5] / vm * vh;
+    s += `<line x1="${x}" x2="${x}" y1="${Y(r[2])}" y2="${Y(r[3])}" stroke="${c}"/><rect x="${x - bw / 2}" y="${Y(Math.max(r[1], r[4]))}" width="${bw}" height="${Math.max(1, Math.abs(Y(r[1]) - Y(r[4])))}" fill="${c}"/><rect x="${x - bw / 2}" y="${H - B - h}" width="${bw}" height="${h}" fill="${c}" opacity=".55"/>`; });
+  (o.mas || []).forEach(([col, pts]) => { s += `<polyline fill="none" stroke="${col}" stroke-width="1.4" points="${pts.filter(p => p[1] >= lo && p[1] <= hi).map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`; });
+  const halo = `stroke="var(--card)" stroke-width="3" paint-order="stroke"`;
+  o.lines.forEach(([v, t, c, d]) => { s += `<line x1="${L}" x2="${W - RR}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="${d}"/><text x="${L + 4}" y="${Y(v) - 3}" font-size="12" fill="${c}" ${halo}>${t}</text>`; });
+  (o.marks || []).forEach(([i, v, t]) => { s += `<text x="${Math.min(X(i), W - RR - 14)}" y="${Math.max(12, Y(v) - 6)}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--acc)" ${halo}>${t}</text>`; });
+  if (o.tip != null) s += `<line x1="${X(o.tip)}" x2="${X(o.tip)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".4"/>`;
+  svg.innerHTML = s;
+  svg.onpointerdown = svg.onpointermove = ev => { if (ev.type === "pointermove" && ev.pointerType !== "mouse") return;
+    const i = Math.floor((ev.clientX - svg.getBoundingClientRect().left - L) / cw), r = rows.find(q => q[0] === i); if (r) o.hit(i, r); };
+}
+function draw() {
+  const x = cur(); if (!x || tab !== "work") return; const on = shown();
+  const y = x.y, t = (on ? x.d : x.d.slice(0, x.i + 1)).map(r => [r[0] + 54, ...r.slice(1)]);
+  const lines = [[x.pc, "昨收 " + fp(x.pc), "var(--mut)", "1 3"], [x.st, "停損 " + fp(x.st), "var(--up)", "5 4"]], marks = [[x.d[x.i][0] + 54, x.d[x.i][2], "訊號"]];
+  if (on) { lines.push([x.px, "進場 " + fp(x.px), "var(--acc)", "5 4"]); marks.push([x.d[x.x][0] + 54, x.d[x.x][2], x.why === "stop" ? "停損" : "出場"]); }
+  const px = on ? x.px : x.d[x.i][4], up = x.z.filter(z => z[0] > px).sort((a, b) => a[0] - b[0])[0], dn = x.z.filter(z => z[1] < px).sort((a, b) => b[1] - a[1])[0];
+  chart($("#m5"), y.concat(t), {n: 108, zones: x.z, keep: [x.pc, x.st, ...(up ? [up[1]] : []), ...(dn ? [dn[0]] : [])], lines, marks, tip,
+    ticks: [0, 54].flatMap(o => [9, 10, 11, 12, 13].map((h, k) => [o + k * 12, h === 9 ? (o ? "今天" : "昨天") : h])),
+    hit: (i, r) => { tip = i; $("#tip").textContent = `${i < 54 ? "昨天" : "今天"} ${hm(i % 54)}　開 ${fp(r[1])}　高 ${fp(r[2])}　低 ${fp(r[3])}　收 ${fp(r[4])}　量 ${r[5].toLocaleString("en-US")} 張`; draw(); }});
+  const K = x.k, n0 = K.length - 60, ma = (w, c) => [c, K.map((_, i) => i).filter(i => i >= n0 && i >= w - 1).map(i => [i - n0, K.slice(i - w + 1, i + 1).reduce((a, b) => a + b[3], 0) / w])];
+  chart($("#dk"), K.slice(n0).map((r, i) => [i, ...r]), {n: 60, keep: [], lines: [], ticks: [], mas: [ma(5, "#3aa0ff"), ma(10, "#e0a000"), ma(20, "#b06be0"), ma(60, "#ff7a3d")],
+    hit: (i, r) => { $("#tip").textContent = `日 K，${i === 59 ? "昨天" : `${60 - i} 天前`}　開 ${fp(r[1])}　高 ${fp(r[2])}　低 ${fp(r[3])}　收 ${fp(r[4])}　量 ${r[5].toLocaleString("en-US")} 張`; }});
+}
+const norm = t => t.trim().replace(/\s+/g, " ");
+function counts(k) { const m = new Map(); Object.values(R).forEach(r => (r[k] || []).forEach(t => m.set(t, (m.get(t) || 0) + 1))); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant")); }
+function chips(box, k) { const mine = draft()[k], all = [...new Set([...mine, ...counts(k).map(c => c[0])])];
+  box.innerHTML = all.map(t => `<button type="button" aria-pressed="${mine.includes(t)}">${esc(t)}</button>`).join(""); [...box.children].forEach((b, i) => { b.onclick = () => { const d = draft()[k], j = d.indexOf(all[i]); j < 0 ? d.push(all[i]) : d.splice(j, 1); keep(); chips(box, k); }; }); }
+function add(inp, box, k) { const t = norm($(inp).value), d = draft(); $(inp).value = ""; d[inp.slice(1)] = ""; if (t && !d[k].includes(t)) d[k].push(t); keep(); chips($(box), k); }
+function form() { const d = draft(); document.querySelectorAll("#pick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.d === d.d)); $("#ip").value = d.ip || ""; $("#ic").value = d.ic || ""; chips($("#cp"), "pros"); chips($("#cc"), "cons"); $("#save").textContent = editing ? "存修改" : "存起來，看結果"; $("#later").textContent = editing ? "取消" : "先跳過"; }
+function render() {
+  const n = S.filter(s => R[s.id]).length; $("#prog").textContent = S.length ? `寫了 ${n} / ${S.length} 筆` : "";
+  for (const t of ["work", "list", "stat"]) { $("#t-" + t).setAttribute("aria-pressed", t === tab); $(t === "work" ? "#work" : "#s-" + t).hidden = t !== tab || !loaded; }
+  if (!loaded) return;
+  if (tab === "list") return list(); if (tab === "stat") return stat();
+  const x = cur(); if (!x) { $("#work").hidden = true; return say(`${S.length} 筆都寫完了。跟 Claude 說一聲，就可以開始量化理由，或再加一批。`); }
+  const on = shown(), r = R[id]; $("#ask").hidden = on; $("#ans").hidden = !on;
+  const f = [["昨天", pct(x.chg), x.chg], ["今天開盤", pct(x.gap), x.gap], ["大盤昨天", pct(x.m1), x.m1], ["大盤開盤", pct(x.m0), x.m0]];
+  $("#facts").innerHTML = f.map(([a, b, v]) => `<span>${a} <b class="${cls(v)}">${b}</b></span>`).join("") + `<span>訊號 <b>${hm(x.d[x.i][0])}</b>（二攻${esc(x.ty)}）</span><span>停損距離 <b>${((x.st / x.d[x.i][4] - 1) * 100).toFixed(1)}%</b></span>${x.chg >= .095 ? "<span><b class=up>昨天漲停</b></span>" : ""}${x.sg ? "<span><b>急漲股</b></span>" : ""}`;
+  if (on) { $("#who").textContent = `${x.code} ${x.name}　${x.day}`; $("#res").textContent = pct(x.ret); $("#res").className = "res " + cls(x.ret);
+    $("#how").textContent = `${fp(x.px)} 空，${hm(x.d[x.x][0])} ${x.why === "stop" ? "停損" : "收盤前出場"}在 ${fp(x.ex)}（已扣成本）。`;
+    $("#mine").innerHTML = `<p><b>你選：${NAME[r.d] || ""}</b>${r.edited ? "（看過結果後改過）" : ""}</p><p>想做：${esc((r.pros || []).join("、") || "沒寫")}</p><p>不想做：${esc((r.cons || []).join("、") || "沒寫")}</p>`;
+    if (document.activeElement !== $("#ia")) $("#ia").value = r.after || ""; }
+  else form();
+  draw();
+}
+function open(i) { id = i; editing = false; tip = null; tab = "work"; $("#tip").textContent = "點 K 棒看數字。左半是昨天，右半是今天。"; say(""); render(); scrollTo(0, 0); }
+function nextId() { const t = S.filter(s => !R[s.id]); return (t.find(s => !skipped.includes(s.id)) || (skipped = [], t[0]) || {}).id || null; }
+async function put(i, doc) { if (!db) throw new Error("nodb"); await db.doc("reviews/" + i).set(doc); R[i] = doc; }
+async function save() {
+  add("#ip", "#cp", "pros"); add("#ic", "#cc", "cons"); const d = draft();
+  if (!d.d) return say("先選會進、猶豫或不進。"); if (!d.pros.length && !d.cons.length) return say("至少寫一個理由，才有東西可以量化。");
+  const old = R[id], b = $("#save"); b.disabled = true; say("");
+  try { await put(id, {d: d.d, pros: d.pros, cons: d.cons, after: old?.after || "", at: old?.at || new Date().toISOString(), ...(editing ? {edited: true, first: old.first || {d: old.d, pros: old.pros || [], cons: old.cons || []}} : {})});
+    delete D[id]; keep(); editing = false; render(); }
+  catch (e) { say("沒存成功，你寫的還在這台裝置上。確認已登入 Claude、網路正常，再按一次。"); }
+  b.disabled = false;
+}
+function list() { const q = norm($("#find").value).toLowerCase(), rs = S.filter(s => R[s.id]).sort((a, b) => String(R[b.id].at).localeCompare(R[a.id].at)).filter(s => !q || [s.code, s.name, ...R[s.id].pros || [], ...R[s.id].cons || [], R[s.id].after].join(" ").toLowerCase().includes(q));
+  $("#list").innerHTML = rs.map(s => { const r = R[s.id]; return `<li><div><b>${esc(s.code)} ${esc(s.name)}</b> <span class="mut">${s.day}</span>　${NAME[r.d] || ""}　<b class="${cls(s.ret)}">${pct(s.ret)}</b><p class="mut">想做：${esc((r.pros || []).join("、") || "沒寫")}</p><p class="mut">不想做：${esc((r.cons || []).join("、") || "沒寫")}</p></div><button type="button" data-i="${s.id}">看圖</button></li>`; }).join("") || `<li class="mut">${q ? "沒有符合的。" : "還沒有。從「排查」寫第一筆。"}</li>`; }
+function stat() { const done = S.filter(s => R[s.id]), avg = a => a.length ? `平均 ${pct(a.reduce((x, s) => x + s.ret, 0) / a.length)}，贏 ${a.filter(s => s.ret > 0).length} 筆` : "", ok = done.length >= NEED;
+  $("#sum").textContent = done.length ? Object.keys(NAME).map(k => { const a = done.filter(s => R[s.id].d === k); return `${NAME[k]} ${a.length} 筆${ok && a.length ? `（${avg(a)}）` : ""}`; }).join("；") + "。" + (ok ? "筆數還少，只能當線索，要拿沒抽到的訊號驗證才算數。" : `寫滿 ${NEED} 筆才顯示各組輸贏，免得你邊看成績邊改標準。`) : "還沒有資料。";
+  for (const [el, k] of [["#sp", "pros"], ["#sc", "cons"]]) { const c = counts(k), m = c[0]?.[1] || 1; $(el).innerHTML = c.map(([t, n]) => { const a = done.filter(s => (R[s.id][k] || []).includes(t)); return `<div class="bar"><span>${esc(t)}</span><b>${n} 次</b><i style="width:${n / m * 100}%"></i>${ok ? `<span class="mut">${avg(a)}</span>` : ""}</div>`; }).join("") || '<p class="mut">還沒有。</p>'; } }
+
+document.querySelectorAll("#pick button").forEach(b => b.onclick = () => { draft().d = b.dataset.d; keep(); form(); });
+for (const [i, b, c, k] of [["#ip", "#bp", "#cp", "pros"], ["#ic", "#bc", "#cc", "cons"]]) { $(b).onclick = () => add(i, c, k); $(i).oninput = e => { draft()[i.slice(1)] = e.target.value; keep(); }; $(i).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add(i, c, k); } }; }
+$("#save").onclick = save;
+$("#later").onclick = () => { if (editing) { delete D[id]; keep(); editing = false; return render(); } skipped.push(id); open(nextId()); };
+$("#next").onclick = () => open(nextId());
+$("#edit").onclick = () => { const r = R[id]; editing = true; D[id] = {d: r.d, pros: [...r.pros || []], cons: [...r.cons || []], ip: "", ic: ""}; render(); };
+$("#ia").onchange = async e => { const i = id, v = e.target.value; try { await put(i, {...R[i], after: v}); say("補充已存。"); } catch (x) { say("補充沒存成功，請再試一次。"); } };
+$("#list").onclick = e => { const b = e.target.closest("button"); if (b) open(b.dataset.i); };
+$("#find").oninput = list;
+for (const t of ["work", "list", "stat"]) $("#t-" + t).onclick = () => { tab = t; say(""); if (t === "work" && !cur()) id = nextId(); render(); };
+const ro = new ResizeObserver(draw); ro.observe($("#m5")); ro.observe($("#dk"));
+addEventListener("claude:export", e => e.detail.setRows("#list", S.filter(s => R[s.id]).map(s => ({"代號": s.code + " " + s.name, "日期": s.day, "選擇": NAME[R[s.id].d] || "", "結果": pct(s.ret), "想做": (R[s.id].pros || []).join("、"), "不想做": (R[s.id].cons || []).join("、"), "補充": R[s.id].after || ""}))));
+
+(async () => {
+  try { const r = await fetch("samples.json"); if (!r.ok) throw 0; S = await r.json(); } catch (e) { $("#prog").textContent = ""; return say("樣本載入失敗，重新整理再試。"); }
+  const start = () => { if (loaded) return; loaded = true; id = nextId(); render(); };
+  const timer = setTimeout(() => { if (!loaded) say("還讀不到你之前寫的，再等一下…"); }, 10000);
+  db = await (window.claude?.use?.("db") ?? null);
+  if (!db) { clearTimeout(timer); start(); return say("現在存不了：請在 Claude 裡登入後開這一頁。可以先看圖，寫的草稿會留在這台裝置。"); }
+  db.collection("reviews").onSnapshot(q => { if (q.metadata?.fromCache && !loaded && !q.docs.length) return; clearTimeout(timer);
+    const was = loaded && R[id]; R = Object.fromEntries(q.docs.map(d => [d.id, d.data()])); if (!loaded) { say(""); return start(); }
+    if (tab !== "work" || !!was !== !!R[id]) render(); else $("#prog").textContent = `寫了 ${S.filter(s => R[s.id]).length} / ${S.length} 筆`; },
+    () => { clearTimeout(timer); start(); say("讀不到之前寫的紀錄，重新整理再試。"); db = null; });
+})();
+}
+</script>
+</body>
+</html>
