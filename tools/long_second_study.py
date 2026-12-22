@@ -27,7 +27,7 @@ import vwap_study as V  # noqa: E402
 import zone_playbook as Z  # noqa: E402
 import zone_tactics as T  # noqa: E402
 import zone_tool as ZT  # noqa: E402
-from daily_zone_study import _half  # noqa: E402
+from daily_zone_study import _half, features  # noqa: E402
 from market_data import Bar, load  # noqa: E402
 
 EPOCH = dt.date(1970, 1, 1).toordinal()
@@ -120,7 +120,7 @@ class _Zones:
 
 
 def collect_one(job: tuple) -> list[dict]:
-    path, daily_path, sym, end, udays = job
+    path, daily_path, sym, end, udays, fn = job
     e_no = end.toordinal() - EPOCH
     raw, sess = {}, {}
     for b in load(path):
@@ -160,11 +160,15 @@ def collect_one(job: tuple) -> list[dict]:
         long_ = (z60.pick(j0, j, w, w / 4, ZT.LONG_MIN) or []) if z60.start[j] - z60.start[j0] >= 50 else []
         rows.append({"day": day, "sym": sym, "prev": pc / daily[i - 2].close - 1, "gap": v[0].open / pc - 1,
                      "trap": ZT.trapped(ZT.overhead(h)),
-                     "r": day_long(I.DayCtx(day, v, pc), ZT.merge_zones(short, long_))})
+                     "r": fn(I.DayCtx(day, v, pc), ZT.merge_zones(short, long_))})
+        if fn is not day_long:
+            rows[-1].update(features(daily, i), h=[(b.open, b.high, b.low, b.close) for b in h[-7:]],
+                            top=max(b.high for b in h[:-1]))
     return rows
 
 
-def collect(sj: str, daily_dir: str, end: dt.date, universe: set, jobs: int = 1) -> list[dict]:
+def collect(sj: str, daily_dir: str, end: dt.date, universe: set, jobs: int = 1, fn=day_long) -> list[dict]:
+    """fn(c, zs) → 當天結果；要放在模組最外層（多行程要能傳）。不是 day_long 時另附 features 和前 7 根日 K。"""
     by: dict = {}
     for d, s in universe:
         by.setdefault(s, set()).add(d)
@@ -173,7 +177,7 @@ def collect(sj: str, daily_dir: str, end: dt.date, universe: set, jobs: int = 1)
         sym = f[:-len("_5m_sj.json")]
         p = os.path.join(daily_dir, f"{sym}_1d_5y.json")
         if sym in by and os.path.exists(p):
-            todo.append((os.path.join(sj, f), p, sym, end, by[sym]))
+            todo.append((os.path.join(sj, f), p, sym, end, by[sym], fn))
     if jobs <= 1:
         return [r for t in todo for r in collect_one(t)]
     with Pool(jobs) as pool:
