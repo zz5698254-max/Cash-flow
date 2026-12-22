@@ -62,6 +62,16 @@ def trapped(ov: dict | None, max_dd: float = 0.25, max_above: float = 0.5) -> bo
     return ov is not None and (ov["dd"] < -max_dd or ov["above"] > max_above)
 
 
+def surged(daily) -> bool:
+    """急漲股（使用者 12/22：直接不列入當日清單）：5 日漲 ≥30%，或最近 3 天有 ≥2 個跳空缺口（最低 > 前一天最高）。
+    daily＝到昨天（訊號日前一天）為止的日 K。二攻停損率 34%，其他 25%（validation/2026-12-22_強勢股排除.md）。
+    zone_tool.py 和 zone_tool_mobile.py 各有一份，要一起改。"""
+    if len(daily) < 6:
+        return False
+    gaps = sum(daily[k].low > daily[k - 1].high for k in (-3, -2, -1))
+    return daily[-1].close / daily[-6].close - 1 >= 0.30 or gaps >= 2
+
+
 def long_zones(bars60: list[Bar], close: float, days: int = LONG_DAYS, width_pct: float = 0.017,
                min_count: int = LONG_MIN) -> list[tuple[float, float, int]]:
     """長期密集區：最近 days 個交易日的 60 分 K（09:00～13:25），轉折點 ≥ min_count 個。"""

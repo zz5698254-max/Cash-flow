@@ -5,7 +5,7 @@
   2. 選股池＝固定池（validation/page/pool.txt）＋候選池（去 ETF）。
   3. 每檔抓 Yahoo 5 分 K（60 天）＋日 K（1 年），找最後一個交易日收漲 ≥3% 的（12/19 從 1% 提高，使用者同意；
      永豐兩年 5 分 K 回測：昨漲 1～3% 每筆 −0.14%、≥3% +0.19%、漲停 +0.51%，§7.20）；漲停（≥9.5%）標「漲停」；去掉 50 元以下、
-     套牢重的（離 120 日高跌超過 25%，或 120 日成交量一半以上在收盤上方；zone_tool.trapped）。
+     套牢重的（離 120 日高跌超過 25%，或 120 日成交量一半以上在收盤上方；zone_tool.trapped）；去掉急漲股（5 日漲 ≥30% 或 3 天內 ≥2 個跳空，二攻停損率高；zone_tool.surged）。
   4. 加標籤（量 ≥5,000 張、候選池內週轉率前 100），**只留兩個標籤都有的**；這些再抓 60 分 K（2 年），
      區間＝20 天 15 分 K 的密集區＋250 天 60 分 K 的長期密集區（不重疊才加），上方 3 個寬度內（含收盤所在）有區的才列。
   4b. 備選名單（validation/page/pins.txt）一定列出，標出沒通過的條件（--pins-only 只重算這部分）。
@@ -144,6 +144,8 @@ def pin_rows(asof: dt.date, rank_path: str, skip: set[str] = frozenset()) -> lis
             miss.append("低於 50 元")
         if ZT.trapped(ov):
             miss.append("套牢重")
+        if ZT.surged([b for b in d1 if b.time(8).date() <= asof]):
+            miss.append("急漲股")
         if not row["vol5k"]:
             miss.append("量不到 5 千張")
         if not row["top100"]:
@@ -212,7 +214,7 @@ def main(argv=None) -> int:
                    "turnover": table}, f, ensure_ascii=False, indent=0)
 
     rows, n_scan, n_up, fails = [], 0, 0, []
-    n_cheap = n_trap = 0
+    n_cheap = n_trap = n_surge = 0
     cache = {}
     for i, s in enumerate(universe):
         try:
@@ -233,6 +235,9 @@ def main(argv=None) -> int:
         ov = ZT.overhead([b for b in d1 if b.time(8).date() <= asof])
         if ZT.trapped(ov):                  # 使用者要求：上方壓力太大／前波高點太高的不要
             n_trap += 1
+            continue
+        if ZT.surged([b for b in d1 if b.time(8).date() <= asof]):   # 使用者要求（12/22）：急漲股直接不列
+            n_surge += 1
             continue
         cache[s] = b5
         rows.append({"sym": s.split(".")[0], "ysym": s, "close": round(r["close"], 2), "chg": r["chg"],
@@ -262,7 +267,7 @@ def main(argv=None) -> int:
     nxt = next_weekday(asof)
     data["meta"] = {"asof": asof.isoformat(), "next": nxt.isoformat(), "next_wd": WEEK[nxt.weekday()],
                     "idx_close": idx[-1].close, "idx_prev": prev, "idx_chg": idx[-1].close / prev - 1 if prev else None,
-                    "n_universe": len(universe), "n_scan": n_scan, "n_up": n_up, "n_cheap": n_cheap, "n_trap": n_trap,
+                    "n_universe": len(universe), "n_scan": n_scan, "n_up": n_up, "n_cheap": n_cheap, "n_trap": n_trap, "n_surge": n_surge,
                     "n_rows": len(rows), "n_tagged": len(tagged),
                     "n_kept": len(kept), "cut": cut, "n_rank": len(table),
                     "min_up": MIN_UP, "n_lim": sum(1 for r in kept if r.get("lim")),
@@ -270,7 +275,7 @@ def main(argv=None) -> int:
                     "updated": dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")}
     build_page(data)
     print(f"{asof}：選股池 {len(universe)} 檔（抓到 {n_scan}），收漲 ≥{MIN_UP:.0%} {n_up} 檔，去掉 50 元以下 {n_cheap}、"
-          f"套牢重 {n_trap} 檔後 {len(rows)} 檔，兩個標籤都有 {len(tagged)} 檔，上方有區 {len(kept)} 檔（漲停 {data['meta']['n_lim']}、收最高沒漲停 {data['meta']['n_hc']} 檔）；"
+          f"套牢重 {n_trap}、急漲股 {n_surge} 檔後 {len(rows)} 檔，兩個標籤都有 {len(tagged)} 檔，上方有區 {len(kept)} 檔（漲停 {data['meta']['n_lim']}、收最高沒漲停 {data['meta']['n_hc']} 檔）；"
           f"加權 {data['meta']['idx_chg']:+.2%}")
     for r in data["watch"][:15]:
         z = f"{r['zone'][0]}～{r['zone'][1]} 停 {r['stop']}" if r["zone"] else "－"

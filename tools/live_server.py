@@ -315,6 +315,8 @@ class Board:
                 miss.append("低於 50 元")
             if M.trapped(ov):
                 miss.append("套牢重")
+            if M.surged(prev):
+                miss.append("急漲股")
         if not zones:
             miss.append("沒有密集區")
         yday = [b for b in b5 if b.time().date() == prev[-1].time().date() and 0 <= M.minute_of(b) < 270]
