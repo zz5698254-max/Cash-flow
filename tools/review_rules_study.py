@@ -164,10 +164,25 @@ def report(D: dict, V: dict, seen: set) -> str:
     return "\n".join(o) + "\n"
 
 
+def coach(D: dict, seen: set, ids: list) -> dict:
+    """頁面揭曉後的對照：每筆符合哪些條件、那些條件在沒抽到的訊號裡的成績。"""
+    F = {k: feats(v) for k, v in D.items()}
+    rest = [k for k in D if k not in seen]
+    rules = []
+    for nm, _, fn in RULES:
+        a, b = [k for k in rest if fn(D[k], F[k])], [k for k in rest if not fn(D[k], F[k])]
+        x, y = stat([(D[k]["day"], D[k]["ret"]) for k in a]), stat([(D[k]["day"], D[k]["ret"]) for k in b])
+        rules.append({"t": nm, "n": x[0], "m": round(x[1], 5), "w": round(x[3], 3), "o": round(y[1], 5)})
+    al = stat([(D[k]["day"], D[k]["ret"]) for k in rest])
+    return {"all": {"n": al[0], "m": round(al[1], 5), "w": round(al[3], 3)}, "rules": rules,
+            "hit": {k: [i for i, (_, _, fn) in enumerate(RULES) if fn(D[k], F[k])] for k in ids if k in D}}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--out")
+    ap.add_argument("--coach", action="store_true", help="更新頁面用的 validation/review/coach.json")
     a = ap.parse_args(argv)
     if a.build or not os.path.exists(CACHE):
         with open(f"{B.ROOT}/data/raw/strong_rows.pkl", "rb") as f:
@@ -177,8 +192,14 @@ def main(argv=None):
     with open(CACHE, "rb") as f:
         D = pickle.load(f)
     with open(S.OUT, encoding="utf-8") as f:
-        seen = {r["id"] for r in json.load(f)}
-    t = report(D, reviews(), seen)
+        smp = json.load(f)
+    seen = {r["id"] for r in smp}
+    if a.coach:
+        with open(f"{B.ROOT}/validation/review/coach.json", "w", encoding="utf-8", newline="\n") as f:
+            json.dump(coach(D, seen, sorted(seen)), f, ensure_ascii=False, separators=(",", ":"))
+        return print("coach.json 已更新")
+    seen1 = {r["id"] for r in smp if r["b"] == 1}
+    t = report(D, reviews(), seen1)
     if a.out:
         with open(a.out, "w", encoding="utf-8", newline="\n") as f:
             f.write(t)

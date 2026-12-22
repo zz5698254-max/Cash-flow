@@ -15,7 +15,9 @@ header,main{max-width:1240px;margin:0 auto;padding:12px 16px}
 header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-bottom:4px}
 h1{font-size:22px;margin:0;line-height:1.2}
 h2{font-size:18px;margin:0 0 6px}
-nav{display:flex;gap:6px;margin-left:auto}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+#coach{border-top:1px solid var(--line);margin:12px 0;padding-top:10px}#coach p{margin:4px 0 10px}
+#s-learn{max-width:42em}#s-learn h3{font-size:17px;margin:20px 0 4px}#s-learn p{margin:4px 0}
 button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -52,7 +54,7 @@ ul{list-style:none;padding:0;margin:12px 0}
 </head>
 <body>
 <header><h1>進場樣本排查</h1><span class="mut" id="prog">載入中…</span>
-<nav><button type="button" id="t-work" aria-pressed="true">排查</button><button type="button" id="t-list" aria-pressed="false">寫過的</button><button type="button" id="t-stat" aria-pressed="false">理由統計</button></nav></header>
+<nav><button type="button" id="t-work" aria-pressed="true">排查</button><button type="button" id="t-list" aria-pressed="false">寫過的</button><button type="button" id="t-stat" aria-pressed="false">統計</button><button type="button" id="t-learn" aria-pressed="false">教學</button></nav></header>
 <main>
 <p id="msg" role="status"></p>
 <section id="work" hidden>
@@ -77,6 +79,7 @@ ul{list-style:none;padding:0;margin:12px 0}
 <div class="res" id="res"></div>
 <p id="how"></p>
 <div id="mine"></div>
+<div id="coach"></div>
 <div class="box"><label for="ia">看完結果的補充</label><textarea id="ia" rows="3" maxlength="500" placeholder="選填。會和上面的理由分開存，不會混在一起"></textarea></div>
 <div class="go"><button type="button" class="main" id="next">下一筆</button><button type="button" id="edit">改理由</button></div>
 </div>
@@ -84,6 +87,22 @@ ul{list-style:none;padding:0;margin:12px 0}
 </section>
 <section id="s-list" hidden><h2>寫過的</h2><div class="add"><input id="find" placeholder="找代號、股名或理由" autocomplete="off"></div><ul id="list"></ul></section>
 <section id="s-stat" hidden><h2>理由統計</h2><p id="sum"></p><div class="cols"><div><h2>想做的理由</h2><div id="sp"></div></div><div><h2>不想做的理由</h2><div id="sc"></div></div></div></section>
+<section id="s-learn" hidden>
+<h2>第一批教了我們什麼</h2>
+<p class="mut">你寫的 59 筆拿來找規則，再用沒抽到的 2,141 筆檢驗。數字都已扣成本。</p>
+<h3>1. 你會進的，沒有比較好</h3>
+<p>照你的選法（碰回區間被打下來、位置乾淨）：904 筆，平均 +0.01%，勝率 49%。你會跳過的：1,237 筆，平均 +0.24%，勝率 56%。差距還在運氣範圍內，但可以確定的是：沒有加分。</p>
+<h3>2. 漂亮的位置，停損比較近，也比較常被掃</h3>
+<p>你會進的停損距離中位數 2.4%，被停損 31%；你會跳過的 3.1%，被停損 21%。賺的時候兩邊差不多大，所以差在被掃的次數。</p>
+<h3>3. 獲利集中在少數幾筆</h3>
+<p>最好的 5% 平均賺 6.4%。拿掉它們，全部做也變成每筆 −0.19%。跳過一半，很可能剛好跳過那幾筆，而進場當下看不出是哪幾筆。</p>
+<h3>4.「區間內不想做」站不住腳</h3>
+<p>收在區間內的 1,006 筆平均 +0.25%，不在區間內的 +0.05%。看到這個理由時，提醒自己它沒有根據。</p>
+<h3>5. 有一個理由方向是對的</h3>
+<p>「已經在跌停板附近」：比昨收低 6% 以上才出訊號的 119 筆，平均 −0.28%。筆數少，還不能當鐵則，先記著。</p>
+<h3>這一批練什麼</h3>
+<p>每筆揭曉後，先看「這種長相的歷史成績」，再看這一筆的輸贏。單筆輸贏大多是運氣，歷史成績才是你該記住的。想跳過時問自己：這個理由有數字支持嗎？</p>
+</section>
 </main>
 <script>
 {
@@ -91,6 +110,7 @@ const $ = s => document.querySelector(s), esc = v => String(v ?? "").replace(/[&
 const pct = x => x == null ? "—" : (x > 0 ? "+" : "") + (x * 100).toFixed(2) + "%", cls = x => x > 0 ? "up" : x < 0 ? "dn" : "";
 const fp = x => (+x).toLocaleString("en-US", {maximumFractionDigits: 2}), hm = i => `${9 + Math.floor(i / 12)}:${String(i % 12 * 5).padStart(2, "0")}`;
 const NAME = {go: "會進", maybe: "猶豫", skip: "不進"}, NEED = 30;
+let C = null, BASE = {};
 let S = [], R = {}, db = null, id = null, editing = false, tab = "work", skipped = [], tip = null, loaded = false;
 let D = {};                                              // 還沒存的草稿：{id: {d, pros, cons, ip, ic}}
 try { D = JSON.parse(localStorage.getItem("review_draft")) || {}; } catch (e) {}
@@ -138,11 +158,14 @@ function chips(box, k) { const mine = draft()[k], all = [...new Set([...mine, ..
   box.innerHTML = all.map(t => `<button type="button" aria-pressed="${mine.includes(t)}">${esc(t)}</button>`).join(""); [...box.children].forEach((b, i) => { b.onclick = () => { const d = draft()[k], j = d.indexOf(all[i]); j < 0 ? d.push(all[i]) : d.splice(j, 1); keep(); chips(box, k); }; }); }
 function add(inp, box, k) { const t = norm($(inp).value), d = draft(); $(inp).value = ""; d[inp.slice(1)] = ""; if (t && !d[k].includes(t)) d[k].push(t); keep(); chips($(box), k); }
 function form() { const d = draft(); document.querySelectorAll("#pick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.d === d.d)); $("#ip").value = d.ip || ""; $("#ic").value = d.ic || ""; chips($("#cp"), "pros"); chips($("#cc"), "cons"); $("#save").textContent = editing ? "存修改" : "存起來，看結果"; $("#later").textContent = editing ? "取消" : "先跳過"; }
+function prog() { const b = Math.max(0, ...S.map(s => s.b)), a = S.filter(s => s.b === b); $("#prog").textContent = a.length ? `第 ${b} 批寫了 ${a.filter(s => R[s.id]).length} / ${a.length} 筆` : ""; }
+function coach() { const h = C?.hit?.[id]; if (!h) return ""; const w = x => Math.round(x * 100) + "%", big = r => Math.abs(r.m - r.o) >= .003;
+  return `<b>這種長相的歷史成績</b><p class="mut">全部都做：${C.all.n.toLocaleString("en-US")} 筆，平均 ${pct(C.all.m)}，勝率 ${w(C.all.w)}。</p>` + (h.map(i => C.rules[i]).map(r => `<p>${esc(r.t)}<br><span class="mut">${r.n.toLocaleString("en-US")} 筆，平均 <b class="${cls(r.m)}">${pct(r.m)}</b>，勝率 ${w(r.w)}；不是這樣的平均 ${pct(r.o)}。${big(r) ? (r.m < r.o ? "偏差，但還不算確定。" : "偏好，但還不算確定。") : "差別不大，不足以決定做或不做。"}</span></p>`).join("") || "<p>沒有特別的形狀，就看全部都做的成績。</p>"); }
 function render() {
-  const n = S.filter(s => R[s.id]).length; $("#prog").textContent = S.length ? `寫了 ${n} / ${S.length} 筆` : "";
-  for (const t of ["work", "list", "stat"]) { $("#t-" + t).setAttribute("aria-pressed", t === tab); $(t === "work" ? "#work" : "#s-" + t).hidden = t !== tab || !loaded; }
+  prog();
+  for (const t of ["work", "list", "stat", "learn"]) { $("#t-" + t).setAttribute("aria-pressed", t === tab); $(t === "work" ? "#work" : "#s-" + t).hidden = t !== tab || !loaded; }
   if (!loaded) return;
-  if (tab === "list") return list(); if (tab === "stat") return stat();
+  if (tab === "list") return list(); if (tab === "stat") return stat(); if (tab === "learn") return;
   const x = cur(); if (!x) { $("#work").hidden = true; return say(`${S.length} 筆都寫完了。跟 Claude 說一聲，就可以開始量化理由，或再加一批。`); }
   const on = shown(), r = R[id]; $("#ask").hidden = on; $("#ans").hidden = !on;
   const f = [["昨天", pct(x.chg), x.chg], ["今天開盤", pct(x.gap), x.gap], ["大盤昨天", pct(x.m1), x.m1], ["大盤開盤", pct(x.m0), x.m0]];
@@ -150,6 +173,7 @@ function render() {
   if (on) { $("#who").textContent = `${x.code} ${x.name}　${x.day}`; $("#res").textContent = pct(x.ret); $("#res").className = "res " + cls(x.ret);
     $("#how").textContent = `${fp(x.px)} 空，${hm(x.d[x.x][0])} ${x.why === "stop" ? "停損" : "收盤前出場"}在 ${fp(x.ex)}（已扣成本）。`;
     $("#mine").innerHTML = `<p><b>你選：${NAME[r.d] || ""}</b>${r.edited ? "（看過結果後改過）" : ""}</p><p>想做：${esc((r.pros || []).join("、") || "沒寫")}</p><p>不想做：${esc((r.cons || []).join("、") || "沒寫")}</p>`;
+    $("#coach").innerHTML = coach();
     if (document.activeElement !== $("#ia")) $("#ia").value = r.after || ""; }
   else form();
   draw();
@@ -181,19 +205,22 @@ $("#edit").onclick = () => { const r = R[id]; editing = true; D[id] = {d: r.d, p
 $("#ia").onchange = async e => { const i = id, v = e.target.value; try { await put(i, {...R[i], after: v}); say("補充已存。"); } catch (x) { say("補充沒存成功，請再試一次。"); } };
 $("#list").onclick = e => { const b = e.target.closest("button"); if (b) open(b.dataset.i); };
 $("#find").oninput = list;
-for (const t of ["work", "list", "stat"]) $("#t-" + t).onclick = () => { tab = t; say(""); if (t === "work" && !cur()) id = nextId(); render(); };
+for (const t of ["work", "list", "stat", "learn"]) $("#t-" + t).onclick = () => { tab = t; say(""); if (t === "work" && !cur()) id = nextId(); render(); };
 const ro = new ResizeObserver(draw); ro.observe($("#m5")); ro.observe($("#dk"));
 addEventListener("claude:export", e => e.detail.setRows("#list", S.filter(s => R[s.id]).map(s => ({"代號": s.code + " " + s.name, "日期": s.day, "選擇": NAME[R[s.id].d] || "", "結果": pct(s.ret), "想做": (R[s.id].pros || []).join("、"), "不想做": (R[s.id].cons || []).join("、"), "補充": R[s.id].after || ""}))));
 
 (async () => {
-  try { const r = await fetch("samples.json"); if (!r.ok) throw 0; S = await r.json(); } catch (e) { $("#prog").textContent = ""; return say("樣本載入失敗，重新整理再試。"); }
+  try { const r = await fetch("samples.json"); if (!r.ok) throw 0; S = (await r.json()).filter(s => s.id !== "20260306-2486"); } catch (e) { $("#prog").textContent = ""; return say("樣本載入失敗，重新整理再試。"); }
+  const side = async f => { try { const r = await fetch(f); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const [c, b1] = await Promise.all([side("coach.json"), side("reviews_batch1.json")]); C = c;
+  BASE = Object.fromEntries((b1 || []).map(({id, ...v}) => [id, v])); R = {...BASE};                // 第一批（12/22 寫的）；資料庫裡有同一筆就以資料庫為準
   const start = () => { if (loaded) return; loaded = true; id = nextId(); render(); };
   const timer = setTimeout(() => { if (!loaded) say("還讀不到你之前寫的，再等一下…"); }, 10000);
   db = await (window.claude?.use?.("db") ?? null);
   if (!db) { clearTimeout(timer); start(); return say("現在存不了：請在 Claude 裡登入後開這一頁。可以先看圖，寫的草稿會留在這台裝置。"); }
   db.collection("reviews").onSnapshot(q => { if (q.metadata?.fromCache && !loaded && !q.docs.length) return; clearTimeout(timer);
-    const was = loaded && R[id]; R = Object.fromEntries(q.docs.map(d => [d.id, d.data()])); if (!loaded) { say(""); return start(); }
-    if (tab !== "work" || !!was !== !!R[id]) render(); else $("#prog").textContent = `寫了 ${S.filter(s => R[s.id]).length} / ${S.length} 筆`; },
+    const was = loaded && R[id]; R = {...BASE, ...Object.fromEntries(q.docs.map(d => [d.id, d.data()]))}; if (!loaded) { say(""); return start(); }
+    if (tab !== "work" || !!was !== !!R[id]) render(); else prog(); },
     () => { clearTimeout(timer); start(); say("讀不到之前寫的紀錄，重新整理再試。"); db = null; });
 })();
 }
