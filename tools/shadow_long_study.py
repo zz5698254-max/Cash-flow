@@ -11,6 +11,8 @@
   or5t    碰到第一根最高＋1 檔就買（跳空超過就用開盤價）；停損同上，進場那根的最低碰到停損也算停損（保守）
   or30    收盤過前 30 分鐘最高 → 下一根開盤買；停損＝前 30 分鐘最低−1 檔
 進場價已經在漲停價的算買不到，不計。
+收緊版（使用者 12/22 追加，--tight）：上影線 > 振幅 1/2 且 ≥ 股價 2%；而且到昨天為止連續 3 天收盤都在 3% 以內（區間盤）。
+  另加兩個買點，停損＝該區下緣−1 檔：cbrk／chold＝突破／站穩「3 天收盤的最高～最低」；hbrk／hhold＝突破／站穩「3 天最高收盤～最高價」（過上影線高點）
 用法：python tools/shadow_long_study.py --out <報告> [--cache data/raw/shadow_rows.pkl]
 """
 from __future__ import annotations
@@ -35,6 +37,7 @@ LAST_MIN = 120
 RULES = (("open", "開盤買，不設停損"), ("open3", "開盤買，停損 3%"), ("brk", "突破密集區"), ("hold", "站穩：回測上緣守住"),
          ("hold3", "站穩：連續 3 根收在上緣上"), ("long2", "二站（拉回區間二次守住）"), ("or5", "收過第一根 5 分 K 高"),
          ("or5t", "碰到第一根 5 分 K 高就買"), ("or30", "收過前 30 分鐘高"))
+BOX = (("cbrk", "突破 3 天盤整區"), ("chold", "站穩 3 天盤整區"), ("hbrk", "突破上影線高點"), ("hhold", "站穩上影線高點"))
 SHORT = ("open", "brk", "hold", "hold3", "or5")
 
 
@@ -126,14 +129,36 @@ def day_multi(c, zs) -> dict:
     return out
 
 
+def day_box(c, zs) -> dict:
+    """day_multi 再加上最近 3 天盤整區的突破、站穩。"""
+    out = day_multi(c, zs)
+    if not out:
+        return out
+    cap, h = limit_up(c.prev_close), c.hist[-3:]
+    lo, hi, top = min(b.close for b in h), max(b.close for b in h), max(b.high for b in h)
+    for p, z in (("c", (lo, hi)), ("h", (hi, top))):
+        es = zone_entries(c, [z]) if z[1] > z[0] else {}
+        for k in ("brk", "hold"):
+            t = T.trade(c, es[k]) if k in es else None
+            if t and t["entry"] < cap - 1e-9:
+                out[p + k], out["_"][p + k] = t["ret"], t["why"]
+    return out
+
+
+def box(h: list, n: int = 3, band: float = 0.03) -> bool:
+    """最近 n 天收盤價最高和最低差不超過 band。"""
+    cs = [b[3] for b in h[-n:]]
+    return len(cs) == n and max(cs) / min(cs) - 1 <= band
+
+
 def shadow(bar: tuple, frac: float = 1 / 3, size: float = 0.01) -> bool:
     o, h, lo, c = bar
     return c > o and h > lo and (h - c) / (h - lo) > frac and (h - c) / c >= size
 
 
-def table(rs: list) -> list[str]:
+def table(rs: list, rules=RULES) -> list[str]:
     o = ["| 做法 | 筆數 | 每筆淨（t） | 2026-09-20 以前 | 勝率 | 被停損 | 最差一筆 |", "|---|---|---|---|---|---|---|"]
-    for k, lab in RULES:
+    for k, lab in rules:
         s = V._stats(rs, k)
         w = [r["r"]["_"].get(k) == "stop" for r in rs if k in r["r"]]
         o.append(f"| {lab} | {s[0]} | {s[1]} | {s[2]} | {s[3]} | " + ("—" if k == "open" or not w else f"{sum(w) / len(w):.0%}") + f" | {s[4]} |")
@@ -154,11 +179,11 @@ def diff(a: list, b: list, k: str) -> str:
     return f"{mu:+.2%}（{t:.1f}，{n} 天）"
 
 
-def cross(first: str, groups: list) -> list[str]:
-    names = dict(RULES)
-    o = [f"| {first} | 股票日 | " + " | ".join(names[k] for k in SHORT) + " |", "|---" * (len(SHORT) + 2) + "|"]
+def cross(first: str, groups: list, keys=SHORT) -> list[str]:
+    names = dict(RULES + BOX)
+    o = [f"| {first} | 股票日 | " + " | ".join(names[k] for k in keys) + " |", "|---" * (len(keys) + 2) + "|"]
     for nm, rs in groups:
-        o.append(f"| {nm} | {len(rs)} | " + " | ".join((lambda s: f"{s[1]}，{s[0]}" if s[1] != "—" else s[0])(V._stats(rs, k)) for k in SHORT) + " |")
+        o.append(f"| {nm} | {len(rs)} | " + " | ".join((lambda s: f"{s[1]}，{s[0]}" if s[1] != "—" else s[0])(V._stats(rs, k)) for k in keys) + " |")
     return o + [""]
 
 
@@ -188,21 +213,52 @@ def report(rows: list) -> str:
     return "\n".join(o)
 
 
+def report_tight(rows: list) -> str:
+    rows = [r for r in rows if "_" in r["r"]]
+    either = lambda h, f=.5, s=.02: shadow(h[-1], f, s) or shadow(h[-2], f, s)     # noqa: E731
+    sel = lambda f: [r for r in rows if f(r["h"])]                               # noqa: E731
+    main_ = sel(lambda h: either(h) and box(h))
+    only_box = sel(lambda h: box(h) and not either(h, 1 / 3, .01))
+    rules = RULES + BOX
+    o = ["#### 收緊：上影線夠長＋區間盤至少 3 天，隔天做多（使用者 12/22）", ""]
+    for nm, rs in (("上影線 >1/2 且 ≥2%（昨天或前天）＋3 天收盤在 3% 以內", main_), ("對照：一樣盤 3 天，但沒有長上影", only_box)):
+        o += [f"**{nm}**（{len(rs)} 個股票日，{len({r['sym'] for r in rs})} 檔）", ""] + table(rs, rules)
+    o += ["**同一天，有長上影的 − 沒有的（都盤 3 天）**", "", "| 做法 | 差（t，天數） |", "|---|---|"]
+    o += [f"| {lab} | {diff(main_, only_box, k)} |" for k, lab in rules] + [""]
+    keys = ("open", "brk", "hold", "or5", "cbrk", "chold", "hbrk", "hhold")
+    prior = lambda h: any(shadow(h[-k], .5, .02) and box(h[:len(h) - k]) for k in (1, 2))   # noqa: E731
+    o += ["**換不同的盤整定義、上影線長度**", ""] + cross("條件", [
+        ("主要：>1/2、≥2%＋3 天 3%", main_),
+        ("盤更窄：3 天 1.7%（一個區間寬）", sel(lambda h: either(h) and box(h, 3, .017))),
+        ("盤寬一點：3 天 5%", sel(lambda h: either(h) and box(h, 3, .05))),
+        ("盤更久：5 天 5%", sel(lambda h: either(h) and box(h, 5, .05))),
+        ("先盤 3 天（3%），再出長上影", sel(prior)),
+        ("上影 >2/3、≥2%＋3 天 3%", sel(lambda h: either(h, 2 / 3) and box(h))),
+        ("上影 >1/2、≥4%＋3 天 3%", sel(lambda h: either(h, .5, .04) and box(h))),
+        ("只看昨天長上影＋3 天 3%", sel(lambda h: shadow(h[-1], .5, .02) and box(h)))], keys)
+    g = lambda a, b: [r for r in main_ if a <= r["gap"] < b]                     # noqa: E731
+    o += ["**主要條件：當天開盤**", ""] + cross("開盤", [("開低 >1%", g(-1, -.01)), ("−1%～+1%", g(-.01, .01)), ("開高 ≥1%", g(.01, 1))], keys)
+    hs = sorted({_half(r["day"]) for r in rows}, key=lambda x: (x[:4], x[4] != "上"))
+    o += ["**主要條件：每半年**", ""] + cross("期間", [(h, [r for r in main_ if _half(r["day"]) == h]) for h in hs], keys)
+    return "\n".join(o)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--end", default="2026-12-18")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--cache")
+    ap.add_argument("--tight", action="store_true", help="收緊版報告（快取要另外一份）")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     if a.cache and os.path.exists(a.cache):
         rows = pickle.load(open(a.cache, "rb"))
     else:
         rows = L.collect(f"{B.ROOT}/data/raw/sj5m", f"{B.ROOT}/data/raw/daily5y", dt.date.fromisoformat(a.end),
-                         B.load_universe(f"{B.ROOT}/data/universe/pit_lists.csv", "A"), a.jobs, day_multi)
+                         B.load_universe(f"{B.ROOT}/data/universe/pit_lists.csv", "A"), a.jobs, day_box if a.tight else day_multi)
         if a.cache:
             pickle.dump(rows, open(a.cache, "wb"))
-    open(a.out, "w", encoding="utf-8").write(report(rows) + "\n")
+    open(a.out, "w", encoding="utf-8").write((report_tight if a.tight else report)(rows) + "\n")
 
 
 if __name__ == "__main__":

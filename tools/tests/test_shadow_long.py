@@ -55,6 +55,17 @@ class TestShadowLong(unittest.TestCase):
         self.assertAlmostEqual(r, S.Z.net_ret(101.5, 103, 1))    # 碰 101＋0.5 就買
         self.assertIsNone(S.or_touch(c, 101))                    # 買在漲停價以上不算
 
+    def test_box(self):
+        h = [(0, 0, 0, x) for x in (90, 100, 102, 101)]
+        self.assertTrue(S.box(h))
+        self.assertFalse(S.box(h, 4))
+        self.assertFalse(S.box(h, 3, 0.017))
+        c = ctx([(100, 101.5, 100, 101), (101, 103, 101, 102.5), (102.5, 105, 102.5, 104.5)] + [(104.5, 106, 104, 105.5)] * 8, 101)
+        c.hist = [Bar(0, 100, 101, 99, 100, 1), Bar(0, 101, 104, 100, 102, 1), Bar(0, 101, 102, 100, 101, 1)]
+        r = S.day_box(c, self.Z)
+        self.assertAlmostEqual(r["cbrk"], S.Z.net_ret(102.5, 105.5, 1))   # 收過 3 天最高收盤 102
+        self.assertAlmostEqual(r["hbrk"], S.Z.net_ret(104.5, 105.5, 1))   # 收過上影線最高 104
+
 
 if __name__ == "__main__":
     unittest.main()

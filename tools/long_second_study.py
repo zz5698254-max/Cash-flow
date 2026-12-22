@@ -160,7 +160,7 @@ def collect_one(job: tuple) -> list[dict]:
         long_ = (z60.pick(j0, j, w, w / 4, ZT.LONG_MIN) or []) if z60.start[j] - z60.start[j0] >= 50 else []
         rows.append({"day": day, "sym": sym, "prev": pc / daily[i - 2].close - 1, "gap": v[0].open / pc - 1,
                      "trap": ZT.trapped(ZT.overhead(h)),
-                     "r": fn(I.DayCtx(day, v, pc), ZT.merge_zones(short, long_))})
+                     "r": fn(I.DayCtx(day, v, pc, hist=h), ZT.merge_zones(short, long_))})
         if fn is not day_long:
             rows[-1].update(features(daily, i), h=[(b.open, b.high, b.low, b.close) for b in h[-7:]],
                             top=max(b.high for b in h[:-1]))
