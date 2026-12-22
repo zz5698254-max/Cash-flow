@@ -184,7 +184,7 @@ function render() {
   $("#tags").innerHTML = (x.lim ? '<span class="tag lim">昨天漲停</span> ' : x.hc ? '<span class="tag lim">昨天收最高</span> ' : "")
     + (x.theme ? `<span class="tag th">${esc(x.theme)}</span> ` : "") + (x.ind ? `<span class="tag">${esc(x.ind)}</span> ` : "")
     + (x.con || []).map(c => `<span class="tag" style="font-size:11px">${esc(c)}</span> `).join("")
-    + (x.nsh ? '<span class="tag lim">無上影線</span> ' : "") + (x.lbrk ? '<span class="tag" style="border-color:var(--acc);color:var(--acc)">漲停沒鎖：別盲空</span> ' : "") + (x.pin ? '<span class="tag">備選</span> ' : "") + (x.manual ? '<span class="tag">自己加的</span>' : "");
+    + (x.nsh ? '<span class="tag lim">無上影線</span> ' : "") + (x.lbrk ? '<span class="tag" style="border-color:var(--acc);color:var(--acc)">漲停沒鎖：別盲空</span> ' : "") + (x.surge ? '<span class="tag">急漲股</span> ' : "") + (x.pin ? '<span class="tag">備選</span> ' : "") + (x.manual ? '<span class="tag">自己加的</span>' : "");
   const st = $("#st");
   st.className = "card k-" + x.status.kind;
   st.textContent = (KIND[x.status.kind] || "") + "：" + (x.status.text || "");

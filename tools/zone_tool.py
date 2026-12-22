@@ -63,7 +63,7 @@ def trapped(ov: dict | None, max_dd: float = 0.25, max_above: float = 0.5) -> bo
 
 
 def surged(daily) -> bool:
-    """急漲股（使用者 12/22：直接不列入當日清單）：5 日漲 ≥30%，或最近 3 天有 ≥2 個跳空缺口（最低 > 前一天最高）。
+    """急漲股：只標記、不篩掉（使用者 12/22 先說不列入，當晚改成列入、自己肉眼篩）：5 日漲 ≥30%，或最近 3 天有 ≥2 個跳空缺口（最低 > 前一天最高）。
     daily＝到昨天（訊號日前一天）為止的日 K。二攻停損率 34%，其他 25%（validation/2026-12-22_強勢股排除.md）。
     zone_tool.py 和 zone_tool_mobile.py 各有一份，要一起改。"""
     if len(daily) < 6:
