@@ -12,6 +12,8 @@
   python3 tools/sj_fetch.py --start 2024-12-01 --end 2026-12-17
   # 金鑰寫在自己的程式裡（只解析、不執行；變數名自動找）
   python tools\\sj_fetch.py --cred-file "C:\\路徑\\你的程式.py"
+  # 只抓指定的股票日、保留 1 分 K（data/raw/sj1m/）
+  python tools\\sj_fetch.py --cred-file ... --days-file data/universe/m1_days.csv
   # 只抓幾檔試試看
   python3 tools/sj_fetch.py --symbols 2330.TW 3105.TWO --start 2026-11-01 --end 2026-11-30
 
@@ -154,6 +156,95 @@ def find_contract(api, code: str):
     return None
 
 
+def wait_contract(api, sym: str):
+    for _ in range(10):
+        c = find_contract(api, sym.split(".")[0])
+        if c is not None:
+            return c
+        time.sleep(1)
+    return None
+
+
+def pull(api, c, sym: str, s: dt.date, e: dt.date, hide) -> list[tuple]:
+    """抓一段的 1 分 K，失敗重試 4 次；回傳 [(當地時間, 開, 高, 低, 收, 量)]。"""
+    for attempt in range(4):
+        try:
+            k = api.kbars(contract=c, start=s.isoformat(), end=e.isoformat())
+            return [(dt.datetime(1970, 1, 1) + dt.timedelta(microseconds=ts // 1000), o, h, l, cl, v)
+                    for ts, o, h, l, cl, v in zip(k.ts, k.Open, k.High, k.Low, k.Close, k.Volume)]
+        except Exception as ex:                             # noqa: BLE001
+            print(f"  {sym} {s} 第 {attempt + 1} 次失敗：{type(ex).__name__}: {hide(ex)}", flush=True)
+            time.sleep(5 * (attempt + 1))
+    raise SystemExit(f"{sym} {s} 一直失敗，先停（重跑會從這檔續抓）")
+
+
+def read_days(path: str) -> dict:
+    """「日期,代號」一行一筆 → {代號: [日期…]}（日期排好）。"""
+    out: dict = {}
+    with open(path, encoding="utf-8") as f:
+        for ln in f:
+            if ln.strip():
+                d, s = ln.strip().split(",")
+                out.setdefault(s, set()).add(dt.date.fromisoformat(d))
+    return {s: sorted(v) for s, v in out.items()}
+
+
+def spans(days: list, gap: int = 3) -> list[tuple]:
+    """相隔 gap 天以內（跨週末）的併成一段，少查幾次。"""
+    out: list = []
+    for d in days:
+        if out and (d - out[-1][1]).days <= gap:
+            out[-1][1] = d
+        else:
+            out.append([d, d])
+    return [tuple(x) for x in out]
+
+
+def to_1m(rows: list[tuple]) -> list[tuple]:
+    """標成每分鐘開始時間（Shioaji 標結束時間：第一根是 09:01）。任何一天出現 09:00 就當它本來就是開始時間。"""
+    shift = 0 if any(r[0].hour == 9 and r[0].minute == 0 for r in rows) else 1
+    return [(calendar.timegm((r[0] - dt.timedelta(minutes=shift)).timetuple()) - TZ, *r[1:]) for r in sorted(rows)]
+
+
+def fetch_days(api, want: dict, out: str, sleep: float, hide) -> None:
+    os.makedirs(out, exist_ok=True)
+    syms = sorted(want, key=lambda s: (-len(want[s]), s))
+    for n, sym in enumerate(syms, 1):
+        path = os.path.join(out, f"{sym}_1m_sj.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                old = json.load(f)
+        except (OSError, ValueError):
+            old = None
+        have = set(old["asked"]) if old else set()
+        todo = [d for d in want[sym] if d.isoformat() not in have]
+        if not todo:
+            continue
+        left = remaining(api)
+        if left is not None and left < 5_000_000:
+            raise SystemExit(f"今日流量剩 {left} bytes，先停；明天重跑同一行會從 {sym} 續抓")
+        c = wait_contract(api, sym)
+        if c is None:
+            print(f"[{n}/{len(syms)}] {sym} 找不到合約，跳過", flush=True)
+            continue
+        rows = []
+        for s, e in spans(todo):
+            rows += pull(api, c, sym, s, e, hide)
+            time.sleep(sleep)
+        if not rows:
+            raise SystemExit(f"{sym} 一根都沒抓到（可能流量用完），不存檔，先停；重跑會從這檔續抓")
+        got = {r[0].date().isoformat() for r in rows}
+        miss = [d for d in todo if d.isoformat() not in got]
+        q = old["chart"]["result"][0] if old else None
+        prev = list(zip(q["timestamp"], *(q["indicators"]["quote"][0][k] for k in ("open", "high", "low", "close", "volume")))) if q else []
+        bars = sorted({b[0]: b for b in prev + to_1m(rows)}.values())
+        doc = dict(yahoo_json(sym, bars), asked=sorted(have | {d.isoformat() for d in todo if d not in miss}))
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(doc, f, separators=(",", ":"))
+        os.replace(path + ".tmp", path)
+        print(f"[{n}/{len(syms)}] {sym}：{len(todo)} 天、1 分 K {len(rows)} 根" + (f"、{len(miss)} 天沒資料" if miss else "") + f"（今日流量剩 {remaining(api)} bytes）", flush=True)
+
+
 def default_symbols(start: dt.date, end: dt.date, every: bool = False) -> list[str]:
     """data/raw/daily5y 的股票，照「start～end 進現行名單的天數」由多到少排（先抓最常用到的）；
     從來沒進過名單的不抓（every=True 就全部抓，排在最後）。
@@ -192,6 +283,7 @@ def main(argv=None):
     ap.add_argument("--key-name", help="金鑰的變數名（不給就自動找）")
     ap.add_argument("--secret-name", help="密鑰的變數名（不給就自動找）")
     ap.add_argument("--sleep", type=float, default=0.3, help="每次查詢之間停幾秒")
+    ap.add_argument("--days-file", help="只抓指定的股票日、保留 1 分 K（一行一筆：日期,代號），存 data/raw/sj1m/")
     ap.add_argument("--show", action="store_true", help="印出每檔最後一天的前 3 根 5 分 K（拿來和 Yahoo 對）")
     a = ap.parse_args(argv)
     try:
@@ -214,6 +306,14 @@ def main(argv=None):
         raise SystemExit(f"登入失敗：{type(e).__name__}: {hide(e)}")
     del key, secret
     print("登入成功，開始抓資料", flush=True)
+    if a.days_file:
+        try:
+            return fetch_days(api, read_days(a.days_file), os.path.join(ROOT, "data/raw/sj1m"), a.sleep, hide)
+        finally:
+            try:
+                api.logout()
+            except Exception:                               # noqa: BLE001
+                pass
     os.makedirs(a.out, exist_ok=True)
     start, end = dt.date.fromisoformat(a.start), dt.date.fromisoformat(a.end)
     syms = a.symbols or default_symbols(start, end, a.all)
@@ -225,30 +325,14 @@ def main(argv=None):
             left = remaining(api)
             if left is not None and left < MIN_LEFT:
                 raise SystemExit(f"今日流量剩 {left} bytes，不夠抓下一檔（一檔約 5～10MB），先停；明天重跑同一行會從 {sym} 續抓")
-            code = sym.split(".")[0]
-            c = None
-            for _ in range(10):
-                c = find_contract(api, code)
-                if c is not None:
-                    break
-                time.sleep(1)
+            c = wait_contract(api, sym)
             if c is None:
                 print(f"[{n}/{len(syms)}] {sym} 找不到合約，跳過", flush=True)
                 continue
             rows = []
             print(f"[{n}/{len(syms)}] {sym} 抓 {start}～{end} …", flush=True)
             for s, e in months(start, end):
-                for attempt in range(4):
-                    try:
-                        k = api.kbars(contract=c, start=s.isoformat(), end=e.isoformat())
-                        break
-                    except Exception as ex:                 # noqa: BLE001
-                        print(f"  {sym} {s:%Y-%m} 第 {attempt + 1} 次失敗：{type(ex).__name__}: {hide(ex)}", flush=True)
-                        time.sleep(5 * (attempt + 1))
-                else:
-                    raise SystemExit(f"{sym} {s:%Y-%m} 一直失敗，先停（重跑會從這檔續抓）")
-                for ts, o, h, l, cl, v in zip(k.ts, k.Open, k.High, k.Low, k.Close, k.Volume):
-                    rows.append((dt.datetime(1970, 1, 1) + dt.timedelta(microseconds=ts // 1000), o, h, l, cl, v))
+                rows += pull(api, c, sym, s, e, hide)
                 time.sleep(a.sleep)
             if not rows:
                 raise SystemExit(f"{sym} 一根都沒抓到（可能流量用完），不存檔，先停；明天重跑會從這檔續抓")
