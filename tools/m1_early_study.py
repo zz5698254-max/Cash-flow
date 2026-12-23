@@ -61,7 +61,7 @@ def one_day(c, zs: list, m1: list) -> dict:
            "blind": {"ret": Z.net_ret(c.bars[1].open, c.bars[-1].close, -1), "stop": False, "at": 5, "px": c.bars[1].open, "risk": 0}}
     for n in (1, 2, 3):
         x = I.DayCtx(c.day, m1 if n == 1 else I.resample_day(m1, n), c.prev_close)
-        out[f"m{n}_0930"] = second(x, zs, n, EARLY)
+        out[f"m{n}_0930"], out[f"m{n}_1100"] = second(x, zs, n, EARLY), second(x, zs, n, 120)
     for n in (1, 2):
         x = I.DayCtx(c.day, m1 if n == 1 else I.resample_day(m1, n), c.prev_close)
         out[f"a{n}_0930"], out[f"a{n}_1100"] = armed(c, x, zs, n, EARLY), armed(c, x, zs, n, 120)
@@ -71,6 +71,7 @@ def one_day(c, zs: list, m1: list) -> dict:
 
 
 NAMES = [("m1_0930", "**1 分 K 二攻，9:30 前**"), ("m2_0930", "2 分 K 二攻，9:30 前"), ("m3_0930", "3 分 K 二攻，9:30 前"), ("m5_0930", "5 分 K 二攻，9:30 前"),
+         ("m1_1100", "1 分 K 二攻，11:00 前"), ("m2_1100", "2 分 K 二攻，11:00 前"), ("m3_1100", "3 分 K 二攻，11:00 前"),
          ("m5_1100", "5 分 K 二攻，11:00 前（現行）"), ("mix", "9:30 前用 1 分 K，沒有才用 5 分 K 找到 11:00"), ("mix2", "9:30 前用 2 分 K，沒有才用 5 分 K 找到 11:00"), ("a1_0930", "5 分 K 先預備，再用 1 分 K 二攻進，9:30 前"), ("a2_0930", "同上，用 2 分 K，9:30 前"), ("a1_1100", "5 分 K 先預備，再用 1 分 K 二攻進，11:00 前"), ("a2_1100", "同上，用 2 分 K，11:00 前"), ("blind", "對照：09:05 盲空、不停損")]
 
 
@@ -113,8 +114,8 @@ def split(rs: list, a: str, nm: str) -> list[str]:
 
 
 def halves(rs: list) -> list[str]:
-    ks = ["m1_0930", "m2_0930", "m5_0930", "m5_1100", "a1_1100", "a2_1100"]
-    o = ["| 半年 | " + " | ".join(dict(NAMES)[k].replace("**", "") for k in ks) + " |", "|---" * 7 + "|"]
+    ks = ["m1_0930", "m2_0930", "m5_0930", "m5_1100", "m2_1100", "m3_1100", "a1_1100", "a2_1100"]
+    o = ["| 半年 | " + " | ".join(dict(NAMES)[k].replace("**", "") for k in ks) + " |", "|---" * (len(ks) + 1) + "|"]
     for h in sorted({_half(r["day"]) for r in rs}, key=lambda x: (x[:4], x[4] != "上")):
         o.append(f"| {h} | " + " | ".join(f"{s[1]:+.2%}（{s[0]}）" for s in (R.stat(X([r for r in rs if _half(r["day"]) == h], k)) for k in ks)) + " |")
     e = [R.stat(X([r for r in rs if r["day"] < DESIGN_START], k)) for k in ks]
@@ -153,6 +154,13 @@ def report(n: int, use: list) -> str:
     o += ["## 全部", ""] + table(use) + ["## 每半年（括號＝筆數）", ""] + halves(use)
     for k, nm in (("m1_0930", "1 分 K"), ("m2_0930", "2 分 K")):
         o += [f"## {nm}：配對與拆解", ""] + pairs(use, k, nm) + split(use, k, nm)
+    o += ["## 2 分 K 找到 11:00：配對、依訊號時間", ""] + pairs(use, "m2_1100", "2 分 K，11:00 前")
+    o += ["| 2 分 K 訊號 | 每筆淨 | 2026-09-20 以前（t） |", "|---|---|---|"]
+    for n_, f in [(f"{9 + a // 60}:{a % 60:02d}～{9 + b // 60}:{b % 60:02d}", lambda r, a=a, b=b: r["r"]["m2_1100"] and a < r["r"]["m2_1100"]["at"] <= b) for a, b in ((0, 30), (30, 60), (60, 90), (90, 120))] + [
+            ("5 分 K 到 11:00 也有訊號", lambda r: r["r"]["m5_1100"]), ("5 分 K 到 11:00 都沒有", lambda r: not r["r"]["m5_1100"])]:
+        e = R.stat(X(use, "m2_1100", lambda r: f(r) and r["day"] < DESIGN_START))
+        o.append(f"| {n_} | {R.fmt(R.stat(X(use, 'm2_1100', f)))} | {e[1]:+.2%}（{e[2]:.1f}） |")
+    o.append("")
     for k, nm in (("a1_1100", "5 分 K 預備＋1 分 K 進"), ("a2_1100", "5 分 K 預備＋2 分 K 進")):
         o += [f"## {nm}（11:00 前）", ""] + pairs(use, k, nm)
     lim, oth = [r for r in use if r["prev"] >= .095], [r for r in use if r["prev"] < .095]
@@ -160,7 +168,7 @@ def report(n: int, use: list) -> str:
 
 
 NOTE = ("**結論（2026-12-23）**：9:30 前改用 1 分 K（+0.02%）或 2 分 K（+0.12%）沒有比 5 分 K 好，1 分 K 停損率 40%。同一檔 5 分 K 也有訊號時，快週期每筆多賺 0.2～0.3%（t 約 5），但那要事後才知道；"
-        "5 分 K 到 11:00 都沒訊號的那些，1 分 K 做了 −0.84%（t −5.4），把好處吃光。改成當下就能判斷的「5 分 K 先預備、再用快週期進」也只有 +0.05～0.17%，和現行差不多。正式規則不改。\n\n"
+        "5 分 K 到 11:00 都沒訊號的那些，1 分 K 做了 −0.84%（t −5.4），把好處吃光。改成當下就能判斷的「5 分 K 先預備、再用快週期進」也只有 +0.05～0.17%，和現行差不多。找到 11:00 也一樣：1 分 K +0.02%、2 分 K +0.07%、3 分 K +0.11%、5 分 K +0.14%，週期越快越差、停損率越高。正式規則不改。\n\n"
         "檢查：11:00 前的 5 分 K 二攻 2,203 筆 +0.14%，和正式回測一致。不能要求 1 分 K 根數（會剔掉鎖漲停的日子，等於偷看）。"
         "sj5m 裡第一分鐘沒成交的日子（抽 556 天有 7 天）整天早標了 1 分鐘，`sj_fetch.to_5m` 已修，舊檔沒重抓。")
 
