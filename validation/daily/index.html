@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每日畫線</title>
+<meta name="claude:search" content="台股每日畫線頁：收盤後列出當天的活躍股，看日 K、60 分 K 和 15 分 K，自己放兩條線、選中間切幾格，整把等差線會畫在圖上。畫過的股票再上榜時自動帶出上次的線。價位表列出每檔上下最近的線，可以複製去看盤。看盤風格的 K 線圖，紅漲綠跌。也可稱為支撐壓力筆記、區間畫線工具。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--card:light-dark(#f4f5f7,#171b21);--ink:light-dark(#16181d,#e8eaed);--mut:light-dark(#5c626b,#a0a7b1);--line:light-dark(#d9dce1,#2a3038);--up:light-dark(#d93036,#ff6166);--dn:light-dark(#1f8a55,#3fb87c);--acc:light-dark(#b86a00,#f0a020);--sub:light-dark(#1f6fd1,#5aa9ff);--on:light-dark(#fff,#16181d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+header,main{max-width:1500px;margin:0 auto;padding:12px 16px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-bottom:0}
+h1{font-size:22px;margin:0;line-height:1.2}h2{font-size:17px;margin:0}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:44px;min-height:44px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.main{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+.mut{color:var(--mut);font-size:14px}.up{color:var(--up)}.dn{color:var(--dn)}
+#msg{color:var(--acc);font-weight:600;margin:8px 0}#msg:empty{display:none}
+#charts{display:grid;gap:14px}
+@media(min-width:900px){#charts{grid-template-columns:1fr 1.25fr}}
+.top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.top h2{margin-right:auto}
+.top button{padding:6px 10px;font-size:14px}
+.plot{position:relative;height:clamp(280px,50svh,520px);background:var(--card);border-radius:10px;overflow:hidden}
+.sc{position:absolute;inset:0 66px 0 0;overflow-x:scroll;overflow-y:hidden}
+.sc svg{display:block;height:100%}
+.ax{position:absolute;right:0;top:0;width:66px;height:100%;border-left:1px solid var(--line)}
+.ax .grab{touch-action:none}.grab{cursor:ns-resize}.n{margin:4px 0 0}
+#ctl{display:grid;gap:14px;margin-top:14px}
+@media(min-width:900px){#ctl{grid-template-columns:1fr 1.25fr}}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 12px}
+.row label{min-width:4.5em}
+input,textarea{font:16px/1.4 inherit;font-family:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input{width:7em;min-height:44px}textarea{width:100%}
+nav{display:flex;gap:6px;margin-left:auto}
+#nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-top:8px}
+#nav button{padding:4px 6px;font-size:14px;line-height:1.3}#who{font-size:20px;font-weight:700;margin:8px 0 0}#who span{font-size:15px;font-weight:400}
+#rows{list-style:none;padding:0;margin:12px 0}#rows li{border-bottom:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}#rows p{margin:0}#nav .ok{border-color:var(--dn);color:var(--dn);font-weight:700}#nav button[aria-current=true]{outline:2px solid var(--acc)}
+</style>
+</head>
+<body>
+<header><h1>每日畫線</h1><span class="mut" id="prog">載入中…</span><nav><button type="button" id="t-draw" aria-pressed="true">畫線</button><button type="button" id="t-tab" aria-pressed="false">價位表</button></nav></header>
+<main>
+<p id="msg" role="status"></p>
+<section id="tab" hidden><h2>價位表</h2><p class="mut">離收盤最近的線，上下各兩條。這是你畫的位置，不是買賣訊號。</p><button type="button" id="copy">複製全部</button><ul id="rows"></ul></section>
+<div id="app" hidden>
+<p id="who"></p>
+<p id="step"></p>
+<div id="charts">
+<section><div class="top"><h2>大週期</h2><span id="lb"></span></div><div class="plot" id="pl"><div class="sc"><svg role="img" aria-label="大週期 K 線"></svg></div><svg class="ax"></svg></div><p class="mut n" id="ln"></p></section>
+<section><div class="top"><h2>15 分 K</h2><span id="rb"></span></div><div class="plot" id="pr"><div class="sc"><svg role="img" aria-label="15 分 K 線"></svg></div><svg class="ax"></svg></div><p class="mut n" id="rn"></p></section>
+</div>
+<p class="mut" id="tip">圖只到前一天收盤。圖可以左右滑，看更早的走勢。</p>
+<div id="ctl">
+<div>
+<h2>兩條頸線</h2>
+<div class="row"><label for="p1">上面那條</label><button type="button" data-n="1" data-s="1" aria-label="上面那條往上一檔">▲</button><button type="button" data-n="1" data-s="-1" aria-label="上面那條往下一檔">▼</button><input id="p1" inputmode="decimal" autocomplete="off"></div>
+<div class="row"><label for="p0">下面那條</label><button type="button" data-n="0" data-s="1" aria-label="下面那條往上一檔">▲</button><button type="button" data-n="0" data-s="-1" aria-label="下面那條往下一檔">▼</button><input id="p0" inputmode="decimal" autocomplete="off"></div>
+<button type="button" id="clr">重新放線</button>
+</div>
+<div>
+<h2>中間切幾格</h2>
+<div class="row" id="ks"></div>
+<p id="gap" class="mut"></p>
+<h2>這檔有多少把握</h2>
+<div class="row" id="sure"></div>
+<label for="note">為什麼選這兩條（選填）</label>
+<textarea id="note" rows="2" maxlength="500" placeholder="例如：季線附近反覆碰了很多次"></textarea>
+<div class="row"><button type="button" class="main" id="save">存起來，下一檔</button><button type="button" id="skip">先跳過</button><button type="button" id="none">這檔畫不出來</button></div>
+</div>
+</div>
+<div class="top"><h2>今天的股票</h2><span id="fl"></span></div>
+<div id="nav"></div>
+</div>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s), fp = x => (+x).toLocaleString("en-US", {maximumFractionDigits: 2});
+const LV = [["日K 半年", "dk", 120], ["日K 1 年", "dk", 250], ["日K 2 年", "dk", 500], ["60分 1 個月", "m60", 20], ["60分 3 個月", "m60", 60], ["60分 1 年", "m60", 250]], RV = [["5 天", "m15", 5], ["10 天", "m15", 10], ["20 天", "m15", 20], ["60 天", "m15", 60]];
+let S = [], R = {}, LAST = {}, F = "all", tab = "draw", D = {}, V = {l: 1, r: 2}, db = null, id = null, loaded = false, drag = null, G = {};
+try { D = JSON.parse(localStorage.getItem("daily_draft")) || {}; V = JSON.parse(localStorage.getItem("daily_view")) || V; } catch (e) {}
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const say = t => { $("#msg").textContent = t; }, cur = () => S.find(s => s.id === id);
+const from = r => ({p: [r.a, r.b], k: r.k, sure: r.sure || null, note: "", prev: r.day});
+const st = () => D[id] ||= !R[id] && LAST[cur().code] ? from(LAST[cur().code]) : R[id] ? {p: R[id].none ? [] : [R[id].a, R[id].b], k: R[id].k || null, sure: R[id].sure || null, note: R[id].note || ""} : {p: [], k: null, sure: null, note: ""};
+const keep = () => put("daily_draft", D);
+const tick = p => p < 10 ? .01 : p < 50 ? .05 : p < 100 ? .1 : p < 500 ? .5 : p < 1000 ? 1 : 5;
+const snap = p => { const t = tick(p); return +(Math.round(p / t) * t).toFixed(2); };
+
+function merge(rows, m) { const out = [], o = rows.length % m;      // 從最新的一根往回，每 m 根合一根
+  for (let i = o ? o - m : 0; i < rows.length; i += m) { const g = rows.slice(Math.max(0, i), i + m); out.push([g[g.length - 1][0], g[0][1], Math.max(...g.map(r => r[2])), Math.min(...g.map(r => r[3])), g[g.length - 1][4], g.reduce((a, r) => a + r[5], 0)]); }
+  return out; }
+function bars(side) {                                    // 畫 K 棒（不含線），記下座標
+  const box = $("#p" + side), sc = box.querySelector(".sc"), svg = sc.firstElementChild, H = sc.clientHeight; if (!H || !cur()) return;
+  const [, key, n] = (side === "l" ? LV : RV)[V[side]], raw = cur()[key], s = st(), B = 20, vh = H * .13, T = 10, ph = H - T - B - vh - 6, SW = sc.clientWidth;
+  // 選幾天，畫面就剛好放滿幾天；更早的往左滑。K 棒窄到看不清楚時，把相鄰幾根合成一根
+  const vis = raw.filter(r => r[0] < n).length, m = Math.max(1, Math.ceil(.75 * vis / SW)), rows = m > 1 ? merge(raw, m) : raw, cw = SW / Math.max(1, vis / m), W = Math.round(cw * rows.length), bw = Math.max(1, cw * .7);
+  const old = G[side], fresh = !old || old.id !== id || old.v !== V[side] || old.SW !== SW; if (fresh) { svg.setAttribute("width", W); sc.scrollLeft = W; }
+  const x0 = Math.max(0, Math.min(sc.scrollLeft, W - SW)), seenRows = rows.slice(Math.floor(x0 / cw), Math.ceil((x0 + SW) / cw) + 1);
+  let lo = Math.min(...seenRows.map(r => r[3]), ...s.p), hi = Math.max(...seenRows.map(r => r[2]), ...s.p); const pad = (hi - lo) * .05; lo -= pad; hi += pad;
+  const Y = v => T + (hi - v) / (hi - lo) * ph, P = y => hi - (y - T) / ph * (hi - lo), vm = Math.max(...seenRows.map(r => r[5])) || 1;
+  const p = {u: "", d: ""}, q = {u: "", d: ""}, w = {u: "", d: ""}; let grid = "", last = null, seen = 0;
+  const every = [1, 2, 5, 10, 20, 40, 60, 100, 200].find(d => SW / n * d >= 74) || 200;
+  rows.forEach((r, i) => { const c = r[4] >= r[1] ? "u" : "d", x = (i + .5) * cw, a = Y(Math.max(r[1], r[4])), h = Math.max(1, Math.abs(Y(r[1]) - Y(r[4]))), v = r[5] / vm * vh, f = z => z.toFixed(1);
+    p[c] += `M${f(x)} ${f(Y(r[2]))}V${f(Y(r[3]))}`; q[c] += `M${f(x - bw / 2)} ${f(a)}h${f(bw)}v${f(h)}h${f(-bw)}z`; w[c] += `M${f(x - bw / 2)} ${f(H - B)}v${f(-v)}h${f(bw)}v${f(v)}z`;
+    if (r[0] !== last) { last = r[0]; if (r[0] && r[0] % every === 0 && seen++ >= 0) grid += `<line x1="${f(i * cw)}" x2="${f(i * cw)}" y1="0" y2="${H - B}" stroke="var(--line)"/><text x="${f(i * cw + 3)}" y="${H - 6}" font-size="13" fill="var(--mut)">${r[0]} 天前</text>`; } });
+  const g = c => { const k = c === "u" ? "var(--up)" : "var(--dn)"; return `<path d="${p[c]}" stroke="${k}" fill="none"/><path d="${q[c]}" fill="${k}"/><path d="${w[c]}" fill="${k}" opacity=".45"/>`; };
+  svg.setAttribute("width", W); svg.setAttribute("height", H); svg.innerHTML = grid + g("u") + g("d") + "<g></g>";
+  G[side] = {id, v: V[side], SW, W, H, Y, P, cw, rows, lay: svg.lastElementChild, ax: box.querySelector(".ax"), top: T, bot: T + ph};
+  $("#" + side + "n").textContent = (m > 1 ? `K 棒太密，每 ${m} 根合成一根。` : `每根都是${{dk: "日 K", m60: " 60 分 K", m15: " 15 分 K"}[key]}。`) + (vis < raw.length ? `往左滑可以看到 ${raw[0][0] + 1} 天前。` : "已經是全部的歷史。");
+}
+function grid() {                                        // 目前的等差線：[價位, 種類]；2＝頸線、1＝中間、0＝往外延伸
+  const s = st(); if (s.p.length < 2) return s.p.map(v => [v, 2]); const [a, b] = s.p, k = s.k || 1, h = (b - a) / k, out = [];
+  if (!(h > 0)) return [[a, 2], [b, 2]];
+  if (!s.k) return [[a, 2], [b, 2]];
+  for (let i = -Math.min(40, 2 * k); i <= Math.min(40, 2 * k) + k; i++) out.push([a + i * h, i === 0 || i === k ? 2 : i > 0 && i < k ? 1 : 0]);
+  return out;
+}
+function lines() {
+  const x = cur(); if (!x) return; const ls = grid(), s = st();
+  for (const side of ["l", "r"]) { const g = G[side]; if (!g) continue; let a = "", b = "", used = [];
+    const inn = y => y >= 2 && y <= g.bot + 4, label = (v, col, bold) => { const y = g.Y(v); if (!inn(y) || used.some(u => Math.abs(u - y) < 14)) return; used.push(y); b += `<text x="6" y="${y + 4.5}" font-size="13" ${bold ? 'font-weight="700"' : ""} fill="${col}">${fp(+v.toFixed(2))}</text>`; };
+    a += `<line x1="0" x2="${g.W}" y1="${g.Y(x.pc)}" y2="${g.Y(x.pc)}" stroke="var(--mut)" stroke-dasharray="1 4"/>`;
+    [...ls].sort((p, q) => q[1] - p[1]).forEach(([v, t]) => { const y = g.Y(v); if (!inn(y)) return; const c = t === 2 ? "var(--acc)" : "var(--sub)";
+      a += `<line x1="0" x2="${g.W}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="${t === 2 ? 2 : 1}" ${t === 0 ? 'stroke-dasharray="5 5" opacity=".7"' : ""}/>`;
+      if (t === 2) { const i = s.p.indexOf(v); a += `<line class="grab" data-i="${i}" x1="0" x2="${g.W}" y1="${y}" y2="${y}" stroke="transparent" stroke-width="28"/>`; used.push(y);
+        b += `<g class="grab" data-i="${i}"><rect x="0" y="${y - 22}" width="66" height="44" fill="transparent"/><rect x="1" y="${y - 13}" width="64" height="26" rx="6" fill="var(--acc)"/><text x="33" y="${y + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--on)">${fp(v)}</text></g>`; }
+      else label(v, c, false); });
+    label(x.pc, "var(--mut)", false); g.lay.innerHTML = a; g.ax.innerHTML = b; }
+}
+function form() {
+  const s = st(), n = s.p.length; $("#step").textContent = n === 0 ? "先在圖上點一下，放第一條頸線。" : n === 1 ? "再點一下，放第二條頸線。" : !s.k ? "拖橘線可以調整。接著選中間切幾格。" : s.prev ? `這是你 ${s.prev} 畫的線。沒問題就直接存，要改就拖。` : "橘線是你放的線，藍線是中間的等分，虛線是照同樣級距往外延伸。";
+  for (const i of [0, 1]) { const e = $("#p" + i), v = n === 2 ? s.p[i] : i === 0 && n === 1 ? s.p[0] : null; if (document.activeElement !== e) e.value = v ?? ""; e.disabled = n < 2; }
+  document.querySelectorAll("[data-s]").forEach(b => { b.disabled = n < 2; }); $("#clr").disabled = !n;
+  document.querySelectorAll("#ks button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.k === s.k)); document.querySelectorAll("#sure button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === s.sure));
+  const h = n === 2 && s.k ? (s.p[1] - s.p[0]) / s.k : 0; $("#gap").textContent = h ? `每格 ${fp(+h.toFixed(2))} 元，約股價的 ${(h / cur().pc * 100).toFixed(1)}%` : "選了會顯示每格多少元。1 格＝不切。";
+  if (document.activeElement !== $("#note")) $("#note").value = s.note;
+}
+const day = d => { const [, m, x] = d.split("-"); return `${+m}/${+x}`; }, pc1 = x => (x > 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
+const show = x => F === "all" || (F === "up" ? x.chg >= .03 : !R[x.id]);
+function prog() { const n = S.filter(s => R[s.id]).length; $("#prog").textContent = `${day(S[0].day)} 收盤，畫了 ${n} / ${S.length} 檔`; [...$("#nav").children].forEach((b, i) => { const x = S[i], y = R[x.id]; b.className = y ? "ok" : ""; b.hidden = !show(x); b.setAttribute("aria-current", x.id === id); b.setAttribute("aria-label", `${x.code} ${x.name}${y ? "，畫過" : ""}`); }); if (tab === "tab") table(); return n; }
+function near2(x) { const r = R[x.id], h = (r.b - r.a) / r.k, i = Math.floor((x.pc - r.a) / h + 1e-9), f = k => fp(+(r.a + k * h).toFixed(2)); return {up: [f(i + 1), f(i + 2)], dn: [f(i), f(i - 1)], h}; }
+function table() { const v = S.filter(x => R[x.id] && !R[x.id].none); $("#copy").disabled = !v.length;
+  $("#rows").replaceChildren(...v.map(x => { const n = near2(x), li = document.createElement("li"), d = document.createElement("div"), b = document.createElement("button"), t = (c, y) => { const p = document.createElement("p"); p.className = c; p.textContent = y; d.append(p); };
+    t("", `${x.code} ${x.name}　收 ${fp(x.pc)}（${pc1(x.chg)}）`); t("up", `上面 ${n.up.join("、")}`); t("dn", `下面 ${n.dn.join("、")}`); t("mut", `每格 ${fp(+n.h.toFixed(2))} 元`); b.type = "button"; b.textContent = "看圖"; b.onclick = () => { go("draw"); open(x.id); scrollTo(0, 0); }; li.append(d, b); return li; }));
+  if (!v.length) { const li = document.createElement("li"); li.textContent = "今天還沒畫。畫完一檔，這裡就會出現它的價位。"; $("#rows").append(li); } }
+function go(t) { tab = t; for (const k of ["draw", "tab"]) $("#t-" + k).setAttribute("aria-pressed", k === t); $("#app").hidden = t !== "draw" || !loaded; $("#tab").hidden = t !== "tab" || !loaded; say(""); if (!loaded) return; if (t === "tab") table(); else all(); }
+function view() { for (const [e, L, k] of [["#lb", LV, "l"], ["#rb", RV, "r"]]) $(e).replaceChildren(...L.map((v, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = v[0]; b.setAttribute("aria-pressed", V[k] === i); b.onclick = () => { V[k] = i; put("daily_view", V); view(); bars(k); lines(); }; return b; })); }
+function all() { if (!cur()) return; bars("l"); bars("r"); lines(); form(); }
+function open(i, quiet) { id = i; if (!quiet) say(""); const x = cur(), w = $("#who"), e = document.createElement("span"); w.textContent = `${x.code} ${x.name}　${fp(x.pc)} `; e.className = x.chg > 0 ? "up" : x.chg < 0 ? "dn" : ""; e.textContent = pc1(x.chg); w.append(e); $("#tip").textContent = `週轉率 ${(x.to * 100).toFixed(1)}%（第 ${x.rank} 名），${x.vol.toLocaleString("en-US")} 張。灰點線是今天收盤。手機請拖右邊的橘色價格標籤來移動線。`; prog(); all(); }
+function setp(p) { const s = st(); p = p.map(snap); s.p = p.length === 2 && p[0] > p[1] ? [p[1], p[0]] : p; keep(); }
+function next() { const i = S.findIndex(s => s.id === id), t = [...S.slice(i + 1), ...S.slice(0, i + 1)].find(s => !R[s.id] && show(s)); return t && t.id; }
+
+for (const side of ["l", "r"]) { const box = $("#p" + side); let down = null;
+  box.addEventListener("pointerdown", e => { const g = e.pointerType === "mouse" || e.target.closest(".ax") ? e.target.closest(".grab") : null, y = e.clientY - box.getBoundingClientRect().top, s = st(); down = null;
+    if (g && s.p.length) { let i = +g.dataset.i; if (s.p.length === 2) i = Math.abs(G[side].Y(s.p[0]) - y) < Math.abs(G[side].Y(s.p[1]) - y) ? 0 : 1; drag = {i, side, off: y - G[side].Y(s.p[i]), other: s.p[1 - i]}; box.setPointerCapture(e.pointerId); e.preventDefault(); }
+    else down = [e.clientX, e.clientY]; });
+  box.addEventListener("pointermove", e => { const r = box.getBoundingClientRect(), y = e.clientY - r.top, g = G[side]; if (!g) return;
+    if (drag && drag.side === side) { const v = snap(Math.max(.01, g.P(Math.min(g.bot, Math.max(g.top, y - drag.off))))), s = st(); s.p = drag.other == null ? [v] : v === drag.other ? s.p : v < drag.other ? [v, drag.other] : [drag.other, v]; lines(); form(); return; }
+    if (e.pointerType === "mouse") { const sc = box.querySelector(".sc"), q = g.rows[Math.floor((e.clientX - r.left + sc.scrollLeft) / g.cw)]; if (q && e.clientX < r.right - 66) $("#tip").textContent = `${q[0] ? q[0] + " 天前" : "昨天"}　開 ${fp(q[1])}　高 ${fp(q[2])}　低 ${fp(q[3])}　收 ${fp(q[4])}　量 ${fp(q[5])} 張　游標價位 ${fp(snap(g.P(y)))}`; } });
+  box.addEventListener("pointerup", e => { if (drag) { drag = null; keep(); all(); return; }
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return; const g = G[side], y = e.clientY - box.getBoundingClientRect().top, s = st();
+    if (s.p.length < 2 && y >= g.top && y <= g.bot) { const v = snap(g.P(y)); if (s.p[0] !== v) { setp([...s.p, v]); all(); } } });
+  let tm = 0; box.querySelector(".sc").addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { if (!drag && cur()) { bars(side); lines(); } }, 120); }, {passive: true});
+  box.addEventListener("pointercancel", () => { down = null; if (drag) { drag = null; keep(); all(); } }); }
+
+$("#ks").replaceChildren(...Array.from({length: 12}, (_, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.k = i + 1; b.textContent = i + 1; b.onclick = () => { st().k = i + 1; keep(); lines(); form(); }; return b; }));
+$("#sure").replaceChildren(...["勉強", "普通", "很有把握"].map((t, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.v = i + 1; b.textContent = t; b.onclick = () => { st().sure = i + 1; keep(); form(); }; return b; }));
+document.querySelectorAll("[data-s]").forEach(b => { b.onclick = () => { const s = st(), i = +b.dataset.n, p = [...s.p]; p[i] = snap(p[i] + b.dataset.s * tick(p[i] + (b.dataset.s < 0 ? -.001 : 0))); if (p[0] < p[1]) { setp(p); all(); } }; });
+for (const i of [0, 1]) $("#p" + i).onchange = e => { const v = parseFloat(e.target.value.replace(/,/g, "")), p = [...st().p]; e.target.blur(); if (v > 0) { p[i] = v; if (snap(p[0]) !== snap(p[1])) setp(p); } all(); };
+$("#clr").onclick = () => { st().p = []; st().k = null; keep(); all(); };
+$("#note").oninput = e => { st().note = e.target.value; keep(); };
+async function save(none) {
+  const s = st(), i = id; if (!none) { if (s.p.length < 2) return say("先放好兩條頸線。"); if (!s.k) return say("還沒選中間切幾格。"); if (!s.sure) return say("還沒選有多少把握。"); }
+  if (!db) return say("現在存不了：請在 Claude 裡登入後開這一頁。你畫的還留在這台裝置上。");
+  const doc = {...(none ? {none: true} : {a: s.p[0], b: s.p[1], k: s.k, sure: s.sure}), note: s.note.trim(), day: cur().day, code: cur().code, pc: cur().pc, ...(s.prev && !none ? {prev: s.prev} : {}), at: R[i]?.at || new Date().toISOString(), ...(R[i] ? {edited: new Date().toISOString()} : {})};
+  for (const b of ["#save", "#none"]) $(b).disabled = true;
+  try { await db.doc("lines/" + i).set(doc); R[i] = doc; delete D[i]; keep(); const n = next(); if (n) { open(n); scrollTo(0, 0); } else { open(i, true); say("這一批都畫完了。按「價位表」就能看到每檔上下最近的線。"); scrollTo(0, 0); } }
+  catch (e) { say("沒存成功，你畫的還在這台裝置上。確認網路正常，再按一次。"); }
+  for (const b of ["#save", "#none"]) $(b).disabled = false;
+}
+$("#save").onclick = () => save(false); $("#none").onclick = () => save(true);
+$("#skip").onclick = () => { const v = S.filter(s => !R[s.id] && show(s) && s.id !== id), i = S.findIndex(s => s.id === id), n = v.find(s => S.indexOf(s) > i) || v[0]; if (n) { open(n.id); scrollTo(0, 0); } else say("沒有別的還沒畫的了。"); };
+for (const t of ["draw", "tab"]) $("#t-" + t).onclick = () => go(t);
+$("#copy").onclick = async () => { const t = S.filter(x => R[x.id] && !R[x.id].none).map(x => { const n = near2(x); return `${x.code} ${x.name} 收${fp(x.pc)} 上 ${n.up.join("/")} 下 ${n.dn.join("/")}`; }).join("\n"); try { await navigator.clipboard.writeText(t); say("已複製。"); } catch (e) { say("這裡不能自動複製，請長按選取文字。"); } };
+const ro = new ResizeObserver(() => { if (!drag) all(); }); ro.observe($("#pl")); ro.observe($("#pr"));
+addEventListener("claude:export", e => e.detail.setRows("#nav", S.filter(s => R[s.id]).map(s => { const r = R[s.id]; return {"日期": s.day, "代號": s.code, "股名": s.name, "下面那條": r.a ?? "", "上面那條": r.b ?? "", "切幾格": r.k ?? "", "把握": r.sure ?? "", "畫不出來": r.none ? "是" : "", "說明": r.note || ""}; })));
+
+(async () => {
+  try { const r = await fetch("today.json"); if (!r.ok) throw 0; S = await r.json(); } catch (e) { $("#prog").textContent = ""; return say("圖載入失敗，重新整理再試。"); }
+  $("#nav").replaceChildren(...S.map((s, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = `${s.code} ${s.name} ${pc1(s.chg)}`; b.onclick = () => { open(s.id); scrollTo(0, 0); }; return b; }));
+  $("#fl").replaceChildren(...[["all", "全部"], ["up", "漲 3% 以上"], ["todo", "還沒畫"]].map(([k, t]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.setAttribute("aria-pressed", F === k); b.onclick = () => { F = k; [...$("#fl").children].forEach(c => c.setAttribute("aria-pressed", c === b)); prog(); }; return b; }));
+  const start = () => { if (loaded) return; loaded = true; $("#app").hidden = tab !== "draw"; $("#tab").hidden = tab !== "tab"; view(); id = S[S.length - 1].id; const n = next(); open(n || S[0].id, true); if (!n) say("今天的都畫完了。按「價位表」就能看到每檔上下最近的線。"); };
+  const timer = setTimeout(() => { if (!loaded) say("還讀不到你之前畫的，再等一下…"); }, 10000);
+  db = await (window.claude?.use?.("db") ?? null);
+  if (!db) { clearTimeout(timer); say("現在存不了：請在 Claude 裡登入後開這一頁。可以先畫，草稿會留在這台裝置。"); return start(); }
+  db.collection("lines").onSnapshot(q => { if (q.metadata?.fromCache && !loaded && !q.docs.length) return; clearTimeout(timer); R = Object.fromEntries(q.docs.map(d => [d.id, d.data()])); LAST = {}; Object.values(R).filter(r => r.code && !r.none && r.day < S[0].day).sort((a, b) => a.day < b.day ? -1 : 1).forEach(r => { LAST[r.code] = r; }); if (!loaded) { say(""); start(); } else prog(); },
+    () => { clearTimeout(timer); db = null; say("讀不到之前畫的紀錄，現在也存不了。重新整理再試。"); start(); });
+})();
+}
+</script>
+</body>
+</html>
