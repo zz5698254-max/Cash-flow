@@ -144,11 +144,24 @@ class TestBoardState(unittest.TestCase):
         self.assertTrue(st["lim"] and st["hc"])
 
 
+class TestHistory(unittest.TestCase):
+    def test_only_before_session(self):
+        day = T0.date()
+        old = [b._replace(ts=b.ts - 86400) for b in bars_of(BASE)]
+        d1 = [M.Bar(int((T0 - dt.timedelta(days=k)).timestamp()), 100, 101, 99, 100, v) for k, v in ((3, 0.0), (2, 5000.0), (0, 9000.0))]
+        h = L.history(old + bars_of(BASE), d1, day)
+        self.assertEqual([len(h["m15"]), len(h["d1"])], [3, 1])       # 7 根 5 分 → 3 根 15 分；當天和沒量的日 K 都不放
+        self.assertEqual(h["m15"][0], [old[0].ts, 98, 101, 97.5, 99.5, 3])
+
+
 class FakeBoard:
     def __init__(self):
         self.added = []
 
     big = False
+
+    def hist(self, sym):
+        return {"session": "2026-12-18", "m15": [], "d1": []} if sym == "2330.TW" else None
 
     def state(self):
         return {"syms": [{"code": "2330"}] * 300 if self.big else [], "events": []}
@@ -192,6 +205,8 @@ class TestServer(unittest.TestCase):
             with urllib.request.urlopen(req, timeout=5) as r:
                 self.assertEqual(r.headers["Content-Encoding"], "gzip")
                 self.assertEqual(len(json.loads(gzip.decompress(r.read()))["syms"]), 300)
+            self.assertEqual(json.loads(get("/secret123/api/hist?sym=2330.TW")[1])["session"], "2026-12-18")
+            self.assertEqual(get("/secret123/api/hist?sym=9999.TW")[0], 400)
             self.assertEqual(get("/secret123/api/add?code=2330")[0], 200)
             self.assertEqual(get("/secret123/api/add?code=%3Cx%3E")[0], 400)
             self.assertEqual(board.added, ["2330"])

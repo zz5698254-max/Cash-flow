@@ -178,6 +178,16 @@ def bar_rows(bars: list, t_data: float) -> list:
     return [[b.ts, b.open, b.high, b.low, b.close, round(b.volume / 1000), 1 if b.ts in done else 0] for b in bars]
 
 
+def history(b5: list, d1: list, day: dt.date) -> dict:
+    """看盤頁 15 分 K、日 K 的歷史（看盤日之前；當天的由網頁用 5 分 K 自己合成）。只拿來看圖，不進訊號。
+    [時間, 開, 高, 低, 收, 張]；日 K 去掉沒有成交量的日子（休市日的假 K 棒）。"""
+    row = lambda b: [b.ts, round(b.open, 2), round(b.high, 2), round(b.low, 2), round(b.close, 2), round(b.volume / 1000)]
+    m15 = [b for d in M.by_day([b for b in b5 if b.time().date() < day and 0 <= M.minute_of(b) < 270])
+           for b in M.resample_day(d, 15)]
+    return {"session": day.isoformat(), "m15": [row(b) for b in m15],
+            "d1": [row(b) for b in d1 if b.time().date() < day and b.volume > 0]}
+
+
 def load_list(path: str = LIST_FILE) -> tuple[list[dict], dict]:
     """每晚的名單：[{code, name, lim, hc, pin, miss}]、meta。"""
     try:
@@ -342,7 +352,7 @@ class Board:
         self.group_of(sym)
         return {"code": sym.split(".")[0], "sym": sym, "name": name, "pc": pc, "chg_prev": chg,
                 "lim": chg >= LIMIT_UP, "hc": chg >= MIN_UP and clv >= CLOSE_HIGH, "nsh": nsh, "lbrk": lbrk, "surge": M.surged(prev), "pin": bool((info or {}).get("pin")), "manual": info is None, "miss": miss,
-                "zones": zones, "far": far, "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
+                "zones": zones, "far": far, "hist": history(b5, d1, day), "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
                 "status": {"kind": "wait", "text": "等開盤資料…", "lines": [], "marks": []}}
 
     def group_of(self, sym: str) -> dict:
@@ -510,6 +520,10 @@ class Board:
         live = M.tw_live_5m(sym, now.timestamp())
         return live[0][-1].time().date() if live and live[0] else None
 
+    def hist(self, sym: str) -> dict | None:
+        with self.lock:
+            return (self.items.get(sym) or {}).get("hist")
+
     def state(self) -> dict:
         themes = self.theme_map()
         with self.lock:
@@ -586,6 +600,12 @@ def make_handler(board, token: str, page_file: str = PAGE_FILE):
                 body = json.dumps(board.state(), ensure_ascii=False).encode("utf-8")
                 return self._send(200, body, "application/json; charset=utf-8",
                                   '"' + hashlib.sha1(body).hexdigest()[:16] + '"')
+            if rest == "api/hist":                  # 15 分 K、日 K 的歷史：?sym=6588.TWO（切過去才抓，不塞進每 5 秒的 state）
+                h = board.hist((parse_qs(u.query).get("sym") or [""])[0])
+                if not h:
+                    return self._send(400, "沒有這檔".encode("utf-8"))
+                body = json.dumps(h).encode("utf-8")
+                return self._send(200, body, "application/json; charset=utf-8", '"' + hashlib.sha1(body).hexdigest()[:16] + '"')
             if rest == "api/add":
                 code = (parse_qs(u.query).get("code") or [""])[0].strip().upper()
                 if not code or len(code) > 12 or not all(ch.isalnum() or ch == "." for ch in code):

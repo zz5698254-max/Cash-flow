@@ -33,6 +33,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #tip:empty{display:none}
 details.leg{font-size:13px;color:var(--mut);margin:8px 0}
 #chips small{font-size:12px;color:var(--mut)}
+#chips .cp{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#chips .cp i{font-style:normal;font-size:12px;margin-left:4px}
+#tf{display:flex;gap:6px;margin:4px 0 6px}
+#tf button{min-height:36px;padding:4px 12px;font-size:14px}
+#tf button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--mut)}
 .k-pend .dot{background:var(--acc)}.k-signal .dot,.k-hold .dot{background:var(--up)}.k-stop .dot{background:#888}.k-done .dot{background:var(--dn)}
 main{padding:8px 12px 40px;max-width:1100px;margin:0 auto}
@@ -43,7 +48,7 @@ main{padding:8px 12px 40px;max-width:1100px;margin:0 auto}
 .tag{font-size:12px;padding:1px 6px;border-radius:6px;border:1px solid var(--line);color:var(--mut)}
 .tag.lim{border-color:var(--up);color:var(--up)}
 .tag.th{border-color:var(--acc);background:var(--acc);color:#fff;font-weight:600}
-svg{display:block;width:100%;height:clamp(300px,calc(100svh - 175px),720px);background:var(--card);border-radius:10px;touch-action:pan-y}
+svg{display:block;width:100%;height:clamp(300px,calc(100svh - 217px),720px);background:var(--card);border-radius:10px;touch-action:pan-y}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .card{background:var(--card);border-radius:10px;padding:10px 12px;margin:8px 0;white-space:pre-line}
 .card.k-pend{border-left:4px solid var(--acc)}.card.k-signal,.card.k-hold{border-left:4px solid var(--up)}.card.k-done{border-left:4px solid var(--dn)}
@@ -59,7 +64,7 @@ input{font:16px/1.2 inherit;padding:8px 10px;border-radius:10px;border:1px solid
 h2{font-size:15px;margin:16px 0 4px}
 .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0 2px;font-size:13px}
 .tools button{min-height:34px;padding:4px 10px;font-size:13px}
-select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 8px;min-height:34px}
+select{font:inherit;font-size:16px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 8px;min-height:34px}
 #chips button.hid{opacity:.45;border-style:dashed}
 .sw{display:inline-block;min-width:2.2em;padding:0 4px;border-radius:4px;text-align:center}
 </style>
@@ -83,12 +88,14 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 </header>
 <main>
   <div id="warn" class="miss"></div>
-  <div class="name"><b id="nm">載入中…</b><span class="px" id="px"></span><span id="chg"></span><span id="tags"></span></div>
-  <div class="chartwrap"><div id="tip"></div><svg id="ch" role="img" aria-label="5 分 K 與區間"></svg></div>
+  <div class="name"><b id="nm">載入中…</b><span class="px" id="px"></span><span class="px" id="pp" style="font-size:18px"></span><span id="chg"></span><span id="tags"></span></div>
+  <div id="tf" role="group" aria-label="K 線週期"><button type="button" data-tf="5">5 分</button><button type="button" data-tf="15">15 分</button><button type="button" data-tf="d">日線</button>
+    <button type="button" id="zo" aria-label="看更多根" style="margin-left:auto">−</button><button type="button" id="zi" aria-label="看更少根">＋</button></div>
+  <div class="chartwrap"><div id="tip"></div><svg id="ch" role="img" aria-label="K 線與區間"></svg></div>
   <div class="card" id="st"></div>
   <div class="card" id="lst" hidden></div>
   <div class="miss" id="ms"></div>
-  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；紅虛線＝停損；點 K 棒看開高低收</span></details>
+  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；紅虛線＝停損；點 K 棒看開高低收；15 分、日線可以左右拖、按 −／＋ 看更多或更少根，不畫進出場</span></details>
   <h2>區間（離現價由近到遠）</h2>
   <table><thead><tr><th>區間</th><th>轉折</th><th>來源</th><th>離現價</th></tr></thead><tbody id="zt"></tbody></table>
   <h2>提醒紀錄</h2>
@@ -97,7 +104,7 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
   <form id="addf"><input id="code" inputmode="numeric" placeholder="代號，例如 2330" aria-label="代號"><button type="submit">加入</button></form>
   <p class="mut" id="addmsg"></p>
   <h2>我的線</h2>
-  <form id="linef"><textarea id="ltx" rows="4" style="width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder="每日畫線頁 → 價位表 → 複製給看盤，貼在這裡" aria-label="貼上我的線"></textarea><button type="submit">更新我的線</button></form>
+  <form id="linef"><textarea id="ltx" rows="4" style="width:100%;font:inherit;font-size:16px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder="每日畫線頁 → 價位表 → 複製給看盤，貼在這裡" aria-label="貼上我的線"></textarea><button type="submit">更新我的線</button></form>
   <p class="mut" id="lmsg"></p>
   <p class="mut">規則（觀察中，還沒驗證，不要照著下單）：11:00 前，碰線、收回線下，再碰線沒過前高又收回 → 空；停損互動高點＋3 檔；下面兩條線各出一半，沒到就 13:20 出。</p>
   <p class="mut">報價：Yahoo 奇摩 1 分 K（晚約十幾秒）合成 5 分 K；訊號只用收完的 K 棒，和回測同一套規則。進場、出場請以券商即時報價為準。僅供研究討論，不構成投資建議。</p>
@@ -121,6 +128,32 @@ let S = null, sel = null, withY = false, lastEv = null, ctx = null, tipIdx = nul
 try { sortBy = localStorage.getItem("live_sort") || "list"; } catch (e) {}
 try { sel = localStorage.getItem("live_sel"); withY = localStorage.getItem("live_y") === "1"; } catch (e) {}
 const svg = $("#ch");
+// 週期：5 分（原本的當日圖）／15 分／日線。歷史切過去才抓；當天那幾根用 5 分 K 合成
+const WINS = {15: [36, 54, 90, 144, 216, 360], d: [30, 45, 60, 90, 130, 240]};
+let tf = "5", win = {15: 90, d: 60}, back = 0, H15 = {};
+try { const t = localStorage.getItem("live_tf"); if (t === "15" || t === "d") tf = t; } catch (e) {}
+const colr = c => c > 0 ? "up" : c < 0 ? "dn" : "";
+const md = ts => { const d = new Date((ts + 8 * 3600) * 1000); return (d.getUTCMonth() + 1) + "/" + d.getUTCDate(); };
+async function loadHist(x) {
+  const k = x.sym, h = H15[k];
+  if (h && (h.busy || h.session === S.session || Date.now() - h.at < 15000)) return;
+  H15[k] = {busy: true, m15: [], d1: []};
+  try { const r = await fetch("api/hist?sym=" + encodeURIComponent(k), {cache: "no-cache"});
+    if (!r.ok) throw new Error(r.status === 404 ? "電腦上的看盤還是舊版：點桌面「重啟盤中看盤」就有 15 分和日線" : "這檔的歷史 K 線還沒準備好");
+    H15[k] = {...await r.json(), at: Date.now()};
+  } catch (e) { H15[k] = {err: e instanceof TypeError ? "連不到電腦" : e.message, at: Date.now(), m15: [], d1: []}; }
+  draw();
+}
+function merged(x) {   // 歷史＋當天（5 分 K 合成），[ts,開,高,低,收,張,收完了沒]
+  const h = H15[x.sym] || {m15: [], d1: []}, out = (tf === "d" ? h.d1 : h.m15).map(b => [...b, 1]), step = tf === "d" ? 86400 : 900;
+  let key = null;
+  x.bars.forEach(b => { const k = Math.floor((b[0] + 28800) / step);
+    if (k !== key) { out.push([k * step - 28800, b[1], b[2], b[3], b[4], b[5], 0]); key = k; }
+    else { const o = out[out.length - 1]; o[2] = Math.max(o[2], b[2]); o[3] = Math.min(o[3], b[3]); o[4] = b[4]; o[5] += b[5]; }
+    const o = out[out.length - 1], m = slot(b[0]); o[6] = b[6] && (tf === "d" ? m >= 53 : m % 3 === 2) ? 1 : 0; });
+  for (let i = out.length - x.bars.length; i < out.length - 1; i++) if (i >= 0) out[i][6] = 1;
+  return out;
+}
 
 // 隱藏、自訂順序只存在這支手機（localStorage），每個看盤日分開；隔天名單換了自動重來
 const uiKey = () => "live_ui_" + ((S && S.session) || "");
@@ -181,13 +214,13 @@ function render() {
   $("#pkn").textContent = `${view().length} 檔`;
   let lastG = null;
   $("#chips").innerHTML = view().map(s => { const g = s.theme || s.ind || "其他";
-    const head = sortBy === "grp" && g !== lastG ? `<div class="gh">${esc(g)}</div>` : ""; lastG = g; return head + `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}${s.lbrk ? " ⚠" : ""}${s.lst && ["pend", "signal", "hold"].includes(s.lst.kind) ? " ─" + KIND[s.lst.kind] : s.line ? " ─" : ""}</span><small>${esc(KIND[s.status.kind] || "")} ${s.last != null ? fp(s.last) : ""}${sortBy !== "grp" && (s.theme || s.ind) ? "・" + esc(s.theme || s.ind) : ""}</small></button>`; }).join("");
+    const head = sortBy === "grp" && g !== lastG ? `<div class="gh">${esc(g)}</div>` : ""; lastG = g; return head + `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}${s.lbrk ? " ⚠" : ""}${s.lst && ["pend", "signal", "hold"].includes(s.lst.kind) ? " ─" + KIND[s.lst.kind] : s.line ? " ─" : ""}</span><span class="cp ${s.last != null ? colr(s.last - s.pc) : ""}">${s.last != null ? `${fp(s.last)}<i>${pct(s.last / s.pc - 1)}</i>` : "—"}</span><small>${esc(KIND[s.status.kind] || "")}${sortBy !== "grp" && (s.theme || s.ind) ? "・" + esc(s.theme || s.ind) : ""}</small></button>`; }).join("");
   if (!x) { $("#nm").textContent = S.syms.length ? "全部都隱藏了：按上面「顯示隱藏的」" : S.msg || "沒有股票：名單是空的，用下面「加一檔」"; svg.innerHTML = ""; return; }
   $("#nm").textContent = x.code + " " + x.name;
   const chg = x.last != null ? x.last / x.pc - 1 : null;
   $("#px").textContent = fp(x.last);
-  $("#px").className = "px " + (chg > 0 ? "up" : chg < 0 ? "dn" : "");
-  $("#chg").innerHTML = `<span class="${chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${pct(chg)}</span> <span class="mut">昨收 ${fp(x.pc)}（昨天 ${pct(x.chg_prev)}）</span>`;
+  $("#px").className = $("#pp").className = "px " + colr(chg); $("#pp").textContent = chg == null ? "" : pct(chg);
+  $("#chg").innerHTML = `<span class="mut">昨收 ${fp(x.pc)}（昨天 ${pct(x.chg_prev)}）</span>`;
   $("#tags").innerHTML = (x.lim ? '<span class="tag lim">昨天漲停</span> ' : x.hc ? '<span class="tag lim">昨天收最高</span> ' : "")
     + (x.theme ? `<span class="tag th">${esc(x.theme)}</span> ` : "") + (x.ind ? `<span class="tag">${esc(x.ind)}</span> ` : "")
     + (x.con || []).map(c => `<span class="tag" style="font-size:11px">${esc(c)}</span> `).join("")
@@ -208,8 +241,11 @@ function render() {
 function draw() {
   const x = cur();
   if (!x) return;
-  const W = svg.clientWidth, H = svg.clientHeight;
+  const W = svg.clientWidth, H = svg.clientHeight, big = tf !== "5";
+  document.querySelectorAll("#tf [data-tf]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tf === tf));
+  $("#zo").hidden = $("#zi").hidden = !big; $("#yd").hidden = big; svg.style.cursor = big ? "grab" : "";
   if (!W || !H) return;
+  if (big) return drawBig(x, W, H);
   const off = withY ? 54 : 0, n = off + 54;
   const rows = (withY ? x.yday.map(b => [b, slot(b[0])]) : []).concat(x.bars.map(b => [b, off + slot(b[0])])).filter(r => r[1] >= 0 && r[1] < n);
   const lst = x.line && myL && x.lst ? x.lst : {lines: [], marks: []}, st = {lines: x.status.lines.concat(lst.lines.map(l => ({...l, mine: 1}))), marks: x.status.marks.concat(lst.marks.map(m => ({...m, mine: 1})))}, ref = x.last ?? x.pc;
@@ -249,15 +285,73 @@ function draw() {
       + `<text x="${l.mine ? L + (W - L - R) * 0.46 : L + 4}" y="${y - 3}" font-size="11" fill="${c}" stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(l.label)}</text>`; });
   st.marks.forEach(mk => { const r = rows.find(r => r[0][0] === mk.ts && (r[1] >= off || !withY)); if (!r) return;
     s += `<text x="${X(r[1])}" y="${mk.mine ? Y(r[0][3]) + 13 : Y(r[0][2]) - 5}" font-size="11" text-anchor="middle" fill="${mk.mine ? "var(--ml)" : "var(--acc)"}" font-weight="700" stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(mk.label)}</text>`; });
-  if (x.last != null && x.last >= lo && x.last <= hi) s += `<rect x="${W - R}" y="${Y(x.last) - 8}" width="${R}" height="16" fill="var(--ink)"/><text x="${W - R + 3}" y="${Y(x.last) + 4}" font-size="11" fill="var(--bg)" font-weight="700">${fp(x.last)}</text>`;
+  s += lastTag(x, lo, hi, Y, W, R);
   if (tipIdx != null) s += `<line x1="${X(tipIdx)}" x2="${X(tipIdx)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".35"/>`;
   svg.innerHTML = s;
+  svg.onpointerup = svg.onpointercancel = null;
   svg.onpointerdown = svg.onpointermove = ev => { if (ev.type === "pointermove" && ev.pointerType !== "mouse") return;
     const r = svg.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left - L) / cw), hitr = rows.find(q => q[1] === i);
     tipIdx = hitr ? i : null; const b = hitr && hitr[0];
     $("#tip").textContent = b ? `${i < off ? "昨天 " : ""}${hm(b[0])}　開 ${fp(b[1])}　高 ${fp(b[2])}　低 ${fp(b[3])}　收 ${fp(b[4])}　量 ${b[5].toLocaleString("en-US")} 張${b[6] ? "" : "（還沒收完）"}` : "";
     draw(); };
 }
+
+function lastTag(x, lo, hi, Y, W, R) {
+  if (x.last == null || x.last < lo || x.last > hi) return "";
+  const c = colr(x.last - x.pc);
+  return `<rect x="${W - R}" y="${Y(x.last) - 8}" width="${R}" height="16" fill="${c ? `var(--${c})` : "var(--ink)"}"/><text x="${W - R + 3}" y="${Y(x.last) + 4}" font-size="11" fill="${c ? "#fff" : "var(--bg)"}" font-weight="700">${fp(x.last)}</text>`;
+}
+
+// 15 分、日線：區間和我的線照畫，不畫進出場
+function drawBig(x, W, H) {
+  loadHist(x);
+  const all = merged(x), h = H15[x.sym] || {}, n = Math.min(win[tf], Math.max(20, all.length));
+  const maxb = Math.max(0, all.length - n); back = Math.min(Math.max(0, back), maxb);
+  const from = Math.max(0, all.length - n - back), rows = all.slice(from, from + n);
+  const note = h.err || (h.busy ? "載入中…" : "");
+  if (!rows.length) { svg.innerHTML = `<text x="12" y="40" font-size="13" fill="var(--mut)">${esc(note || "沒有資料")}</text>`; return; }
+  let lo = Math.min(...rows.map(b => b[3])), hi = Math.max(...rows.map(b => b[2]));
+  const top = hi, bot = lo;
+  if (!back) { const ref = x.last ?? x.pc, a = x.zones.filter(z => z[0] > ref).sort((p, q) => p[0] - q[0])[0], b = x.zones.filter(z => z[1] < ref).sort((p, q) => q[1] - p[1])[0];
+    if (a) hi = Math.max(hi, a[1]); if (b) lo = Math.min(lo, b[0]); }
+  const pad = (hi - lo) * 0.06 || x.pc * 0.01; lo -= pad; hi += pad;
+  const L = 6, R = 52, T = 8, B = 20, cw = (W - L - R) / n, Y = v => T + (hi - v) / (hi - lo) * (H - T - B), X = i => L + (i + 0.5) * cw;
+  const used = x.last != null ? [Y(x.last)] : [];   // 右邊的價位太擠就少標幾個
+  const side = (y, t, c) => { if (used.some(u => Math.abs(u - y) < 11)) return ""; used.push(y); return `<text x="${W - R + 3}" y="${y + 4}" font-size="10" fill="${c}">${t}</text>`; };
+  let s = "", lab = "";
+  const box = (z, far) => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo)), star = !far && z[2] >= BONUS;
+    s += `<rect x="${L}" y="${y1}" width="${W - L - R}" height="${Math.max(1, y2 - y1)}" ${far ? 'fill="none" stroke="var(--mut)" stroke-dasharray="4 3"' : `fill="${zfill(z)}"`}/>`;
+    lab += side((y1 + y2) / 2, far ? fp(z[0]) + "遠" : (star ? "★" : "") + fp(z[0]), star ? "var(--up)" : "var(--mut)"); };
+  x.zones.forEach(z => box(z, false)); (x.far || []).forEach(z => box(z, true));
+  let lastX = -99;
+  rows.forEach((b, i) => { const p = i ? rows[i - 1] : all[from - 1], d = md(b[0]);
+    if (p && (tf === "d" ? d.split("/")[0] === md(p[0]).split("/")[0] : d === md(p[0]))) return;
+    const xx = L + i * cw; s += `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${H - B}" stroke="var(--line)"/>`;
+    if (xx - lastX > 34 && xx < W - R - 24) { s += `<text x="${xx + 2}" y="${H - 6}" font-size="10" fill="var(--mut)">${d}</text>`; lastX = xx; } });
+  if (x.line && myL) { const g = x.line, st = (g.b - g.a) / g.k, m = Math.max(1, Math.ceil(16 / (st / (hi - lo) * (H - T - B))));
+    for (let i = Math.ceil((lo - g.a) / st); g.a + i * st <= hi; i++) { if (i % m) continue; const v = g.a + i * st, y = Y(v);
+      s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--ml)" stroke-width="1.2"/><text x="${W - R - 3}" y="${y - 2}" font-size="10" text-anchor="end" fill="var(--ml)" stroke="var(--card)" stroke-width="3" paint-order="stroke">${fp(v)}</text>`; } }
+  const bw = Math.max(1, cw * 0.7);
+  rows.forEach((b, i) => { const c = b[4] >= b[1] ? "var(--up)" : "var(--dn)";
+    s += `<g opacity="${b[6] ? 1 : 0.6}"><line x1="${X(i)}" x2="${X(i)}" y1="${Y(b[2])}" y2="${Y(b[3])}" stroke="${c}"/><rect x="${X(i) - bw / 2}" y="${Y(Math.max(b[1], b[4]))}" width="${bw}" height="${Math.max(1, Math.abs(Y(b[1]) - Y(b[4])))}" fill="${c}"/></g>`; });
+  [[top, 2, -4], [bot, 3, 12]].forEach(([v, k, dy]) => { const i = rows.findIndex(b => b[k] === v), r = i > n / 2;   // 這段的最高、最低
+    s += `<text x="${X(i)}" y="${Y(v) + dy}" font-size="11" text-anchor="${r ? "end" : "start"}" fill="var(--ink)" stroke="var(--card)" stroke-width="3" paint-order="stroke">${fp(v)}</text>`; });
+  s += lab + lastTag(x, lo, hi, Y, W, R);
+  if (tipIdx != null && tipIdx >= from && tipIdx < from + rows.length) s += `<line x1="${X(tipIdx - from)}" x2="${X(tipIdx - from)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".35"/>`;
+  if (note) s += `<text x="${L + 6}" y="${T + 34}" font-size="13" fill="var(--acc)" stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(note)}</text>`;
+  svg.innerHTML = s;
+  const tip = ev => { const i = from + Math.floor((ev.clientX - svg.getBoundingClientRect().left - L) / cw), b = i >= from && i < from + rows.length ? all[i] : null, p = b && all[i - 1];
+    tipIdx = b ? i : null;
+    $("#tip").textContent = b ? `${md(b[0])}${tf === "d" ? "" : " " + hm(b[0])}　開 ${fp(b[1])}　高 ${fp(b[2])}　低 ${fp(b[3])}　收 ${fp(b[4])}${tf === "d" && p ? "（" + pct(b[4] / p[4] - 1) + "）" : ""}　量 ${b[5].toLocaleString("en-US")} 張${b[6] ? "" : "（還沒收完）"}` : "";
+    draw(); };
+  svg.onpointerdown = ev => { drag = {x: ev.clientX, back, moved: false}; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} };
+  svg.onpointermove = ev => { if (!drag) { if (ev.pointerType === "mouse") tip(ev); return; }
+    const d = ev.clientX - drag.x; if (Math.abs(d) > 6) drag.moved = true;
+    if (drag.moved) { const nb = Math.min(maxb, Math.max(0, drag.back + Math.round(d / cw))); if (nb !== back) { back = nb; draw(); } } };
+  svg.onpointerup = ev => { const t = drag && !drag.moved; drag = null; if (t) tip(ev); };
+  svg.onpointercancel = () => { drag = null; };
+}
+let drag = null;
 
 async function poll() {
   try {
@@ -274,7 +368,7 @@ async function poll() {
   }
 }
 
-function pick(sym) { sel = sym; tipIdx = null; $("#tip").textContent = ""; try { localStorage.setItem("live_sel", sel); } catch (er) {} render(); }
+function pick(sym) { sel = sym; tipIdx = null; back = 0; $("#tip").textContent = ""; try { localStorage.setItem("live_sel", sel); } catch (er) {} render(); }
 function panel(open) { $("#panel").hidden = !open; $("#pick").setAttribute("aria-expanded", open); }
 $("#chips").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return; panel(false); pick(b.dataset.s); window.scrollTo(0, 0); });
 $("#pick").addEventListener("click", () => panel($("#panel").hidden));
@@ -283,6 +377,10 @@ $("#prev").addEventListener("click", () => step(-1));
 $("#next").addEventListener("click", () => step(1));
 $("#yd").addEventListener("click", () => { withY = !withY; $("#yd").setAttribute("aria-pressed", withY); tipIdx = null;
   try { localStorage.setItem("live_y", withY ? "1" : "0"); } catch (er) {} draw(); });
+$("#tf").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tf) { tf = b.dataset.tf; back = 0; try { localStorage.setItem("live_tf", tf); } catch (er) {} }
+  else if (WINS[tf]) { const w = WINS[tf], j = w.indexOf(win[tf]) + (b.id === "zo" ? 1 : -1); if (w[j]) win[tf] = w[j]; }
+  tipIdx = null; drag = null; $("#tip").textContent = ""; draw(); });
 $("#yd").setAttribute("aria-pressed", withY);
 $("#ml").setAttribute("aria-pressed", myL);
 $("#ml").addEventListener("click", () => { myL = !myL; $("#ml").setAttribute("aria-pressed", myL); try { localStorage.setItem("live_ml", myL ? "1" : "0"); } catch (er) {} render(); });
