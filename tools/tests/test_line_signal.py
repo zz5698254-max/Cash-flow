@@ -73,7 +73,7 @@ class TestLineSignal(unittest.TestCase):
     def test_server_post_and_codes(self):
         with tempfile.TemporaryDirectory() as td, mock.patch.object(L, "LINE_FILE", os.path.join(td, "l.txt")), mock.patch.object(L, "EXTRA_FILE", os.path.join(td, "e.txt")):
             with open(L.EXTRA_FILE, "w", encoding="utf-8") as f:
-                f.write("# 自選\n2395\n")
+                f.write("# 自選\n3023\n2395\n")
             b = L.Board([], True, 5)
             srv = ThreadingHTTPServer(("127.0.0.1", 0), L.make_handler(b, "tok"))
             threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -84,7 +84,7 @@ class TestLineSignal(unittest.TestCase):
                 for path, body in (("bad/api/lines", b"6690 288 318 5 2026-12-23"), ("tok/api/lines", b"zz")):
                     with self.assertRaises(urllib.error.HTTPError):
                         urllib.request.urlopen(urllib.request.Request(u + path, body, method="POST"))
-                self.assertEqual(b.line_codes(), ["2395", "6690"])               # 自選＋最近一次畫的；更早畫的不自動加
+                self.assertEqual(b.line_codes(), ["3023", "6690"])               # 有畫線的自選（多早畫的都算）＋最近一次畫的；2395 沒畫線不加
                 self.assertEqual(set(b.lines), {"6690", "3023"})
                 json.loads(urllib.request.urlopen(u + "tok/api/state").read())
             finally:

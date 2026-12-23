@@ -10,7 +10,7 @@
         （至少上緣）＋1 檔，盤中碰到就出，沒停損就 13:20 那根收盤出場；11:00 以後不再找新訊號（§7.13）。
         進場後列出下個、下下個支撐區當參考（§7.23：停利規則目前都輸給抱到 13:20，只是參考）。
   我的線：使用者在每日畫線頁畫的等差線（data/user_lines.txt），另外出一組平行訊號（規則在 line_signal.py，觀察中），
-        不影響區間二攻的訊號；最近一次畫的那批和自選會自動加進看盤，更早畫的只有股票本來就在名單上才用。
+        不影響區間二攻的訊號；最近一次畫的那批和有畫線的自選會自動加進看盤，更早畫的只有股票本來就在名單上才用。
   網頁：http://<電腦的 IP>:8765/<通行碼>/ ；通行碼第一次執行時隨機產生，存在 data/live_token.txt（不進版控），
         網址加入手機書籤就好。沒有通行碼的請求一律 404。
 
@@ -378,14 +378,14 @@ class Board:
             self.theme_mtime = None
 
     def line_codes(self) -> list[str]:
-        """重讀線的檔案；回傳要自動加進看盤的：自選＋最近一次畫的那批。"""
+        """重讀線的檔案；回傳要自動加進看盤的：有畫線的自選＋最近一次畫的那批。"""
         try:
             self.line_mtime = os.path.getmtime(LINE_FILE)
         except OSError:
             self.line_mtime = None
         self.lines = K.load(LINE_FILE)
         last = max((r["day"] for r in self.lines.values()), default="")
-        own = K.codes(EXTRA_FILE)
+        own = [c for c in K.codes(EXTRA_FILE) if c in self.lines]                # 自選還沒畫線的不加
         return full_sym(own + [c for c, r in self.lines.items() if r["day"] == last and c not in own])
 
     def add_lined(self) -> None:
