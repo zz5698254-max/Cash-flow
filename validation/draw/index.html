@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>畫頸線練習</title>
+<meta name="claude:search" content="台股頸線畫線頁：看日 K、60 分 K 和 15 分 K，自己放大週期的兩條頸線，再選中間等分切幾格，等差線會同時畫在兩張圖上。圖只到前一天收盤，不顯示代號和後來的走勢。畫完存進資料庫，可以回頭修改。看盤風格的 K 線圖，紅漲綠跌。也可稱為支撐壓力標註、區間畫線工具。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--card:light-dark(#f4f5f7,#171b21);--ink:light-dark(#16181d,#e8eaed);--mut:light-dark(#5c626b,#a0a7b1);--line:light-dark(#d9dce1,#2a3038);--up:light-dark(#d93036,#ff6166);--dn:light-dark(#1f8a55,#3fb87c);--acc:light-dark(#b86a00,#f0a020);--sub:light-dark(#1f6fd1,#5aa9ff);--on:light-dark(#fff,#16181d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+header,main{max-width:1500px;margin:0 auto;padding:12px 16px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-bottom:0}
+h1{font-size:22px;margin:0;line-height:1.2}h2{font-size:17px;margin:0}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:44px;min-height:44px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.main{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+.mut{color:var(--mut);font-size:14px}.up{color:var(--up)}.dn{color:var(--dn)}
+#msg{color:var(--acc);font-weight:600;margin:8px 0}#msg:empty{display:none}
+#charts{display:grid;gap:14px}
+@media(min-width:900px){#charts{grid-template-columns:1fr 1.25fr}}
+.top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.top h2{margin-right:auto}
+.top button{padding:6px 10px;font-size:14px}
+.plot{position:relative;height:clamp(280px,50svh,520px);background:var(--card);border-radius:10px;overflow:hidden}
+.sc{position:absolute;inset:0 66px 0 0;overflow-x:scroll;overflow-y:hidden}
+.sc svg{display:block;height:100%}
+.ax{position:absolute;right:0;top:0;width:66px;height:100%;border-left:1px solid var(--line)}
+.grab{touch-action:none;cursor:ns-resize}
+#ctl{display:grid;gap:14px;margin-top:14px}
+@media(min-width:900px){#ctl{grid-template-columns:1fr 1.25fr}}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 12px}
+.row label{min-width:4.5em}
+input,textarea{font:16px/1.4 inherit;font-family:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input{width:7em;min-height:44px}textarea{width:100%}
+#nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#nav button{padding:4px;font-size:14px}#nav .ok{border-color:var(--dn);color:var(--dn);font-weight:700}#nav button[aria-current=true]{outline:2px solid var(--acc)}
+</style>
+</head>
+<body>
+<header><h1>畫頸線練習</h1><span class="mut" id="prog">載入中…</span></header>
+<main>
+<p id="msg" role="status"></p>
+<div id="app" hidden>
+<p id="step"></p>
+<div id="charts">
+<section><div class="top"><h2>大週期</h2><span id="lb"></span></div><div class="plot" id="pl"><div class="sc"><svg role="img" aria-label="大週期 K 線"></svg></div><svg class="ax"></svg></div></section>
+<section><div class="top"><h2>15 分 K</h2><span id="rb"></span></div><div class="plot" id="pr"><div class="sc"><svg role="img" aria-label="15 分 K 線"></svg></div><svg class="ax"></svg></div></section>
+</div>
+<p class="mut" id="tip">圖只到前一天收盤。圖可以左右滑，看更早的走勢。</p>
+<div id="ctl">
+<div>
+<h2>兩條頸線</h2>
+<div class="row"><label for="p1">上面那條</label><button type="button" data-n="1" data-s="1" aria-label="上面那條往上一檔">▲</button><button type="button" data-n="1" data-s="-1" aria-label="上面那條往下一檔">▼</button><input id="p1" inputmode="decimal" autocomplete="off"></div>
+<div class="row"><label for="p0">下面那條</label><button type="button" data-n="0" data-s="1" aria-label="下面那條往上一檔">▲</button><button type="button" data-n="0" data-s="-1" aria-label="下面那條往下一檔">▼</button><input id="p0" inputmode="decimal" autocomplete="off"></div>
+<button type="button" id="clr">重新放線</button>
+</div>
+<div>
+<h2>中間切幾格</h2>
+<div class="row" id="ks"></div>
+<p id="gap" class="mut"></p>
+<h2>這張有多少把握</h2>
+<div class="row" id="sure"></div>
+<label for="note">為什麼選這兩條（選填）</label>
+<textarea id="note" rows="2" maxlength="500" placeholder="例如：季線附近反覆碰了很多次"></textarea>
+<div class="row"><button type="button" class="main" id="save">存起來，下一張</button><button type="button" id="none">這張畫不出來</button></div>
+</div>
+</div>
+<h2>全部</h2>
+<div id="nav"></div>
+</div>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s), fp = x => (+x).toLocaleString("en-US", {maximumFractionDigits: 2});
+const LV = [["日K 半年", "dk", 120], ["日K 1 年", "dk", 250], ["60分 3 個月", "m60", 60], ["60分 1 年", "m60", 250]], RV = [["10 天", "m15", 10], ["20 天", "m15", 20], ["60 天", "m15", 60]];
+let S = [], R = {}, D = {}, V = {l: 1, r: 1}, db = null, id = null, loaded = false, drag = null, G = {};
+try { D = JSON.parse(localStorage.getItem("neck_draft")) || {}; V = JSON.parse(localStorage.getItem("neck_view")) || V; } catch (e) {}
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const say = t => { $("#msg").textContent = t; }, cur = () => S.find(s => s.id === id);
+const st = () => D[id] ||= R[id] ? {p: R[id].none ? [] : [R[id].a, R[id].b], k: R[id].k || null, sure: R[id].sure || null, note: R[id].note || ""} : {p: [], k: null, sure: null, note: ""};
+const keep = () => put("neck_draft", D);
+const tick = p => p < 10 ? .01 : p < 50 ? .05 : p < 100 ? .1 : p < 500 ? .5 : p < 1000 ? 1 : 5;
+const snap = p => { const t = tick(p); return +(Math.round(p / t) * t).toFixed(2); };
+
+function bars(side) {                                    // 畫 K 棒（不含線），記下座標
+  const box = $("#p" + side), sc = box.querySelector(".sc"), svg = sc.firstElementChild, H = sc.clientHeight; if (!H || !cur()) return;
+  const [, key, n] = (side === "l" ? LV : RV)[V[side]], rows = cur()[key].filter(r => r[0] < n), s = st(), B = 20, vh = H * .13, T = 10, ph = H - T - B - vh - 6;
+  const cw = Math.max(sc.clientWidth / rows.length, key === "dk" ? 1.8 : 2.6), W = Math.round(cw * rows.length), bw = Math.max(1, cw * .7);
+  let lo = Math.min(...rows.map(r => r[3]), ...s.p), hi = Math.max(...rows.map(r => r[2]), ...s.p); const pad = (hi - lo) * .05; lo -= pad; hi += pad;
+  const Y = v => T + (hi - v) / (hi - lo) * ph, P = y => hi - (y - T) / ph * (hi - lo), vm = Math.max(...rows.map(r => r[5])) || 1;
+  const p = {u: "", d: ""}, q = {u: "", d: ""}, w = {u: "", d: ""}; let grid = "", last = null, seen = 0;
+  const every = key === "m15" ? (n > 20 ? 10 : n > 10 ? 5 : 2) : n > 120 ? 40 : 20;
+  rows.forEach((r, i) => { const c = r[4] >= r[1] ? "u" : "d", x = (i + .5) * cw, a = Y(Math.max(r[1], r[4])), h = Math.max(1, Math.abs(Y(r[1]) - Y(r[4]))), v = r[5] / vm * vh, f = z => z.toFixed(1);
+    p[c] += `M${f(x)} ${f(Y(r[2]))}V${f(Y(r[3]))}`; q[c] += `M${f(x - bw / 2)} ${f(a)}h${f(bw)}v${f(h)}h${f(-bw)}z`; w[c] += `M${f(x - bw / 2)} ${f(H - B)}v${f(-v)}h${f(bw)}v${f(v)}z`;
+    if (r[0] !== last) { last = r[0]; if (r[0] && r[0] % every === 0 && seen++ >= 0) grid += `<line x1="${f(i * cw)}" x2="${f(i * cw)}" y1="0" y2="${H - B}" stroke="var(--line)"/><text x="${f(i * cw + 3)}" y="${H - 6}" font-size="13" fill="var(--mut)">${r[0]} 天前</text>`; } });
+  const g = c => { const k = c === "u" ? "var(--up)" : "var(--dn)"; return `<path d="${p[c]}" stroke="${k}" fill="none"/><path d="${q[c]}" fill="${k}"/><path d="${w[c]}" fill="${k}" opacity=".45"/>`; };
+  const old = G[side], fresh = !old || old.id !== id || old.v !== V[side];
+  svg.setAttribute("width", W); svg.setAttribute("height", H); svg.innerHTML = grid + g("u") + g("d") + "<g></g>";
+  G[side] = {id, v: V[side], W, H, Y, P, cw, rows, lay: svg.lastElementChild, ax: box.querySelector(".ax"), top: T, bot: T + ph};
+  if (fresh) sc.scrollLeft = W;
+}
+function grid() {                                        // 目前的等差線：[價位, 種類]；2＝頸線、1＝中間、0＝往外延伸
+  const s = st(); if (s.p.length < 2) return s.p.map(v => [v, 2]); const [a, b] = s.p, k = s.k || 1, h = (b - a) / k, out = [];
+  if (!(h > 0)) return [[a, 2], [b, 2]];
+  if (!s.k) return [[a, 2], [b, 2]];
+  for (let i = -Math.min(40, 2 * k); i <= Math.min(40, 2 * k) + k; i++) out.push([a + i * h, i === 0 || i === k ? 2 : i > 0 && i < k ? 1 : 0]);
+  return out;
+}
+function lines() {
+  const x = cur(); if (!x) return; const ls = grid(), s = st();
+  for (const side of ["l", "r"]) { const g = G[side]; if (!g) continue; let a = "", b = "", used = [];
+    const inn = y => y >= 2 && y <= g.bot + 4, label = (v, col, bold) => { const y = g.Y(v); if (!inn(y) || used.some(u => Math.abs(u - y) < 14)) return; used.push(y); b += `<text x="6" y="${y + 4.5}" font-size="13" ${bold ? 'font-weight="700"' : ""} fill="${col}">${fp(+v.toFixed(2))}</text>`; };
+    a += `<line x1="0" x2="${g.W}" y1="${g.Y(x.pc)}" y2="${g.Y(x.pc)}" stroke="var(--mut)" stroke-dasharray="1 4"/>`;
+    [...ls].sort((p, q) => q[1] - p[1]).forEach(([v, t]) => { const y = g.Y(v); if (!inn(y)) return; const c = t === 2 ? "var(--acc)" : "var(--sub)";
+      a += `<line x1="0" x2="${g.W}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="${t === 2 ? 2 : 1}" ${t === 0 ? 'stroke-dasharray="5 5" opacity=".7"' : ""}/>`;
+      if (t === 2) { const i = s.p.indexOf(v); a += `<line class="grab" data-i="${i}" x1="0" x2="${g.W}" y1="${y}" y2="${y}" stroke="transparent" stroke-width="28"/>`; used.push(y);
+        b += `<g class="grab" data-i="${i}"><rect x="0" y="${y - 22}" width="66" height="44" fill="transparent"/><rect x="1" y="${y - 13}" width="64" height="26" rx="6" fill="var(--acc)"/><text x="33" y="${y + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--on)">${fp(v)}</text></g>`; }
+      else label(v, c, false); });
+    label(x.pc, "var(--mut)", false); g.lay.innerHTML = a; g.ax.innerHTML = b; }
+}
+function form() {
+  const s = st(), n = s.p.length; $("#step").textContent = n === 0 ? "先在圖上點一下，放第一條頸線。" : n === 1 ? "再點一下，放第二條頸線。" : !s.k ? "拖橘線可以調整。接著選中間切幾格。" : "橘線是頸線，藍線是中間的等分，虛線是照同樣級距往外延伸。";
+  for (const i of [0, 1]) { const e = $("#p" + i), v = n === 2 ? s.p[i] : i === 0 && n === 1 ? s.p[0] : null; if (document.activeElement !== e) e.value = v ?? ""; e.disabled = n < 2; }
+  document.querySelectorAll("[data-s]").forEach(b => { b.disabled = n < 2; }); $("#clr").disabled = !n;
+  document.querySelectorAll("#ks button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.k === s.k)); document.querySelectorAll("#sure button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === s.sure));
+  const h = n === 2 && s.k ? (s.p[1] - s.p[0]) / s.k : 0; $("#gap").textContent = h ? `每格 ${fp(+h.toFixed(2))} 元，約股價的 ${(h / cur().pc * 100).toFixed(1)}%` : "選了會顯示每格多少元。1 格＝不切。";
+  if (document.activeElement !== $("#note")) $("#note").value = s.note;
+}
+function prog() { const n = S.filter(s => R[s.id]).length; $("#prog").textContent = `畫了 ${n} / ${S.length} 張`; [...$("#nav").children].forEach((b, i) => { const x = R[S[i].id]; b.className = x ? "ok" : ""; b.setAttribute("aria-current", S[i].id === id); b.setAttribute("aria-label", `第 ${i + 1} 張${x ? "，畫過" : ""}`); }); return n; }
+function view() { for (const [e, L, k] of [["#lb", LV, "l"], ["#rb", RV, "r"]]) $(e).replaceChildren(...L.map((v, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = v[0]; b.setAttribute("aria-pressed", V[k] === i); b.onclick = () => { V[k] = i; put("neck_view", V); view(); bars(k); lines(); }; return b; })); }
+function all() { if (!cur()) return; bars("l"); bars("r"); lines(); form(); }
+function open(i, quiet) { id = i; if (!quiet) say(""); const x = cur(), c = x.chg; $("#tip").textContent = `昨天漲 ${(c * 100).toFixed(1)}%，收 ${fp(x.pc)}（灰點線）。圖只到昨天收盤，可以左右滑看更早的走勢。`; prog(); all(); }
+function setp(p) { const s = st(); p = p.map(snap); s.p = p.length === 2 && p[0] > p[1] ? [p[1], p[0]] : p; keep(); }
+function next() { const i = S.findIndex(s => s.id === id), t = [...S.slice(i + 1), ...S.slice(0, i + 1)].find(s => !R[s.id]); return t && t.id; }
+
+for (const side of ["l", "r"]) { const box = $("#p" + side); let down = null;
+  box.addEventListener("pointerdown", e => { const g = e.target.closest(".grab"), y = e.clientY - box.getBoundingClientRect().top, s = st(); down = null;
+    if (g && s.p.length) { let i = +g.dataset.i; if (s.p.length === 2) i = Math.abs(G[side].Y(s.p[0]) - y) < Math.abs(G[side].Y(s.p[1]) - y) ? 0 : 1; drag = {i, side, off: y - G[side].Y(s.p[i]), other: s.p[1 - i]}; box.setPointerCapture(e.pointerId); e.preventDefault(); }
+    else down = [e.clientX, e.clientY]; });
+  box.addEventListener("pointermove", e => { const r = box.getBoundingClientRect(), y = e.clientY - r.top, g = G[side]; if (!g) return;
+    if (drag && drag.side === side) { const v = snap(Math.max(.01, g.P(Math.min(g.bot, Math.max(g.top, y - drag.off))))), s = st(); s.p = drag.other == null ? [v] : v === drag.other ? s.p : v < drag.other ? [v, drag.other] : [drag.other, v]; lines(); form(); return; }
+    if (e.pointerType === "mouse") { const sc = box.querySelector(".sc"), q = g.rows[Math.floor((e.clientX - r.left + sc.scrollLeft) / g.cw)]; if (q && e.clientX < r.right - 66) $("#tip").textContent = `${q[0] ? q[0] + " 天前" : "昨天"}　開 ${fp(q[1])}　高 ${fp(q[2])}　低 ${fp(q[3])}　收 ${fp(q[4])}　量 ${fp(q[5])} 張　游標價位 ${fp(snap(g.P(y)))}`; } });
+  box.addEventListener("pointerup", e => { if (drag) { drag = null; keep(); all(); return; }
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return; const g = G[side], y = e.clientY - box.getBoundingClientRect().top, s = st();
+    if (s.p.length < 2 && y >= g.top && y <= g.bot) { const v = snap(g.P(y)); if (s.p[0] !== v) { setp([...s.p, v]); all(); } } });
+  box.addEventListener("pointercancel", () => { down = null; if (drag) { drag = null; keep(); all(); } }); }
+
+$("#ks").replaceChildren(...Array.from({length: 12}, (_, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.k = i + 1; b.textContent = i + 1; b.onclick = () => { st().k = i + 1; keep(); lines(); form(); }; return b; }));
+$("#sure").replaceChildren(...["勉強", "普通", "很有把握"].map((t, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.v = i + 1; b.textContent = t; b.onclick = () => { st().sure = i + 1; keep(); form(); }; return b; }));
+document.querySelectorAll("[data-s]").forEach(b => { b.onclick = () => { const s = st(), i = +b.dataset.n, p = [...s.p]; p[i] = snap(p[i] + b.dataset.s * tick(p[i] + (b.dataset.s < 0 ? -.001 : 0))); if (p[0] < p[1]) { setp(p); all(); } }; });
+for (const i of [0, 1]) $("#p" + i).onchange = e => { const v = parseFloat(e.target.value.replace(/,/g, "")), p = [...st().p]; e.target.blur(); if (v > 0) { p[i] = v; if (snap(p[0]) !== snap(p[1])) setp(p); } all(); };
+$("#clr").onclick = () => { st().p = []; st().k = null; keep(); all(); };
+$("#note").oninput = e => { st().note = e.target.value; keep(); };
+async function save(none) {
+  const s = st(), i = id; if (!none) { if (s.p.length < 2) return say("先放好兩條頸線。"); if (!s.k) return say("還沒選中間切幾格。"); if (!s.sure) return say("還沒選有多少把握。"); }
+  if (!db) return say("現在存不了：請在 Claude 裡登入後開這一頁。你畫的還留在這台裝置上。");
+  const doc = {...(none ? {none: true} : {a: s.p[0], b: s.p[1], k: s.k, sure: s.sure}), note: s.note.trim(), at: R[i]?.at || new Date().toISOString(), ...(R[i] ? {edited: new Date().toISOString()} : {})};
+  for (const b of ["#save", "#none"]) $(b).disabled = true;
+  try { await db.doc("draws/" + i).set(doc); R[i] = doc; delete D[i]; keep(); const n = next(); if (n) { open(n); scrollTo(0, 0); } else { open(i, true); say(`${S.length} 張都畫完了。跟 Claude 說一聲「畫完了」，就會開始比對。`); scrollTo(0, 0); } }
+  catch (e) { say("沒存成功，你畫的還在這台裝置上。確認網路正常，再按一次。"); }
+  for (const b of ["#save", "#none"]) $(b).disabled = false;
+}
+$("#save").onclick = () => save(false); $("#none").onclick = () => save(true);
+const ro = new ResizeObserver(() => { if (!drag) all(); }); ro.observe($("#pl")); ro.observe($("#pr"));
+addEventListener("claude:export", e => e.detail.setRows("#nav", S.filter(s => R[s.id]).map(s => { const r = R[s.id]; return {"圖": s.id, "下面那條": r.a ?? "", "上面那條": r.b ?? "", "切幾格": r.k ?? "", "把握": r.sure ?? "", "畫不出來": r.none ? "是" : "", "說明": r.note || ""}; })));
+
+(async () => {
+  try { const r = await fetch("samples.json"); if (!r.ok) throw 0; S = await r.json(); } catch (e) { $("#prog").textContent = ""; return say("圖載入失敗，重新整理再試。"); }
+  $("#nav").replaceChildren(...S.map((s, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = i + 1; b.onclick = () => { open(s.id); scrollTo(0, 0); }; return b; }));
+  const start = () => { if (loaded) return; loaded = true; $("#app").hidden = false; view(); id = S[S.length - 1].id; const n = next(); open(n || S[0].id, true); if (!n) say(`${S.length} 張都畫完了。跟 Claude 說一聲「畫完了」，就會開始比對。`); };
+  const timer = setTimeout(() => { if (!loaded) say("還讀不到你之前畫的，再等一下…"); }, 10000);
+  db = await (window.claude?.use?.("db") ?? null);
+  if (!db) { clearTimeout(timer); say("現在存不了：請在 Claude 裡登入後開這一頁。可以先畫，草稿會留在這台裝置。"); return start(); }
+  db.collection("draws").onSnapshot(q => { if (q.metadata?.fromCache && !loaded && !q.docs.length) return; clearTimeout(timer); R = Object.fromEntries(q.docs.map(d => [d.id, d.data()])); if (!loaded) { say(""); start(); } else prog(); },
+    () => { clearTimeout(timer); db = null; say("讀不到之前畫的紀錄，現在也存不了。重新整理再試。"); start(); });
+})();
+}
+</script>
+</body>
+</html>
