@@ -25,7 +25,7 @@ import sj_backtest as B  # noqa: E402
 from market_data import load  # noqa: E402
 
 OUT = f"{B.ROOT}/validation/draw"
-D15, D60 = 60, 250
+D15, D60, DK = 120, 250, 500
 
 
 def rows_of(days: list, n: int) -> list:
@@ -33,7 +33,18 @@ def rows_of(days: list, n: int) -> list:
     return [[n - 1 - i] + [round(x, 2) for x in (b.open, b.high, b.low, b.close)] + [round(b.volume)] for i, d in enumerate(days) for b in d]
 
 
-def pack(raw: list, day: dt.date) -> dict | None:
+def long_daily(daily: list, day: dt.date, pc: float) -> list:
+    """Yahoo 日 K（已還原分割）最近 DK 根，只用 day 以前；中間有跳價就只留跳價之後。最後收盤和分 K 對不上回 []。"""
+    v = [b for b in daily if b.time(8).date() < day][-DK:]
+    if not v or abs(v[-1].close / pc - 1) > .005:
+        return []
+    for i in range(len(v) - 1, 0, -1):
+        if abs(v[i].open / v[i - 1].close - 1) > .11:
+            return v[i:]
+    return v
+
+
+def pack(raw: list, day: dt.date, daily: list = ()) -> dict | None:
     """只用 day 以前的 K 棒。天數不夠或中間有跳價回 None。"""
     by: dict = {}
     for b in raw:
@@ -45,6 +56,9 @@ def pack(raw: list, day: dt.date) -> dict | None:
         return None
     s15 = [I.resample_day([b for b in d if I.minute_of(b) < I.CONT_END], 15) for d in ds[-D15:]]
     dk = [[I.Bar(d[0].ts, d[0].open, max(b.high for b in d), min(b.low for b in d), d[-1].close, sum(b.volume for b in d))] for d in ds]
+    ld = long_daily(daily, day, ds[-1][-1].close)
+    if len(ld) > len(dk):
+        dk = [[I.Bar(b.ts, b.open, b.high, b.low, b.close, b.volume / 1000)] for b in ld]
     return {"pc": ds[-1][-1].close, "m15": rows_of(s15, len(s15)), "m60": rows_of([I.resample_day(d, 60) for d in ds], len(ds)), "dk": rows_of(dk, len(dk))}
 
 
@@ -72,7 +86,7 @@ def main(argv=None):
         ok = r["r"]["ok"]
         if r["sym"] in syms or not left[ok]:
             continue
-        p = pack(load(f"{B.ROOT}/data/raw/sj5m/{r['sym']}_5m_sj.json"), r["day"])
+        p = pack(load(f"{B.ROOT}/data/raw/sj5m/{r['sym']}_5m_sj.json"), r["day"], load(f"{B.ROOT}/data/raw/daily5y/{r['sym']}_1d_5y.json"))
         if not p:
             continue
         left[ok] -= 1

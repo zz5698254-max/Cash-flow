@@ -29,7 +29,7 @@ button:disabled{opacity:.45;cursor:default}
 .sc{position:absolute;inset:0 66px 0 0;overflow-x:scroll;overflow-y:hidden}
 .sc svg{display:block;height:100%}
 .ax{position:absolute;right:0;top:0;width:66px;height:100%;border-left:1px solid var(--line)}
-.grab{touch-action:none;cursor:ns-resize}
+.ax .grab{touch-action:none}.grab{cursor:ns-resize}.n{margin:4px 0 0}
 #ctl{display:grid;gap:14px;margin-top:14px}
 @media(min-width:900px){#ctl{grid-template-columns:1fr 1.25fr}}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 12px}
@@ -47,8 +47,8 @@ input{width:7em;min-height:44px}textarea{width:100%}
 <div id="app" hidden>
 <p id="step"></p>
 <div id="charts">
-<section><div class="top"><h2>大週期</h2><span id="lb"></span></div><div class="plot" id="pl"><div class="sc"><svg role="img" aria-label="大週期 K 線"></svg></div><svg class="ax"></svg></div></section>
-<section><div class="top"><h2>15 分 K</h2><span id="rb"></span></div><div class="plot" id="pr"><div class="sc"><svg role="img" aria-label="15 分 K 線"></svg></div><svg class="ax"></svg></div></section>
+<section><div class="top"><h2>大週期</h2><span id="lb"></span></div><div class="plot" id="pl"><div class="sc"><svg role="img" aria-label="大週期 K 線"></svg></div><svg class="ax"></svg></div><p class="mut n" id="ln"></p></section>
+<section><div class="top"><h2>15 分 K</h2><span id="rb"></span></div><div class="plot" id="pr"><div class="sc"><svg role="img" aria-label="15 分 K 線"></svg></div><svg class="ax"></svg></div><p class="mut n" id="rn"></p></section>
 </div>
 <p class="mut" id="tip">圖只到前一天收盤。圖可以左右滑，看更早的走勢。</p>
 <div id="ctl">
@@ -76,9 +76,9 @@ input{width:7em;min-height:44px}textarea{width:100%}
 <script>
 {
 const $ = s => document.querySelector(s), fp = x => (+x).toLocaleString("en-US", {maximumFractionDigits: 2});
-const LV = [["日K 半年", "dk", 120], ["日K 1 年", "dk", 250], ["60分 3 個月", "m60", 60], ["60分 1 年", "m60", 250]], RV = [["10 天", "m15", 10], ["20 天", "m15", 20], ["60 天", "m15", 60]];
-let S = [], R = {}, D = {}, V = {l: 1, r: 1}, db = null, id = null, loaded = false, drag = null, G = {};
-try { D = JSON.parse(localStorage.getItem("neck_draft")) || {}; V = JSON.parse(localStorage.getItem("neck_view")) || V; } catch (e) {}
+const LV = [["日K 半年", "dk", 120], ["日K 1 年", "dk", 250], ["日K 2 年", "dk", 500], ["60分 1 個月", "m60", 20], ["60分 3 個月", "m60", 60], ["60分 1 年", "m60", 250]], RV = [["5 天", "m15", 5], ["10 天", "m15", 10], ["20 天", "m15", 20], ["60 天", "m15", 60], ["120 天", "m15", 120]];
+let S = [], R = {}, D = {}, V = {l: 1, r: 2}, db = null, id = null, loaded = false, drag = null, G = {};
+try { D = JSON.parse(localStorage.getItem("neck_draft")) || {}; V = JSON.parse(localStorage.getItem("neck_view2")) || V; } catch (e) {}
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const say = t => { $("#msg").textContent = t; }, cur = () => S.find(s => s.id === id);
 const st = () => D[id] ||= R[id] ? {p: R[id].none ? [] : [R[id].a, R[id].b], k: R[id].k || null, sure: R[id].sure || null, note: R[id].note || ""} : {p: [], k: null, sure: null, note: ""};
@@ -86,22 +86,27 @@ const keep = () => put("neck_draft", D);
 const tick = p => p < 10 ? .01 : p < 50 ? .05 : p < 100 ? .1 : p < 500 ? .5 : p < 1000 ? 1 : 5;
 const snap = p => { const t = tick(p); return +(Math.round(p / t) * t).toFixed(2); };
 
+function merge(rows, m) { const out = [], o = rows.length % m;      // 從最新的一根往回，每 m 根合一根
+  for (let i = o ? o - m : 0; i < rows.length; i += m) { const g = rows.slice(Math.max(0, i), i + m); out.push([g[g.length - 1][0], g[0][1], Math.max(...g.map(r => r[2])), Math.min(...g.map(r => r[3])), g[g.length - 1][4], g.reduce((a, r) => a + r[5], 0)]); }
+  return out; }
 function bars(side) {                                    // 畫 K 棒（不含線），記下座標
   const box = $("#p" + side), sc = box.querySelector(".sc"), svg = sc.firstElementChild, H = sc.clientHeight; if (!H || !cur()) return;
-  const [, key, n] = (side === "l" ? LV : RV)[V[side]], rows = cur()[key].filter(r => r[0] < n), s = st(), B = 20, vh = H * .13, T = 10, ph = H - T - B - vh - 6;
-  const cw = Math.max(sc.clientWidth / rows.length, key === "dk" ? 1.8 : 2.6), W = Math.round(cw * rows.length), bw = Math.max(1, cw * .7);
-  let lo = Math.min(...rows.map(r => r[3]), ...s.p), hi = Math.max(...rows.map(r => r[2]), ...s.p); const pad = (hi - lo) * .05; lo -= pad; hi += pad;
-  const Y = v => T + (hi - v) / (hi - lo) * ph, P = y => hi - (y - T) / ph * (hi - lo), vm = Math.max(...rows.map(r => r[5])) || 1;
+  const [, key, n] = (side === "l" ? LV : RV)[V[side]], raw = cur()[key], s = st(), B = 20, vh = H * .13, T = 10, ph = H - T - B - vh - 6, SW = sc.clientWidth;
+  // 選幾天，畫面就剛好放滿幾天；更早的往左滑。K 棒窄到看不清楚時，把相鄰幾根合成一根
+  const vis = raw.filter(r => r[0] < n).length, m = Math.max(1, Math.ceil(.75 * vis / SW)), rows = m > 1 ? merge(raw, m) : raw, cw = SW / Math.max(1, vis / m), W = Math.round(cw * rows.length), bw = Math.max(1, cw * .7);
+  const old = G[side], fresh = !old || old.id !== id || old.v !== V[side] || old.SW !== SW; if (fresh) { svg.setAttribute("width", W); sc.scrollLeft = W; }
+  const x0 = Math.max(0, Math.min(sc.scrollLeft, W - SW)), seenRows = rows.slice(Math.floor(x0 / cw), Math.ceil((x0 + SW) / cw) + 1);
+  let lo = Math.min(...seenRows.map(r => r[3]), ...s.p), hi = Math.max(...seenRows.map(r => r[2]), ...s.p); const pad = (hi - lo) * .05; lo -= pad; hi += pad;
+  const Y = v => T + (hi - v) / (hi - lo) * ph, P = y => hi - (y - T) / ph * (hi - lo), vm = Math.max(...seenRows.map(r => r[5])) || 1;
   const p = {u: "", d: ""}, q = {u: "", d: ""}, w = {u: "", d: ""}; let grid = "", last = null, seen = 0;
-  const every = key === "m15" ? (n > 20 ? 10 : n > 10 ? 5 : 2) : n > 120 ? 40 : 20;
+  const every = [1, 2, 5, 10, 20, 40, 60, 100, 200].find(d => SW / n * d >= 74) || 200;
   rows.forEach((r, i) => { const c = r[4] >= r[1] ? "u" : "d", x = (i + .5) * cw, a = Y(Math.max(r[1], r[4])), h = Math.max(1, Math.abs(Y(r[1]) - Y(r[4]))), v = r[5] / vm * vh, f = z => z.toFixed(1);
     p[c] += `M${f(x)} ${f(Y(r[2]))}V${f(Y(r[3]))}`; q[c] += `M${f(x - bw / 2)} ${f(a)}h${f(bw)}v${f(h)}h${f(-bw)}z`; w[c] += `M${f(x - bw / 2)} ${f(H - B)}v${f(-v)}h${f(bw)}v${f(v)}z`;
     if (r[0] !== last) { last = r[0]; if (r[0] && r[0] % every === 0 && seen++ >= 0) grid += `<line x1="${f(i * cw)}" x2="${f(i * cw)}" y1="0" y2="${H - B}" stroke="var(--line)"/><text x="${f(i * cw + 3)}" y="${H - 6}" font-size="13" fill="var(--mut)">${r[0]} 天前</text>`; } });
   const g = c => { const k = c === "u" ? "var(--up)" : "var(--dn)"; return `<path d="${p[c]}" stroke="${k}" fill="none"/><path d="${q[c]}" fill="${k}"/><path d="${w[c]}" fill="${k}" opacity=".45"/>`; };
-  const old = G[side], fresh = !old || old.id !== id || old.v !== V[side];
   svg.setAttribute("width", W); svg.setAttribute("height", H); svg.innerHTML = grid + g("u") + g("d") + "<g></g>";
-  G[side] = {id, v: V[side], W, H, Y, P, cw, rows, lay: svg.lastElementChild, ax: box.querySelector(".ax"), top: T, bot: T + ph};
-  if (fresh) sc.scrollLeft = W;
+  G[side] = {id, v: V[side], SW, W, H, Y, P, cw, rows, lay: svg.lastElementChild, ax: box.querySelector(".ax"), top: T, bot: T + ph};
+  $("#" + side + "n").textContent = (m > 1 ? `K 棒太密，每 ${m} 根合成一根。` : `每根都是${{dk: "日 K", m60: " 60 分 K", m15: " 15 分 K"}[key]}。`) + (vis < raw.length ? `往左滑可以看到 ${raw[0][0] + 1} 天前。` : "已經是全部的歷史。");
 }
 function grid() {                                        // 目前的等差線：[價位, 種類]；2＝頸線、1＝中間、0＝往外延伸
   const s = st(); if (s.p.length < 2) return s.p.map(v => [v, 2]); const [a, b] = s.p, k = s.k || 1, h = (b - a) / k, out = [];
@@ -131,14 +136,14 @@ function form() {
   if (document.activeElement !== $("#note")) $("#note").value = s.note;
 }
 function prog() { const n = S.filter(s => R[s.id]).length; $("#prog").textContent = `畫了 ${n} / ${S.length} 張`; [...$("#nav").children].forEach((b, i) => { const x = R[S[i].id]; b.className = x ? "ok" : ""; b.setAttribute("aria-current", S[i].id === id); b.setAttribute("aria-label", `第 ${i + 1} 張${x ? "，畫過" : ""}`); }); return n; }
-function view() { for (const [e, L, k] of [["#lb", LV, "l"], ["#rb", RV, "r"]]) $(e).replaceChildren(...L.map((v, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = v[0]; b.setAttribute("aria-pressed", V[k] === i); b.onclick = () => { V[k] = i; put("neck_view", V); view(); bars(k); lines(); }; return b; })); }
+function view() { for (const [e, L, k] of [["#lb", LV, "l"], ["#rb", RV, "r"]]) $(e).replaceChildren(...L.map((v, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = v[0]; b.setAttribute("aria-pressed", V[k] === i); b.onclick = () => { V[k] = i; put("neck_view2", V); view(); bars(k); lines(); }; return b; })); }
 function all() { if (!cur()) return; bars("l"); bars("r"); lines(); form(); }
-function open(i, quiet) { id = i; if (!quiet) say(""); const x = cur(), c = x.chg; $("#tip").textContent = `昨天漲 ${(c * 100).toFixed(1)}%，收 ${fp(x.pc)}（灰點線）。圖只到昨天收盤，可以左右滑看更早的走勢。`; prog(); all(); }
+function open(i, quiet) { id = i; if (!quiet) say(""); const x = cur(), c = x.chg; $("#tip").textContent = `昨天漲 ${(c * 100).toFixed(1)}%，收 ${fp(x.pc)}（灰點線）。圖只到昨天收盤。手機請拖右邊的橘色價格標籤來移動頸線。`; prog(); all(); }
 function setp(p) { const s = st(); p = p.map(snap); s.p = p.length === 2 && p[0] > p[1] ? [p[1], p[0]] : p; keep(); }
 function next() { const i = S.findIndex(s => s.id === id), t = [...S.slice(i + 1), ...S.slice(0, i + 1)].find(s => !R[s.id]); return t && t.id; }
 
 for (const side of ["l", "r"]) { const box = $("#p" + side); let down = null;
-  box.addEventListener("pointerdown", e => { const g = e.target.closest(".grab"), y = e.clientY - box.getBoundingClientRect().top, s = st(); down = null;
+  box.addEventListener("pointerdown", e => { const g = e.pointerType === "mouse" || e.target.closest(".ax") ? e.target.closest(".grab") : null, y = e.clientY - box.getBoundingClientRect().top, s = st(); down = null;
     if (g && s.p.length) { let i = +g.dataset.i; if (s.p.length === 2) i = Math.abs(G[side].Y(s.p[0]) - y) < Math.abs(G[side].Y(s.p[1]) - y) ? 0 : 1; drag = {i, side, off: y - G[side].Y(s.p[i]), other: s.p[1 - i]}; box.setPointerCapture(e.pointerId); e.preventDefault(); }
     else down = [e.clientX, e.clientY]; });
   box.addEventListener("pointermove", e => { const r = box.getBoundingClientRect(), y = e.clientY - r.top, g = G[side]; if (!g) return;
@@ -147,6 +152,7 @@ for (const side of ["l", "r"]) { const box = $("#p" + side); let down = null;
   box.addEventListener("pointerup", e => { if (drag) { drag = null; keep(); all(); return; }
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return; const g = G[side], y = e.clientY - box.getBoundingClientRect().top, s = st();
     if (s.p.length < 2 && y >= g.top && y <= g.bot) { const v = snap(g.P(y)); if (s.p[0] !== v) { setp([...s.p, v]); all(); } } });
+  let tm = 0; box.querySelector(".sc").addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { if (!drag && cur()) { bars(side); lines(); } }, 120); }, {passive: true});
   box.addEventListener("pointercancel", () => { down = null; if (drag) { drag = null; keep(); all(); } }); }
 
 $("#ks").replaceChildren(...Array.from({length: 12}, (_, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.k = i + 1; b.textContent = i + 1; b.onclick = () => { st().k = i + 1; keep(); lines(); form(); }; return b; }));
