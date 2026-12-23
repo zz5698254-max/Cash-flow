@@ -86,12 +86,13 @@ def to_5m(rows: list[tuple]) -> list[tuple]:
     Shioaji 的時間如果是「這一分鐘結束」（一天第一根是 09:01），先減 1 分鐘；13:30 的收盤撮合併進 13:25 那根。
     回傳 [(epoch 秒＝5 分 K 開始時間, 開, 高, 低, 收, 量)]。"""
     by_day: dict = {}
+    zero = any(r[0].hour == 9 and r[0].minute == 0 for r in rows)            # 有 09:00 才是標開始時間（用整批判斷：有些天第一分鐘沒成交）
     for r in rows:
         by_day.setdefault(r[0].date(), []).append(r)
     out = []
     for day in sorted(by_day):
         rs = sorted(by_day[day])
-        shift = 1 if rs[0][0].hour == 9 and rs[0][0].minute == 1 else 0
+        shift = 0 if zero else 1
         buckets: dict = {}
         for t, o, h, l, c, v in rs:
             t = t - dt.timedelta(minutes=shift)
