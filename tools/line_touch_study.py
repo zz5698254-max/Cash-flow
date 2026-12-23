@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csv  # noqa: E402
 
 import intraday as I  # noqa: E402
+import line_signal as K  # noqa: E402
 import long_second_study as L  # noqa: E402
 import sj_backtest as S  # noqa: E402
 import user_lines_backtest as U  # noqa: E402
@@ -38,63 +39,18 @@ WAYS = {"兩批": (1, 2), "三批": (1, 2, 3), "第 1 條全出": (1,), "第 1 �
 MAIN = ("一次", 1, "兩批")
 
 
+edge = K.edge
+
+
 def touch(bars: list, pc: float, a: float, h: float, side: int, second: bool) -> tuple | None:
     """（線, 訊號那根 index, 互動過程最極端的價）。"""
-    s = -side                                                                    # 空單 s=1：往上是「攻」
-    x = ext = None
-    for i, b in enumerate(bars):
-        if I.minute_of(b) >= U.END:
-            return None
-        ref = bars[i - 1].close if i else pc
-        far, near_ = (b.high, b.low) if side < 0 else (b.low, b.high)
-        if x is not None and ((far - (x + s * h)) * s >= 0 or (near_ - (x - s * h)) * s <= 0):
-            x = None                                                             # 到了上一條或下一條線，這條結束
-        if x is None:
-            y = U.near(a, h, ref, side)
-            if (far - y) * s < 0:
-                continue
-            while (far - (y + s * h)) * s >= 0:                                  # 一根穿過好幾條：看最後碰到的那條
-                y += s * h
-            x, ext, out_, again = y, far, False, False
-        else:
-            if out_ and (far - x) * s >= 0:
-                again = (far - ext) * s <= 0                                     # 沒過前高才算二攻不過
-            ext = max(ext, far) if side < 0 else min(ext, far)
-        if (b.close - x) * s < 0:
-            if not second or (out_ and again):
-                return x, i, ext
-            out_, again = True, False
-    return None
+    return K.scan(bars, pc, a, h, side, second)["sig"]
 
 
 def scaled(bars: list, i0: int, side: int, stop: float, tgs: list) -> tuple[float, str]:
-    """分批出場的平均價；tgs 每個一批（None＝抱到最後）。同一根先算停損；跳空照開盤價。"""
-    left, got = list(tgs), []
-    for j in range(i0, len(bars)):
-        b = bars[j]
-        if j > i0 and (b.open - stop) * side <= 0:
-            return sum(got + [b.open] * len(left)) / len(tgs), "stop"
-        if ((b.low if side > 0 else b.high) - stop) * side <= 0:
-            return sum(got + [stop] * len(left)) / len(tgs), "stop"
-        fav = b.high if side > 0 else b.low
-        for t in [t for t in left if t is not None and (fav - t) * side >= 0]:
-            got.append(b.open if j > i0 and (b.open - t) * side > 0 else t)
-            left.remove(t)
-        if not left:
-            return sum(got) / len(tgs), "target"
-    return sum(got + [bars[-1].close] * len(left)) / len(tgs), "time"
-
-
-def edge(x: float, side: int, n: int) -> float:
-    """互動高點往外 n 檔（空單往上、多單往下）。"""
-    if side < 0:
-        x = I.ceil_tick(x)
-        for _ in range(n):
-            x = round(x + I.tick(x), 6)
-        return x
-    for _ in range(n):
-        x = round(x - I.tick(x - 1e-6), 6)
-    return x
+    """分批出場的平均價；沒出完的用最後一根收盤。"""
+    got, left, why, _ = K.run(bars, i0, side, stop, tgs)
+    return sum(got + [bars[-1].close] * len(left)) / len(tgs), why
 
 
 def play(bars: list, sig: tuple, a: float, h: float, side: int, n: int, way: tuple) -> tuple | None:

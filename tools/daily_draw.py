@@ -1,6 +1,7 @@
 """每日畫線頁的資料（使用者 12/23）：當天收盤後篩出活躍股，使用者當晚自己畫等差線，下一個交易日直接用，每天累積。
 
 選股（使用者指定，不看漲跌）：全市場普通股週轉率前 100、成交量 >5,000 張、收盤 50～900 元（證交所＋櫃買中心，market_universe.py）。
+自選：extra.txt 裡的不管條件都放、排最前面（驗證時和篩出來的分開算）。
 排序：昨漲 ≥3%（現行空單名單的條件）的在前，其餘照週轉率。
 K 線：Yahoo 15 分（60 天）、60 分（1 年）、日 K（2 年）；日 K 有跳價（>11%，減資等）只留之後的；分 K 照日 K 對齊，缺的日子補一根；收盤和官方對不上的不放、印出來。
 輸出：validation/daily/today.json（網頁用，4～5 MB、每天覆蓋、不進 git）；data/universe/daily_draw/<日期>.csv（當天名單，進 git）。
@@ -22,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import line_signal as K  # noqa: E402
 import market_universe as MU  # noqa: E402
 import neck_draw as ND  # noqa: E402
 import zone_tool_mobile as M  # noqa: E402
@@ -30,6 +32,7 @@ from market_data import fetch, load  # noqa: E402
 ROOT = MU.ROOT
 OUT = f"{ROOT}/validation/daily/today.json"
 LISTS = f"{ROOT}/data/universe/daily_draw"
+EXTRA = f"{LISTS}/extra.txt"
 LO, HI, UP = 50, 900, .03
 
 
@@ -37,6 +40,17 @@ def screen(rows: dict) -> list:
     """[(代號, 資料)]：週轉率前 100、量 >5,000 張、50～900 元；昨漲 ≥3% 的在前，其餘照週轉率名次。"""
     v = [(s, r) for s, r in rows.items() if r["A"] and r["vol"] > MU.MIN_LOTS * 1000 and LO <= r["close"] <= HI]
     return sorted(v, key=lambda x: ((x[1]["chg"] or 0) < UP, x[1]["rank"]))
+
+
+def extras(days: list, shares: dict, codes: list) -> list:
+    """自選（data/universe/daily_draw/extra.txt）：不管條件都放；週轉率名次是全市場的。沒有成交資料的不放。"""
+    d, prev = days[-1][1], days[-2][1]
+    t = {s: v[0] / sh for s, v in d.items() if v[1] is not None and (sh := (v[2] if len(v) > 2 and v[2] else shares.get(s)))}
+    rank = {s: i + 1 for i, s in enumerate(sorted(t, key=lambda x: -t[x]))}
+    by = {s.split(".")[0]: s for s in t}
+    pc = lambda s: (prev.get(s) or [None, None])[1]                              # noqa: E731
+    return [(s, {"to": t[s], "rank": rank[s], "vol": d[s][0], "close": d[s][1], "chg": d[s][1] / pc(s) - 1 if pc(s) else None, "A": False, "own": True})
+            for c in codes if (s := by.get(c))]
 
 
 def by_day(bars: list, day: dt.date) -> dict:
@@ -114,8 +128,10 @@ def main(argv=None):
         d -= dt.timedelta(days=1)
         if d.weekday() < 5 and MU.fetch_day(d):
             break
-    rows = MU.build_lists(MU.load_days(d, day), MU.listed_shares())[-1]["rows"]
-    sel = screen(rows)
+    days, shares = MU.load_days(d, day), MU.listed_shares()
+    own = extras(days, shares, K.codes(EXTRA))
+    mine = {s for s, _ in own}
+    sel = own + [x for x in screen(MU.build_lists(days, shares)[-1]["rows"]) if x[0] not in mine]
     with open(f"{ROOT}/data/tw_profiles.json", encoding="utf-8") as f:
         names = {s: v.get("name") for s, v in json.load(f).items()}
     raw = f"{ROOT}/data/raw/nightly/draw_{day}"
@@ -124,7 +140,7 @@ def main(argv=None):
         s, r = x
         try:
             return {"id": f"{day:%Y%m%d}-{s.split('.')[0]}", "day": str(day), "code": s.split(".")[0], "name": names.get(s) or M.stock_name(s) or "", "rank": r["rank"], "to": round(r["to"], 4),
-                    "vol": round(r["vol"] / 1000), "chg": round(r["chg"] or 0, 4), "pc": r["close"], **one(s, r, day, raw)}
+                    "vol": round(r["vol"] / 1000), "chg": round(r["chg"] or 0, 4), "pc": r["close"], "own": bool(r.get("own")), **one(s, r, day, raw)}
         except Exception as e:  # noqa: BLE001 — 一檔抓不到不影響其他檔
             return f"{s}：{e}"
 
@@ -135,13 +151,13 @@ def main(argv=None):
     os.makedirs(LISTS, exist_ok=True)
     with open(f"{LISTS}/{day}.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["sym", "name", "close", "chg", "lots", "turnover", "rank"])
+        w.writerow(["sym", "name", "close", "chg", "lots", "turnover", "rank", "own"])
         nm = {x["code"]: x["name"] for x in ok}
-        w.writerows([s, nm.get(s.split(".")[0], names.get(s) or ""), r["close"], f"{r['chg'] or 0:.4f}", round(r["vol"] / 1000), f"{r['to']:.4f}", r["rank"]] for s, r in sel)
+        w.writerows([s, nm.get(s.split(".")[0], names.get(s) or ""), r["close"], f"{r['chg'] or 0:.4f}", round(r["vol"] / 1000), f"{r['to']:.4f}", r["rank"], int(bool(r.get("own")))] for s, r in sel)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in ok) + "\n]\n")
-    print(f"{day}：符合 {len(sel)} 檔，放進頁面 {len(ok)} 檔（昨漲 ≥3% {sum(x['chg'] >= UP for x in ok)} 檔），{os.path.getsize(OUT) / 1e6:.1f} MB，{time.time() - t:.0f} 秒")
+    print(f"{day}：符合 {len(sel) - len(own)} 檔、自選 {len(own)} 檔，放進頁面 {len(ok)} 檔（昨漲 ≥3% {sum(x['chg'] >= UP for x in ok)} 檔），{os.path.getsize(OUT) / 1e6:.1f} MB，{time.time() - t:.0f} 秒")
     for x in ok:
         if x["m15"][0][0] < 55 or x["m60"][0][0] < 230:
             print(f"  歷史較短：{x['code']} {x['name']}　15 分 K {x['m15'][0][0] + 1} 天、60 分 K {x['m60'][0][0] + 1} 天、日 K {len(x['dk'])} 天")

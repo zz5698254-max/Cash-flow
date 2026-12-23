@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>盤中看盤</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--card:light-dark(#f4f5f7,#171b21);--ink:light-dark(#16181d,#e8eaed);--mut:light-dark(#646a73,#9aa1ab);--line:light-dark(#dfe2e6,#2a3038);--up:#e5484d;--dn:#2f9e66;--zone:light-dark(rgba(40,110,230,.13),rgba(90,150,255,.17));--zl:light-dark(rgba(140,70,200,.13),rgba(170,110,240,.18));--acc:#f0a020;--stop:#e5484d;--zr:rgba(229,72,77,.22);--zy:rgba(225,190,30,.28);--zg:rgba(47,158,102,.2);--zgy:light-dark(rgba(110,115,125,.18),rgba(160,165,175,.18))}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--card:light-dark(#f4f5f7,#171b21);--ink:light-dark(#16181d,#e8eaed);--mut:light-dark(#646a73,#9aa1ab);--line:light-dark(#dfe2e6,#2a3038);--up:#e5484d;--dn:#2f9e66;--zone:light-dark(rgba(40,110,230,.13),rgba(90,150,255,.17));--zl:light-dark(rgba(140,70,200,.13),rgba(170,110,240,.18));--acc:#f0a020;--stop:#e5484d;--zr:rgba(229,72,77,.22);--zy:rgba(225,190,30,.28);--zg:rgba(47,158,102,.2);--ml:light-dark(#1f6fd1,#5aa9ff);--zgy:light-dark(rgba(110,115,125,.18),rgba(160,165,175,.18))}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px}
@@ -67,7 +67,8 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 <body>
 <header>
   <div class="top"><span class="pill" id="day">—</span><span class="pill" id="src">—</span><span class="pill" id="clock">—</span>
-    <button type="button" id="snd" style="min-height:30px;padding:2px 10px;font-size:13px">開提醒音</button></div>
+    <button type="button" id="snd" style="min-height:30px;padding:2px 10px;font-size:13px">開提醒音</button>
+    <button type="button" id="ml" aria-pressed="true" style="min-height:30px;padding:2px 10px;font-size:13px">我的線</button></div>
   <div class="nav"><button type="button" id="prev" aria-label="上一檔">‹</button>
     <button type="button" id="pick" aria-expanded="false" aria-controls="panel">☰ <b id="pk">—</b><small class="mut" id="pkn"></small><span style="margin-left:auto">▾</span></button>
     <button type="button" id="next" aria-label="下一檔">›</button><button type="button" id="yd" aria-pressed="false">含昨天</button></div>
@@ -85,6 +86,7 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
   <div class="name"><b id="nm">載入中…</b><span class="px" id="px"></span><span id="chg"></span><span id="tags"></span></div>
   <div class="chartwrap"><div id="tip"></div><svg id="ch" role="img" aria-label="5 分 K 與區間"></svg></div>
   <div class="card" id="st"></div>
+  <div class="card" id="lst" hidden></div>
   <div class="miss" id="ms"></div>
   <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；紅虛線＝停損；點 K 棒看開高低收</span></details>
   <h2>區間（離現價由近到遠）</h2>
@@ -94,6 +96,10 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
   <h2>加一檔</h2>
   <form id="addf"><input id="code" inputmode="numeric" placeholder="代號，例如 2330" aria-label="代號"><button type="submit">加入</button></form>
   <p class="mut" id="addmsg"></p>
+  <h2>我的線</h2>
+  <form id="linef"><textarea id="ltx" rows="4" style="width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder="每日畫線頁 → 價位表 → 複製給看盤，貼在這裡" aria-label="貼上我的線"></textarea><button type="submit">更新我的線</button></form>
+  <p class="mut" id="lmsg"></p>
+  <p class="mut">規則（觀察中，還沒驗證，不要照著下單）：11:00 前，碰線、收回線下，再碰線沒過前高又收回 → 空；停損互動高點＋3 檔；下面兩條線各出一半，沒到就 13:20 出。</p>
   <p class="mut">報價：Yahoo 奇摩 1 分 K（晚約十幾秒）合成 5 分 K；訊號只用收完的 K 棒，和回測同一套規則。進場、出場請以券商即時報價為準。僅供研究討論，不構成投資建議。</p>
 </main>
 <script>
@@ -109,7 +115,8 @@ const KIND = {wait: "等待", pend: "預備", signal: "訊號", hold: "持有中
 const RANK = {signal: 0, hold: 1, pend: 2, skip: 3, wait: 4, late: 5, stop: 6, done: 7};
 // 20 天區看轉折：≥20 紅、10～19 黃、≤9 綠；長期區一律灰（遠期另外畫灰虛框）
 const zfill = z => z[3] === "長期" ? "var(--zgy)" : z[2] >= 20 ? "var(--zr)" : z[2] >= 10 ? "var(--zy)" : "var(--zg)";
-let sortBy = "list", showHid = false;
+let sortBy = "list", showHid = false, myL = true;
+try { myL = localStorage.getItem("live_ml") !== "0"; } catch (e) {}
 let S = null, sel = null, withY = false, lastEv = null, ctx = null, tipIdx = null;
 try { sortBy = localStorage.getItem("live_sort") || "list"; } catch (e) {}
 try { sel = localStorage.getItem("live_sel"); withY = localStorage.getItem("live_y") === "1"; } catch (e) {}
@@ -174,7 +181,7 @@ function render() {
   $("#pkn").textContent = `${view().length} 檔`;
   let lastG = null;
   $("#chips").innerHTML = view().map(s => { const g = s.theme || s.ind || "其他";
-    const head = sortBy === "grp" && g !== lastG ? `<div class="gh">${esc(g)}</div>` : ""; lastG = g; return head + `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}${s.lbrk ? " ⚠" : ""}</span><small>${esc(KIND[s.status.kind] || "")} ${s.last != null ? fp(s.last) : ""}${sortBy !== "grp" && (s.theme || s.ind) ? "・" + esc(s.theme || s.ind) : ""}</small></button>`; }).join("");
+    const head = sortBy === "grp" && g !== lastG ? `<div class="gh">${esc(g)}</div>` : ""; lastG = g; return head + `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}${s.lbrk ? " ⚠" : ""}${s.lst && ["pend", "signal", "hold"].includes(s.lst.kind) ? " ─" + KIND[s.lst.kind] : s.line ? " ─" : ""}</span><small>${esc(KIND[s.status.kind] || "")} ${s.last != null ? fp(s.last) : ""}${sortBy !== "grp" && (s.theme || s.ind) ? "・" + esc(s.theme || s.ind) : ""}</small></button>`; }).join("");
   if (!x) { $("#nm").textContent = S.syms.length ? "全部都隱藏了：按上面「顯示隱藏的」" : S.msg || "沒有股票：名單是空的，用下面「加一檔」"; svg.innerHTML = ""; return; }
   $("#nm").textContent = x.code + " " + x.name;
   const chg = x.last != null ? x.last / x.pc - 1 : null;
@@ -188,6 +195,8 @@ function render() {
   const st = $("#st");
   st.className = "card k-" + x.status.kind;
   st.textContent = (KIND[x.status.kind] || "") + "：" + (x.status.text || "");
+  const lc = $("#lst"); lc.hidden = !(x.line && myL);
+  if (x.line) { lc.className = "card k-" + (x.lst ? x.lst.kind : "wait"); const g = x.line; lc.textContent = `我的線（觀察中）${x.lst ? (KIND[x.lst.kind] || "") + "：" + x.lst.text : "：等開盤資料"}\n${g.day.slice(5).replace("-", "/")} 畫的，${fp(g.a)}～${fp(g.b)} 切 ${g.k} 格，每格 ${fp((g.b - g.a) / g.k)}`; lc.style.whiteSpace = "pre-line"; }
   $("#ms").textContent = x.miss && x.miss.length ? "沒通過：" + x.miss.join("、") + "（回測沒涵蓋，訊號要打折看）" : "";
   const ref = x.last ?? x.pc;
   $("#zt").innerHTML = x.zones.concat((x.far || []).map(z => [z[0], z[1], z[2], "遠期（參考）"])).sort((a, b) => Math.abs((a[0] + a[1]) / 2 - ref) - Math.abs((b[0] + b[1]) / 2 - ref)).slice(0, 8)
@@ -203,7 +212,7 @@ function draw() {
   if (!W || !H) return;
   const off = withY ? 54 : 0, n = off + 54;
   const rows = (withY ? x.yday.map(b => [b, slot(b[0])]) : []).concat(x.bars.map(b => [b, off + slot(b[0])])).filter(r => r[1] >= 0 && r[1] < n);
-  const st = x.status, ref = x.last ?? x.pc;
+  const lst = x.line && myL && x.lst ? x.lst : {lines: [], marks: []}, st = {lines: x.status.lines.concat(lst.lines.map(l => ({...l, mine: 1}))), marks: x.status.marks.concat(lst.marks.map(m => ({...m, mine: 1})))}, ref = x.last ?? x.pc;
   let lo = Math.min(x.pc, ...rows.map(r => r[0][3])), hi = Math.max(x.pc, ...rows.map(r => r[0][2]));
   st.lines.forEach(l => { lo = Math.min(lo, l.y); hi = Math.max(hi, l.y); });
   const above = x.zones.filter(z => z[0] > ref).sort((a, b) => a[0] - b[0])[0];
@@ -223,6 +232,9 @@ function draw() {
   (x.far || []).forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo));
     s += `<rect x="${L + 0.5}" y="${y1}" width="${W - L - R - 1}" height="${Math.max(1, y2 - y1)}" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/>`
       + `<text x="${W - R + 3}" y="${(y1 + y2) / 2 + 4}" font-size="10" fill="var(--mut)">${fp(z[0])}遠</text>`; });
+  if (x.line && myL) { const g = x.line, h = (g.b - g.a) / g.k, m = Math.max(1, Math.ceil(14 / (h / (hi - lo) * (H - T - B))));   // 太密就隔幾條畫一條
+    for (let i = Math.ceil((lo - g.a) / h); g.a + i * h <= hi; i++) { if (i % m) continue; const v = g.a + i * h, y = Y(v);
+      s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--ml)" stroke-width="1.2"/><text x="${W - R - 3}" y="${y - 2}" font-size="10" text-anchor="end" fill="var(--ml)" stroke="var(--card)" stroke-width="3" paint-order="stroke">${fp(v)}</text>`; } }
   (withY ? [0, off] : [0]).forEach(o => { for (let h = 9; h <= 13; h++) { const i = o + (h - 9) * 12;
     s += `<line x1="${L + i * cw}" x2="${L + i * cw}" y1="${T}" y2="${H - B}" stroke="var(--line)"/><text x="${L + i * cw + 2}" y="${H - 6}" font-size="10" fill="var(--mut)">${h}:00</text>`; } });
   if (withY) s += `<line x1="${L + off * cw}" x2="${L + off * cw}" y1="${T}" y2="${H - B}" stroke="var(--mut)" stroke-dasharray="2 3"/>`;
@@ -232,11 +244,11 @@ function draw() {
     s += `<g opacity="${op}"><line x1="${X(i)}" x2="${X(i)}" y1="${Y(b[2])}" y2="${Y(b[3])}" stroke="${c}"/>`
       + `<rect x="${X(i) - bw / 2}" y="${Y(Math.max(b[1], b[4]))}" width="${bw}" height="${Math.max(1, Math.abs(Y(b[1]) - Y(b[4])))}" fill="${c}"/></g>`; });
   const col = {stop: "var(--stop)", entry: "var(--acc)", pend: "var(--acc)", support: "var(--mut)"};
-  st.lines.forEach(l => { if (l.y < lo || l.y > hi) return; const y = Y(l.y);
-    s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${col[l.kind] || "var(--mut)"}" stroke-dasharray="5 4"/>`
-      + `<text x="${L + 4}" y="${y - 3}" font-size="11" fill="${col[l.kind] || "var(--mut)"}" stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(l.label)}</text>`; });
+  st.lines.forEach(l => { if (l.y < lo || l.y > hi) return; const y = Y(l.y), c = l.mine ? "var(--ml)" : col[l.kind] || "var(--mut)";   // 我的線：藍字、標在中間；區間的在左邊
+    s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${c}" stroke-dasharray="${l.mine ? "2 3" : "5 4"}"/>`
+      + `<text x="${l.mine ? L + (W - L - R) * 0.46 : L + 4}" y="${y - 3}" font-size="11" fill="${c}" stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(l.label)}</text>`; });
   st.marks.forEach(mk => { const r = rows.find(r => r[0][0] === mk.ts && (r[1] >= off || !withY)); if (!r) return;
-    s += `<text x="${X(r[1])}" y="${Y(r[0][2]) - 5}" font-size="11" text-anchor="middle" fill="var(--acc)" font-weight="700" stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(mk.label)}</text>`; });
+    s += `<text x="${X(r[1])}" y="${mk.mine ? Y(r[0][3]) + 13 : Y(r[0][2]) - 5}" font-size="11" text-anchor="middle" fill="${mk.mine ? "var(--ml)" : "var(--acc)"}" font-weight="700" stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(mk.label)}</text>`; });
   if (x.last != null && x.last >= lo && x.last <= hi) s += `<rect x="${W - R}" y="${Y(x.last) - 8}" width="${R}" height="16" fill="var(--ink)"/><text x="${W - R + 3}" y="${Y(x.last) + 4}" font-size="11" fill="var(--bg)" font-weight="700">${fp(x.last)}</text>`;
   if (tipIdx != null) s += `<line x1="${X(tipIdx)}" x2="${X(tipIdx)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".35"/>`;
   svg.innerHTML = s;
@@ -254,7 +266,7 @@ async function poll() {
     S = await r.json();
     const top = S.events.length ? S.events[S.events.length - 1].id : 0;
     const hidc = S.syms.filter(s => ui().hid.includes(s.sym)).map(s => s.code + " ");   // 隱藏的不響
-    if (lastEv != null && S.events.some(e => e.id > lastEv && ["pend", "signal", "hold", "stop", "done"].includes(e.kind) && !hidc.some(c => String(e.sym).startsWith(c)))) beep();
+    if (lastEv != null && S.events.some(e => e.id > lastEv && ["pend", "signal", "hold", "stop", "done", "lsignal", "lhold", "lstop"].includes(e.kind) && !hidc.some(c => String(e.sym).startsWith(c)))) beep();
     lastEv = top;
     render();
   } catch (e) {
@@ -272,6 +284,10 @@ $("#next").addEventListener("click", () => step(1));
 $("#yd").addEventListener("click", () => { withY = !withY; $("#yd").setAttribute("aria-pressed", withY); tipIdx = null;
   try { localStorage.setItem("live_y", withY ? "1" : "0"); } catch (er) {} draw(); });
 $("#yd").setAttribute("aria-pressed", withY);
+$("#ml").setAttribute("aria-pressed", myL);
+$("#ml").addEventListener("click", () => { myL = !myL; $("#ml").setAttribute("aria-pressed", myL); try { localStorage.setItem("live_ml", myL ? "1" : "0"); } catch (er) {} render(); });
+$("#linef").addEventListener("submit", async e => { e.preventDefault(); const t = $("#ltx").value.trim(); if (!t) return;
+  try { const r = await fetch("api/lines", {method: "POST", body: t}); $("#lmsg").textContent = await r.text() + (r.ok ? "。新的股票要十幾秒才會出現（非交易時間最多 5 分鐘）" : ""); if (r.ok) $("#ltx").value = ""; } catch (er) { $("#lmsg").textContent = "連不到電腦"; } });
 $("#sort").addEventListener("change", e => { sortBy = e.target.value; try { localStorage.setItem("live_sort", sortBy); } catch (er) {} render(); });
 $("#mvl").addEventListener("click", () => move(-1));
 $("#mvr").addEventListener("click", () => move(1));
