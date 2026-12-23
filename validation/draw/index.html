@@ -96,7 +96,8 @@ function bars(side) {                                    // 畫 K 棒（不含�
   const vis = raw.filter(r => r[0] < n).length, m = Math.max(1, Math.ceil(.75 * vis / SW)), rows = m > 1 ? merge(raw, m) : raw, cw = SW / Math.max(1, vis / m), W = Math.round(cw * rows.length), bw = Math.max(1, cw * .7);
   const old = G[side], fresh = !old || old.id !== id || old.v !== V[side] || old.SW !== SW; if (fresh) { svg.setAttribute("width", W); sc.scrollLeft = W; }
   const x0 = Math.max(0, Math.min(sc.scrollLeft, W - SW)), seenRows = rows.slice(Math.floor(x0 / cw), Math.ceil((x0 + SW) / cw) + 1);
-  let lo = Math.min(...seenRows.map(r => r[3]), ...s.p), hi = Math.max(...seenRows.map(r => r[2]), ...s.p); if (s.p.length === 2 && s.k) { const h = (s.p[1] - s.p[0]) / s.k, m = Math.min(4 * h, (hi - lo) * .3); lo = Math.max(lo * .5, lo - m); hi += m; }   // 上下多留約 4 格給延伸線
+  let lo = Math.min(...seenRows.map(r => r[3])), hi = Math.max(...seenRows.map(r => r[2]));
+  const lo2 = Math.min(lo, ...s.p), hi2 = Math.max(hi, ...s.p), far = side === "r" && s.p.length === 2 && hi2 - lo2 > 1.4 * (hi - lo); if (!far) { lo = lo2; hi = hi2; }   // 15 分 K：頸線太遠就不硬塞，免得走勢被壓扁 if (s.p.length === 2 && s.k) { const h = (s.p[1] - s.p[0]) / s.k, m = Math.min(4 * h, (hi - lo) * .3); lo = Math.max(lo * .5, lo - m); hi += m; }   // 上下多留約 4 格給延伸線
   const pad = (hi - lo) * .05; lo -= pad; hi += pad;
   const Y = v => T + (hi - v) / (hi - lo) * ph, P = y => hi - (y - T) / ph * (hi - lo), vm = Math.max(...seenRows.map(r => r[5])) || 1;
   const p = {u: "", d: ""}, q = {u: "", d: ""}, w = {u: "", d: ""}; let grid = "", last = null, seen = 0;
@@ -106,25 +107,27 @@ function bars(side) {                                    // 畫 K 棒（不含�
     if (r[0] !== last) { last = r[0]; if (r[0] && r[0] % every === 0 && seen++ >= 0) grid += `<line x1="${f(i * cw)}" x2="${f(i * cw)}" y1="0" y2="${H - B}" stroke="var(--line)"/><text x="${f(i * cw + 3)}" y="${H - 6}" font-size="13" fill="var(--mut)">${r[0]} 天前</text>`; } });
   const g = c => { const k = c === "u" ? "var(--up)" : "var(--dn)"; return `<path d="${p[c]}" stroke="${k}" fill="none"/><path d="${q[c]}" fill="${k}"/><path d="${w[c]}" fill="${k}" opacity=".45"/>`; };
   svg.setAttribute("width", W); svg.setAttribute("height", H); svg.innerHTML = grid + g("u") + g("d") + "<g></g>";
-  G[side] = {id, v: V[side], SW, W, H, lo, hi, Y, P, cw, rows, lay: svg.lastElementChild, ax: box.querySelector(".ax"), top: T, bot: T + ph};
-  $("#" + side + "n").textContent = (m > 1 ? `K 棒太密，每 ${m} 根合成一根。` : `每根都是${{dk: "日 K", m60: " 60 分 K", m15: " 15 分 K"}[key]}。`) + (vis < raw.length ? `往左滑可以看到 ${raw[0][0] + 1} 天前。` : "已經是全部的歷史。");
+  G[side] = {id, v: V[side], SW, W, H, lo, hi, far, Y, P, cw, rows, lay: svg.lastElementChild, ax: box.querySelector(".ax"), top: T, bot: T + ph};
+  G[side].note = (m > 1 ? `K 棒太密，每 ${m} 根合成一根。` : `每根都是${{dk: "日 K", m60: " 60 分 K", m15: " 15 分 K"}[key]}。`) + (vis < raw.length ? `往左滑可以看到 ${raw[0][0] + 1} 天前。` : "已經是全部的歷史。");
 }
 function grid() {                                        // 目前的等差線：[價位, 種類]；2＝頸線、1＝中間、0＝往外延伸
   const s = st(); if (s.p.length < 2) return s.p.map(v => [v, 2]); const [a, b] = s.p, k = s.k || 1, h = (b - a) / k, out = [];
   if (!(h > 0)) return [[a, 2], [b, 2]];
   if (!s.k) return [[a, 2], [b, 2]];
   const v = Object.values(G).filter(g => g.id === id), lo = Math.min(a, ...v.map(g => g.lo)), hi = Math.max(b, ...v.map(g => g.hi));   // 鋪滿兩張圖看得到的範圍
-  for (let i = -Math.min(200, Math.ceil((a - lo) / h)); i <= k + Math.min(200, Math.ceil((hi - b) / h)); i++) if (a + i * h > 0) out.push([a + i * h, i === 0 || i === k ? 2 : i > 0 && i < k ? 1 : 0]);
+  for (let i = -Math.min(200, Math.ceil((a - lo) / h)); i <= k + Math.min(200, Math.ceil((hi - b) / h)); i++) if (a + i * h > 0) out.push([a + i * h, i === 0 || i === k ? 2 : i > 0 && i < k ? 1 : 0, i < 0 ? -i : i - k]);
   return out;
 }
 function lines() {
   const x = cur(); if (!x) return; const ls = grid(), s = st();
-  for (const side of ["l", "r"]) { const g = G[side]; if (!g) continue; let a = "", b = "", used = [];
-    const inn = y => y >= 2 && y <= g.bot + 4, label = (v, col, bold) => { const y = g.Y(v); if (!inn(y) || used.some(u => Math.abs(u - y) < 14)) return; used.push(y); b += `<text x="6" y="${y + 4.5}" font-size="13" ${bold ? 'font-weight="700"' : ""} fill="${col}">${fp(+v.toFixed(2))}</text>`; };
+  for (const side of ["l", "r"]) { const g = G[side]; if (!g) continue; let a = "", b = "", used = [], necks = 0;
+    const h = s.p.length === 2 && s.k ? Math.abs(g.Y(s.p[1]) - g.Y(s.p[0])) / s.k : 99, m = Math.max(1, Math.ceil(16 / Math.max(.1, h)));   // 延伸線至少隔 16 點，太密就隔幾條畫一條
+    $("#" + side + "n").textContent = g.note + (m > 1 ? `延伸線太密，每 ${m} 格畫一條。` : "") + (g.far ? "你放的兩條線離現在價位較遠，要調整請用大週期圖。" : "");
+    const inn = y => y >= 2 && y <= g.bot + 4, label = (v, col, bold) => { const y = g.Y(v); if (!inn(y) || used.some((u, i) => Math.abs(u - y) < (i < necks ? 21 : 14))) return; used.push(y); b += `<text x="6" y="${y + 4.5}" font-size="13" ${bold ? 'font-weight="700"' : ""} fill="${col}">${fp(+v.toFixed(2))}</text>`; };
     a += `<line x1="0" x2="${g.W}" y1="${g.Y(x.pc)}" y2="${g.Y(x.pc)}" stroke="var(--mut)" stroke-dasharray="1 4"/>`;
-    [...ls].sort((p, q) => q[1] - p[1]).forEach(([v, t]) => { const y = g.Y(v); if (!inn(y)) return; const c = t === 2 ? "var(--acc)" : "var(--sub)";
+    [...ls].sort((p, q) => q[1] - p[1]).forEach(([v, t, n]) => { const y = g.Y(v); if (!inn(y) || (t === 0 && n % m)) return; const c = t === 2 ? "var(--acc)" : "var(--sub)";
       a += `<line x1="0" x2="${g.W}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="${t === 2 ? 2 : 1}" ${t === 0 ? 'stroke-dasharray="5 5" opacity=".7"' : ""}/>`;
-      if (t === 2) { const i = s.p.indexOf(v); a += `<line class="grab" data-i="${i}" x1="0" x2="${g.W}" y1="${y}" y2="${y}" stroke="transparent" stroke-width="28"/>`; used.push(y);
+      if (t === 2) { const i = s.p.indexOf(v); a += `<line class="grab" data-i="${i}" x1="0" x2="${g.W}" y1="${y}" y2="${y}" stroke="transparent" stroke-width="28"/>`; used.push(y); necks++;
         b += `<g class="grab" data-i="${i}"><rect x="0" y="${y - 22}" width="66" height="44" fill="transparent"/><rect x="1" y="${y - 13}" width="64" height="26" rx="6" fill="var(--acc)"/><text x="33" y="${y + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--on)">${fp(v)}</text></g>`; }
       else label(v, c, false); });
     label(x.pc, "var(--mut)", false); g.lay.innerHTML = a; g.ax.innerHTML = b; }
