@@ -113,7 +113,7 @@ function bars(side) {                                    // 畫 K 棒（不含�
   const g = c => { const k = c === "u" ? "var(--up)" : "var(--dn)"; return `<path d="${p[c]}" stroke="${k}" fill="none"/><path d="${q[c]}" fill="${k}"/><path d="${w[c]}" fill="${k}" opacity=".45"/>`; };
   svg.setAttribute("width", W); svg.setAttribute("height", H); svg.innerHTML = grid + g("u") + g("d") + "<g></g>";
   G[side] = {id, v: V[side], SW, W, H, lo, hi, far, Y, P, cw, rows, lay: svg.lastElementChild, ax: box.querySelector(".ax"), top: T, bot: T + ph};
-  G[side].note = (m > 1 ? `K 棒太密，每 ${m} 根合成一根。` : `每根都是${{dk: "日 K", m60: " 60 分 K", m15: " 15 分 K"}[key]}。`) + (vis < raw.length ? `往左滑可以看到 ${raw[0][0] + 1} 天前。` : "已經是全部的歷史。");
+  G[side].note = (m > 1 ? `K 棒太密，每 ${m} 根合成一根。` : `每根都是${{dk: "日 K", m60: " 60 分 K", m15: " 15 分 K"}[key]}。`) + (vis < raw.length ? `往左滑可以看到 ${raw[0][0] + 1} 天前。` : "已經是全部的歷史。") + (key === "m15" ? (cur().fill || []).filter(d => seenRows.length && d <= seenRows[0][0] && d >= seenRows[seenRows.length - 1][0]).map(d => `${d} 天前沒有分 K 資料，用日 K 補一根。`).join("") : "");
 }
 function grid() {                                        // 目前的等差線：[價位, 種類]；2＝頸線、1＝中間、0＝往外延伸
   const s = st(); if (s.p.length < 2) return s.p.map(v => [v, 2]); const [a, b] = s.p, k = s.k || 1, h = (b - a) / k, out = [];
