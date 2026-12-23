@@ -96,7 +96,8 @@ function bars(side) {                                    // 畫 K 棒（不含�
   const vis = raw.filter(r => r[0] < n).length, m = Math.max(1, Math.ceil(.75 * vis / SW)), rows = m > 1 ? merge(raw, m) : raw, cw = SW / Math.max(1, vis / m), W = Math.round(cw * rows.length), bw = Math.max(1, cw * .7);
   const old = G[side], fresh = !old || old.id !== id || old.v !== V[side] || old.SW !== SW; if (fresh) { svg.setAttribute("width", W); sc.scrollLeft = W; }
   const x0 = Math.max(0, Math.min(sc.scrollLeft, W - SW)), seenRows = rows.slice(Math.floor(x0 / cw), Math.ceil((x0 + SW) / cw) + 1);
-  let lo = Math.min(...seenRows.map(r => r[3]), ...s.p), hi = Math.max(...seenRows.map(r => r[2]), ...s.p); const pad = (hi - lo) * .05; lo -= pad; hi += pad;
+  let lo = Math.min(...seenRows.map(r => r[3]), ...s.p), hi = Math.max(...seenRows.map(r => r[2]), ...s.p); if (s.p.length === 2 && s.k) { const h = (s.p[1] - s.p[0]) / s.k, m = Math.min(4 * h, (hi - lo) * .3); lo = Math.max(lo * .5, lo - m); hi += m; }   // 上下多留約 4 格給延伸線
+  const pad = (hi - lo) * .05; lo -= pad; hi += pad;
   const Y = v => T + (hi - v) / (hi - lo) * ph, P = y => hi - (y - T) / ph * (hi - lo), vm = Math.max(...seenRows.map(r => r[5])) || 1;
   const p = {u: "", d: ""}, q = {u: "", d: ""}, w = {u: "", d: ""}; let grid = "", last = null, seen = 0;
   const every = [1, 2, 5, 10, 20, 40, 60, 100, 200].find(d => SW / n * d >= 74) || 200;
@@ -105,14 +106,15 @@ function bars(side) {                                    // 畫 K 棒（不含�
     if (r[0] !== last) { last = r[0]; if (r[0] && r[0] % every === 0 && seen++ >= 0) grid += `<line x1="${f(i * cw)}" x2="${f(i * cw)}" y1="0" y2="${H - B}" stroke="var(--line)"/><text x="${f(i * cw + 3)}" y="${H - 6}" font-size="13" fill="var(--mut)">${r[0]} 天前</text>`; } });
   const g = c => { const k = c === "u" ? "var(--up)" : "var(--dn)"; return `<path d="${p[c]}" stroke="${k}" fill="none"/><path d="${q[c]}" fill="${k}"/><path d="${w[c]}" fill="${k}" opacity=".45"/>`; };
   svg.setAttribute("width", W); svg.setAttribute("height", H); svg.innerHTML = grid + g("u") + g("d") + "<g></g>";
-  G[side] = {id, v: V[side], SW, W, H, Y, P, cw, rows, lay: svg.lastElementChild, ax: box.querySelector(".ax"), top: T, bot: T + ph};
+  G[side] = {id, v: V[side], SW, W, H, lo, hi, Y, P, cw, rows, lay: svg.lastElementChild, ax: box.querySelector(".ax"), top: T, bot: T + ph};
   $("#" + side + "n").textContent = (m > 1 ? `K 棒太密，每 ${m} 根合成一根。` : `每根都是${{dk: "日 K", m60: " 60 分 K", m15: " 15 分 K"}[key]}。`) + (vis < raw.length ? `往左滑可以看到 ${raw[0][0] + 1} 天前。` : "已經是全部的歷史。");
 }
 function grid() {                                        // 目前的等差線：[價位, 種類]；2＝頸線、1＝中間、0＝往外延伸
   const s = st(); if (s.p.length < 2) return s.p.map(v => [v, 2]); const [a, b] = s.p, k = s.k || 1, h = (b - a) / k, out = [];
   if (!(h > 0)) return [[a, 2], [b, 2]];
   if (!s.k) return [[a, 2], [b, 2]];
-  for (let i = -Math.min(40, 2 * k); i <= Math.min(40, 2 * k) + k; i++) out.push([a + i * h, i === 0 || i === k ? 2 : i > 0 && i < k ? 1 : 0]);
+  const v = Object.values(G).filter(g => g.id === id), lo = Math.min(a, ...v.map(g => g.lo)), hi = Math.max(b, ...v.map(g => g.hi));   // 鋪滿兩張圖看得到的範圍
+  for (let i = -Math.min(200, Math.ceil((a - lo) / h)); i <= k + Math.min(200, Math.ceil((hi - b) / h)); i++) if (a + i * h > 0) out.push([a + i * h, i === 0 || i === k ? 2 : i > 0 && i < k ? 1 : 0]);
   return out;
 }
 function lines() {
@@ -155,7 +157,7 @@ for (const side of ["l", "r"]) { const box = $("#p" + side); let down = null;
   let tm = 0; box.querySelector(".sc").addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { if (!drag && cur()) { bars(side); lines(); } }, 120); }, {passive: true});
   box.addEventListener("pointercancel", () => { down = null; if (drag) { drag = null; keep(); all(); } }); }
 
-$("#ks").replaceChildren(...Array.from({length: 12}, (_, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.k = i + 1; b.textContent = i + 1; b.onclick = () => { st().k = i + 1; keep(); lines(); form(); }; return b; }));
+$("#ks").replaceChildren(...Array.from({length: 12}, (_, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.k = i + 1; b.textContent = i + 1; b.onclick = () => { st().k = i + 1; keep(); all(); }; return b; }));
 $("#sure").replaceChildren(...["勉強", "普通", "很有把握"].map((t, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.v = i + 1; b.textContent = t; b.onclick = () => { st().sure = i + 1; keep(); form(); }; return b; }));
 document.querySelectorAll("[data-s]").forEach(b => { b.onclick = () => { const s = st(), i = +b.dataset.n, p = [...s.p]; p[i] = snap(p[i] + b.dataset.s * tick(p[i] + (b.dataset.s < 0 ? -.001 : 0))); if (p[0] < p[1]) { setp(p); all(); } }; });
 for (const i of [0, 1]) $("#p" + i).onchange = e => { const v = parseFloat(e.target.value.replace(/,/g, "")), p = [...st().p]; e.target.blur(); if (v > 0) { p[i] = v; if (snap(p[0]) !== snap(p[1])) setp(p); } all(); };
