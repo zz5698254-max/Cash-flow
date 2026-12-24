@@ -95,7 +95,7 @@ select{font:inherit;font-size:16px;color:inherit;background:var(--card);border:1
   <div class="card" id="st"></div>
   <div class="card" id="lst" hidden></div>
   <div class="miss" id="ms"></div>
-  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；紅虛線＝停損；點 K 棒看開高低收；15 分、日線可以左右拖、按 −／＋ 看更多或更少根，不畫進出場</span></details>
+  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；細框＝鎖漲停堆出來的區，真正碰到不到 4 次；紅虛線＝停損；點 K 棒看開高低收；15 分、日線可以左右拖、按 −／＋ 看更多或更少根，不畫進出場</span></details>
   <h2>區間（離現價由近到遠）</h2>
   <table><thead><tr><th>區間</th><th>轉折</th><th>來源</th><th>離現價</th></tr></thead><tbody id="zt"></tbody></table>
   <h2>提醒紀錄</h2>
@@ -121,7 +121,8 @@ const BONUS = 21;   // 加分標記：區間轉折 ≥21（回測：昨漲 ≥3%
 const KIND = {wait: "等待", pend: "預備", signal: "訊號", hold: "持有中", stop: "停損", done: "已出場", skip: "不進", late: "11:00 後"};
 const RANK = {signal: 0, hold: 1, pend: 2, skip: 3, wait: 4, late: 5, stop: 6, done: 7};
 // 20 天區看轉折：≥20 紅、10～19 黃、≤9 綠；長期區一律灰（遠期另外畫灰虛框）
-const zfill = z => z[3] === "長期" ? "var(--zgy)" : z[2] >= 20 ? "var(--zr)" : z[2] >= 10 ? "var(--zy)" : "var(--zg)";
+const lockz = z => z[2] < 4;   // 鎖漲停堆出來的區：真正碰到的次數很少 → 只畫細框
+const zfill = z => lockz(z) ? "none" : z[3] === "長期" ? "var(--zgy)" : z[2] >= 20 ? "var(--zr)" : z[2] >= 10 ? "var(--zy)" : "var(--zg)";
 let sortBy = "list", showHid = false, myL = true;
 try { myL = localStorage.getItem("live_ml") !== "0"; } catch (e) {}
 let S = null, sel = null, withY = false, lastEv = null, ctx = null, tipIdx = null;
@@ -223,7 +224,7 @@ function render() {
   $("#chg").innerHTML = `<span class="mut">昨收 ${fp(x.pc)}（昨天 ${pct(x.chg_prev)}）</span>`;
   $("#tags").innerHTML = (x.lim ? '<span class="tag lim">昨天漲停</span> ' : x.hc ? '<span class="tag lim">昨天收最高</span> ' : "")
     + (x.theme ? `<span class="tag th">${esc(x.theme)}</span> ` : "") + (x.ind ? `<span class="tag">${esc(x.ind)}</span> ` : "")
-    + (x.con || []).map(c => `<span class="tag" style="font-size:11px">${esc(c)}</span> `).join("")
+    + (x.con || []).map(c => `<span class="tag" style="font-size:11px">${esc(c.replace(/\\u002F/g, "/"))}</span> `).join("")
     + (x.nsh ? '<span class="tag lim">無上影線</span> ' : "") + (x.lbrk ? '<span class="tag" style="border-color:var(--acc);color:var(--acc)">漲停沒鎖：別盲空</span> ' : "") + (x.surge ? '<span class="tag">急漲股</span> ' : "") + (x.pin ? '<span class="tag">備選</span> ' : "") + (x.manual ? '<span class="tag">自己加的</span>' : "");
   const st = $("#st");
   st.className = "card k-" + x.status.kind;
@@ -233,7 +234,7 @@ function render() {
   $("#ms").textContent = x.miss && x.miss.length ? "沒通過：" + x.miss.join("、") + "（回測沒涵蓋，訊號要打折看）" : "";
   const ref = x.last ?? x.pc;
   $("#zt").innerHTML = x.zones.concat((x.far || []).map(z => [z[0], z[1], z[2], "遠期（參考）"])).sort((a, b) => Math.abs((a[0] + a[1]) / 2 - ref) - Math.abs((b[0] + b[1]) / 2 - ref)).slice(0, 8)
-    .map(z => `<tr><td>${fp(z[0])}～${fp(z[1])}</td><td>${String(z[3]).startsWith("遠") ? z[2] : `<span class="sw" style="background:${zfill(z)}">${z[2] >= BONUS ? "★" : ""}${z[2]}</span>`}</td><td>${esc(z[3])}</td><td>${pct(((z[0] + z[1]) / 2) / ref - 1)}</td></tr>`).join("");
+    .map(z => `<tr><td>${fp(z[0])}～${fp(z[1])}</td><td>${String(z[3]).startsWith("遠") ? z[2] : `<span class="sw" style="background:${zfill(z)}">${z[2] >= BONUS ? "★" : ""}${z[2]}</span>`}</td><td>${esc(z[3])}${lockz(z) ? "・鎖漲停" : ""}</td><td>${pct(((z[0] + z[1]) / 2) / ref - 1)}</td></tr>`).join("");
   $("#ev").innerHTML = S.events.slice().reverse().map(e => `<div><b>${esc(e.t)}</b> ${esc(e.sym)} ${esc(e.text)}</div>`).join("") || '<div class="mut">還沒有</div>';
   draw();
 }
@@ -263,7 +264,7 @@ function draw() {
   const Y = v => T + (hi - v) / (hi - lo) * (H - T - B), X = i => L + (i + 0.5) * cw;
   let s = "";
   x.zones.forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo));
-    s += `<rect x="${L}" y="${y1}" width="${W - L - R}" height="${Math.max(1, y2 - y1)}" fill="${zfill(z)}"/>`
+    s += `<rect x="${L}" y="${y1}" width="${W - L - R}" height="${Math.max(1, y2 - y1)}" fill="${zfill(z)}"${lockz(z) ? ' stroke="var(--line)"' : ""}/>`
       + `<text x="${W - R + 3}" y="${(y1 + y2) / 2 + 4}" font-size="10" fill="${z[2] >= BONUS ? "var(--up)" : "var(--mut)"}">${z[2] >= BONUS ? "★" : ""}${fp(z[0])}</text>`; });
   (x.far || []).forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo));
     s += `<rect x="${L + 0.5}" y="${y1}" width="${W - L - R - 1}" height="${Math.max(1, y2 - y1)}" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/>`
@@ -320,7 +321,7 @@ function drawBig(x, W, H) {
   const side = (y, t, c) => { if (used.some(u => Math.abs(u - y) < 11)) return ""; used.push(y); return `<text x="${W - R + 3}" y="${y + 4}" font-size="10" fill="${c}">${t}</text>`; };
   let s = "", lab = "";
   const box = (z, far) => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo)), star = !far && z[2] >= BONUS;
-    s += `<rect x="${L}" y="${y1}" width="${W - L - R}" height="${Math.max(1, y2 - y1)}" ${far ? 'fill="none" stroke="var(--mut)" stroke-dasharray="4 3"' : `fill="${zfill(z)}"`}/>`;
+    s += `<rect x="${L}" y="${y1}" width="${W - L - R}" height="${Math.max(1, y2 - y1)}" ${far ? 'fill="none" stroke="var(--mut)" stroke-dasharray="4 3"' : `fill="${zfill(z)}"${lockz(z) ? ' stroke="var(--line)"' : ""}`}/>`;
     lab += side((y1 + y2) / 2, far ? fp(z[0]) + "遠" : (star ? "★" : "") + fp(z[0]), star ? "var(--up)" : "var(--mut)"); };
   x.zones.forEach(z => box(z, false)); (x.far || []).forEach(z => box(z, true));
   let lastX = -99;

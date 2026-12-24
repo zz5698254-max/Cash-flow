@@ -72,11 +72,29 @@ def surged(daily) -> bool:
     return daily[-1].close / daily[-6].close - 1 >= 0.30 or gaps >= 2
 
 
+def collapse_flat(bars: list) -> list:
+    """連續一字 K 棒（鎖漲停）只留第一根：最高＝最低、前一根已經碰到同一個價就跳過（同 sj_backtest.collapse_flat）。"""
+    out: list = []
+    for b in bars:
+        if not (out and b.high == b.low and (out[-1].high == b.high or out[-1].low == b.low)):
+            out.append(b)
+    return out
+
+
+def recount(zones: list, bars: list) -> list:
+    """顯示用的轉折次數：鎖漲停的一字 K 只算一次，區間位置不變。zone_tool_mobile.py 有同一份，要一起改。"""
+    ps = [p for _, p, _ in I.series_pivots(collapse_flat(bars), 2)]
+    return [(z[0], z[1], sum(z[0] <= p <= z[1] for p in ps), *z[3:]) for z in zones]
+
+
+def long_past(bars60: list[Bar], days: int = LONG_DAYS) -> list[Bar]:
+    return [b for d in by_day([b for b in bars60 if 0 <= I.minute_of(b) < I.CONT_END])[-days:] for b in d]
+
+
 def long_zones(bars60: list[Bar], close: float, days: int = LONG_DAYS, width_pct: float = 0.017,
                min_count: int = LONG_MIN) -> list[tuple[float, float, int]]:
     """長期密集區：最近 days 個交易日的 60 分 K（09:00～13:25），轉折點 ≥ min_count 個。"""
-    ds = by_day([b for b in bars60 if 0 <= I.minute_of(b) < I.CONT_END])[-days:]
-    past = [b for d in ds for b in d]
+    past = long_past(bars60, days)
     if len(past) < 50:
         return []
     piv = [p for _, p, _ in I.series_pivots(past, 2)]
@@ -120,9 +138,9 @@ def build_zones(bars5: list[Bar], close: float, days: int = 20, band: float = 0.
     # 上界多放 1/4 寬：回測版的滑動窗最後一格可能差一點蓋不到期間最高點，這裡多滑一格，最上面的反壓才不會漏掉
     dense = I.pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
                          lambda n: n >= min_count)
-    dense = merge_zones(dense, long_zones(bars60, close, width_pct=width_pct) if bars60 else [])
+    dense = merge_zones(recount(dense, past), recount(long_zones(bars60, close, width_pct=width_pct), long_past(bars60)) if bars60 else [])
     if bars60 and far:  # 遠期（兩年）只畫出來參考：src＝遠期，沒有停損，名單的區間／停損欄不用它
-        dense += [(a, b, n, "遠期") for a, b, n in far_zones(bars60, close, dense, width_pct=width_pct)]
+        dense += [(a, b, n, "遠期") for a, b, n in recount(far_zones(bars60, close, dense, width_pct=width_pct), long_past(bars60, FAR_DAYS))]
     for a, b, n, src in dense:
         if b < lo_b or a > hi_b:
             continue

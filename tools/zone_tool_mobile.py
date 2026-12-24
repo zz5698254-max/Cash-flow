@@ -124,6 +124,21 @@ def series_pivots(bars: list[Bar], k: int = 2) -> list[float]:
     return out
 
 
+def collapse_flat(bars: list[Bar]) -> list[Bar]:
+    """連續一字 K 棒（鎖漲停）只留第一根：最高＝最低、前一根已經碰到同一個價就跳過（同 sj_backtest.collapse_flat）。"""
+    out: list[Bar] = []
+    for b in bars:
+        if not (out and b.high == b.low and (out[-1].high == b.high or out[-1].low == b.low)):
+            out.append(b)
+    return out
+
+
+def recount(zones: list, bars: list[Bar]) -> list:
+    """顯示用的轉折次數：鎖漲停的一字 K 只算一次。區間位置不變（使用者 12/24：2395 的 839 是新高，哪來的 21 次）。"""
+    ps = series_pivots(collapse_flat(bars), 2)
+    return [(z[0], z[1], sum(z[0] <= p <= z[1] for p in ps), *z[3:]) for z in zones]
+
+
 def pick_zones(prices, width, lo_bound, hi_bound, keep, step_frac=0.25):
     step = width * step_frac
     cands = []
@@ -172,10 +187,13 @@ def surged(daily) -> bool:
     return daily[-1].close / daily[-6].close - 1 >= 0.30 or gaps >= 2
 
 
+def long_past(bars60: list[Bar], days: int = LONG_DAYS) -> list[Bar]:
+    return [b for d in by_day([b for b in bars60 if 0 <= minute_of(b) < CONT_END])[-days:] for b in d]
+
+
 def long_zones(bars60: list[Bar], close: float, days: int = LONG_DAYS, width_pct: float = WIDTH,
                min_count: int = LONG_MIN):
-    ds = by_day([b for b in bars60 if 0 <= minute_of(b) < CONT_END])[-days:]
-    past = [b for d in ds for b in d]
+    past = long_past(bars60, days)
     if len(past) < 50:
         return []
     piv = series_pivots(past, 2)
@@ -213,9 +231,9 @@ def build_zones(bars5: list[Bar], close: float, days: int = DAYS, band: float = 
     w = close * width_pct
     dense = pick_zones(piv, w, min(b.low for b in past), max(b.high for b in past) + w / 4,
                        lambda n: n >= min_count)
-    dense = merge_zones(dense, long_zones(bars60, close, width_pct=width_pct) if bars60 else [])
+    dense = merge_zones(recount(dense, past), recount(long_zones(bars60, close, width_pct=width_pct), long_past(bars60)) if bars60 else [])
     if bars60 and far:  # 遠期（兩年）只畫出來參考：沒有停損，不出訊號
-        dense += [(a, b, n, "遠期") for a, b, n in far_zones(bars60, close, dense, width_pct=width_pct)]
+        dense += [(a, b, n, "遠期") for a, b, n in recount(far_zones(bars60, close, dense, width_pct=width_pct), long_past(bars60, FAR_DAYS))]
     for a, b, n, src in dense:
         if b < lo_b or a > hi_b:
             continue
@@ -247,12 +265,17 @@ def sessions(bars: list[Bar]) -> dict:
     return {d: out[d] for d in sorted(out)}
 
 
-def signal_zones(bars5: list[Bar], today: dt.date, days: int = DAYS) -> list[tuple[float, float, int]]:
-    """今天開盤前的密集區：today 以前最近 days 個完整交易日（排除一字漲跌停）的 15 分 K。跟回測的 daily_zones 一樣。"""
+def signal_past(bars5: list[Bar], today: dt.date, days: int = DAYS) -> list[Bar]:
+    """today 以前最近 days 個完整交易日（排除一字漲跌停）的 15 分 K；不夠就空的。"""
     full = [v for d, v in sessions(bars5).items()
             if d < today and minute_of(v[-1]) >= CONT_END - 10 and max(b.high for b in v) != min(b.low for b in v)]
-    past = [b for v in full[-days:] for b in resample_day(v, 15)]
-    if len(full) < days or len(past) < 5:
+    return [b for v in full[-days:] for b in resample_day(v, 15)] if len(full) >= days else []
+
+
+def signal_zones(bars5: list[Bar], today: dt.date, days: int = DAYS) -> list[tuple[float, float, int]]:
+    """今天開盤前的密集區：today 以前最近 days 個完整交易日（排除一字漲跌停）的 15 分 K。跟回測的 daily_zones 一樣。"""
+    past = signal_past(bars5, today, days)
+    if len(past) < 5:
         return []
     piv = series_pivots(past, 2)
     return pick_zones(piv, past[-1].close * WIDTH, min(b.low for b in past), max(b.high for b in past),

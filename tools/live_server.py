@@ -87,6 +87,8 @@ BONUS_TURNS = 21   # 加分標記：區間轉折 ≥21（validation/2026-12-21_�
 def bonus(zs: list, lo: float, hi: float) -> str:
     """這個區間的轉折數 ≥ BONUS_TURNS 就回傳加分字樣（20 天、長期同一個門檻）。"""
     n = next((z[2] for z in zs if abs(z[0] - lo) < 1e-9 and abs(z[1] - hi) < 1e-9), 0)
+    if n < M.MIN_COUNT:
+        return f"【這區是鎖漲停的價位，實際只有 {n} 個轉折】"
     return f"【加分：轉折 {n} ≥{BONUS_TURNS}】" if n >= BONUS_TURNS else ""
 
 
@@ -332,6 +334,11 @@ class Board:
         # 遠期（約兩年 60 分 K，§7.25）：只畫出來參考，不進 evaluate、不出訊號
         far = [(a, b, n) for a, b, n in M.far_zones([b for b in b60 if b.time().date() < day], pc, zones)
                if b >= pc * 0.9 and a <= pc * 1.1] if b60 else []
+        # 轉折次數（顏色、★、表格）改成鎖漲停只算一次；區間位置和訊號不變
+        b60p = [b for b in b60 if b.time().date() < day]
+        p20, p250 = M.signal_past(b5, day), M.long_past(b60p)
+        zones = [z for q in zones for z in M.recount([q], p250 if q[3] == "長期" else p20)]
+        far = M.recount(far, M.long_past(b60p, M.FAR_DAYS))
         ov = M.overhead(prev)
         chg = pc / ppc - 1
         rng = prev[-1].high - prev[-1].low

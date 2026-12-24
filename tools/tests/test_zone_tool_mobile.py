@@ -67,6 +67,16 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class TestRecount(unittest.TestCase):
+    def test_locked_bars_count_once(self):
+        px = [(98, 99, 97, 98), (98, 100, 98, 99), (99, 110, 99, 110)] + [(110,) * 4] * 8 + [(108, 109, 105, 106), (106, 107, 104, 105)]
+        b = [M.Bar(i * 900, *map(float, p), 1.0) for i, p in enumerate(px)]
+        z = [(109.5, 111.0, 21, "20天")]
+        self.assertGreater(sum(p == 110 for p in M.series_pivots(b)), 5)
+        self.assertEqual(M.recount(z, b), [(109.5, 111.0, 1, "20天")])
+        self.assertEqual(M.recount(z, b), Z.recount(z, b))
+
+
 class TestMobileSignalMatchesBacktest(unittest.TestCase):
     """手機版盤中訊號要跟回測的 setup_zone＋daily_zones 一模一樣（同一天、同一根、同一個停損）。"""
 
