@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import review_batch2_study as Q  # noqa: E402
 import review_rules_study as R  # noqa: E402
 import sample_review as S  # noqa: E402
 
@@ -48,6 +49,36 @@ class TestRules(unittest.TestCase):
         self.assertEqual((n, w), (4, .75))
         self.assertAlmostEqual(m, .01)
         self.assertAlmostEqual(R.diff_t([(1, .02), (2, .04)], [(1, .01), (2, .01)])[0], .02)
+
+
+class TestBatch2(unittest.TestCase):
+    def v(self, last, pre=None, day_hi=104):
+        k = [[100, 101, 99, 100, 1]] * 69 + [[100, 106, 100, 105, 1]]            # 前一天突破 20 天高、漲 5%
+        return {"i": 2, "d": [[0, 103, day_hi, 102, 103, 1], [1, 103, 103, 101, 102, 1], [2, 102, 102, last - .5, last, 1], [3, 1, 999, 1, 1, 1]],
+                "z": [[102.5, 103, 5, 0], [101, 101.5, 5, 0]], "pc": 105, "k": k, "st": 104.5, "ty": "碰回區間", "chg": .05, "gap": -.02, "m0": .01,
+                "pre": pre or [110 - i * .1 for i in range(45)]}
+
+    def test_feats(self):
+        f = Q.feats(self.v(100))
+        self.assertTrue(f["below5"] and f["bear5"] and f["nbear"] == 3)           # 昨天一路往下，今天前 3 根都是空頭排列
+        self.assertTrue(f["fake"] and f["high20"])                               # 昨天收過 101、現在跌回 100
+        self.assertEqual(f["passed"], 2)                                          # 訊號之後那根的 999 不能偷看
+        self.assertAlmostEqual(f["pull"], 104 / 103 - 1)
+        self.assertAlmostEqual(f["vsm"], -.03)
+        self.assertAlmostEqual(f["give"], (5 / 105) / .05)
+        self.assertTrue(Q.yours(self.v(100), f))
+
+    def test_above(self):
+        v = self.v(103.9, [90 + i * .2 for i in range(45)])
+        f = Q.feats(v)
+        self.assertTrue(f["bull5"] and not f["below5"] and f["nbear"] == 0)
+        self.assertFalse(Q.yours(v, f))
+
+    def test_files(self):
+        V = Q.reviews2()
+        self.assertEqual(len(V), 60)
+        self.assertFalse(set(V) & set(R.reviews()))
+        self.assertEqual(sum(Q.first(r)["d"] == "go" for r in V.values()), 32)
 
 
 if __name__ == "__main__":
