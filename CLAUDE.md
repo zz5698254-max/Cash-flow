@@ -25,6 +25,7 @@
 7. 使用者提供的行情截圖（例如台指期 K 線）也存進 `knowledge/sources/`，檔名 `YYYY-MM-DD_<簡述>_使用者提供.png`；從圖上讀的數字，圖上有標示的照抄，其他一律標「目測」（可以用 `tools/chart_reader.py` 做像素換算，結果仍然算目測）。使用者對記帳符號、價位的說明，寫進 `glossary.md`／`positions_ledger.csv` 並註明「使用者說明」。
 
 ## 規範
+- 成本：使用者手續費 2 折，當沖來回約 0.207%（使用者 12/24 說明）；舊報告都用不打折 0.435%。以後兩個都列，以 0.207% 為主（`validation/2026-12-24_手續費2折重算.md`）。
 - 不編造行情和新聞；他的說法和查證過的事實要分開寫。
 - 改了 `tools/` 就跑測試：`python3 -m unittest discover -s tools/tests`
 - 只用 Python 標準函式庫。
