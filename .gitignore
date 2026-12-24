@@ -13,3 +13,5 @@ data/themes.txt
 data/raw/sj1m/
 validation/daily/today.json
 data/user_lines.txt
+data/raw/sj5m_old/
+data/raw/daily_old/

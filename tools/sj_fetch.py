@@ -207,11 +207,13 @@ def to_1m(rows: list[tuple]) -> list[tuple]:
     return [(calendar.timegm((r[0] - dt.timedelta(minutes=shift)).timetuple()) - TZ, *r[1:]) for r in sorted(rows)]
 
 
-def fetch_days(api, want: dict, out: str, sleep: float, hide) -> None:
+def fetch_days(api, want: dict, out: str, sleep: float, hide, five: bool = False) -> None:
+    """five＝合成 5 分 K 存（一樣可以續抓、和舊的合併）；不然保留 1 分 K。"""
+    conv, iv, low = (to_5m, "5m", 15_000_000) if five else (to_1m, "1m", 5_000_000)
     os.makedirs(out, exist_ok=True)
     syms = sorted(want, key=lambda s: (-len(want[s]), s))
     for n, sym in enumerate(syms, 1):
-        path = os.path.join(out, f"{sym}_1m_sj.json")
+        path = os.path.join(out, f"{sym}_{iv}_sj.json")
         try:
             with open(path, encoding="utf-8") as f:
                 old = json.load(f)
@@ -222,23 +224,27 @@ def fetch_days(api, want: dict, out: str, sleep: float, hide) -> None:
         if not todo:
             continue
         left = remaining(api)
-        if left is not None and left < 5_000_000:
+        if left is not None and left < low:
             raise SystemExit(f"今日流量剩 {left} bytes，先停；明天重跑同一行會從 {sym} 續抓")
         c = wait_contract(api, sym)
         if c is None:
             print(f"[{n}/{len(syms)}] {sym} 找不到合約，跳過", flush=True)
             continue
         rows = []
-        for s, e in spans(todo):
-            rows += pull(api, c, sym, s, e, hide)
-            time.sleep(sleep)
+        for s0, e0 in spans(todo):
+            for s, e in months(s0, e0):
+                rows += pull(api, c, sym, s, e, hide)
+                time.sleep(sleep)
+        if not rows and five and (left is None or left > 50_000_000):
+            print(f"[{n}/{len(syms)}] {sym} 一根都沒有（流量還夠，跳過）", flush=True)
+            continue
         if not rows:
             raise SystemExit(f"{sym} 一根都沒抓到（可能流量用完），不存檔，先停；重跑會從這檔續抓")
         got = {r[0].date().isoformat() for r in rows}
         miss = [d for d in todo if d.isoformat() not in got]
         q = old["chart"]["result"][0] if old else None
         prev = list(zip(q["timestamp"], *(q["indicators"]["quote"][0][k] for k in ("open", "high", "low", "close", "volume")))) if q else []
-        bars = sorted({b[0]: b for b in prev + to_1m(rows)}.values())
+        bars = sorted({b[0]: b for b in prev + conv(rows)}.values())
         doc = dict(yahoo_json(sym, bars), asked=sorted(have | {d.isoformat() for d in todo if d not in miss}))
         with open(path + ".tmp", "w", encoding="utf-8") as f:
             json.dump(doc, f, separators=(",", ":"))
@@ -285,6 +291,7 @@ def main(argv=None):
     ap.add_argument("--secret-name", help="密鑰的變數名（不給就自動找）")
     ap.add_argument("--sleep", type=float, default=0.3, help="每次查詢之間停幾秒")
     ap.add_argument("--days-file", help="只抓指定的股票日、保留 1 分 K（一行一筆：日期,代號），存 data/raw/sj1m/")
+    ap.add_argument("--five", action="store_true", help="搭配 --days-file：合成 5 分 K，存到 --out")
     ap.add_argument("--show", action="store_true", help="印出每檔最後一天的前 3 根 5 分 K（拿來和 Yahoo 對）")
     a = ap.parse_args(argv)
     try:
@@ -309,7 +316,7 @@ def main(argv=None):
     print("登入成功，開始抓資料", flush=True)
     if a.days_file:
         try:
-            return fetch_days(api, read_days(a.days_file), os.path.join(ROOT, "data/raw/sj1m"), a.sleep, hide)
+            return fetch_days(api, read_days(a.days_file), a.out if a.five else os.path.join(ROOT, "data/raw/sj1m"), a.sleep, hide, a.five)
         finally:
             try:
                 api.logout()

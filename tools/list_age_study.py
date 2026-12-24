@@ -6,19 +6,32 @@
 對照＝連續不中斷、掉出 ≤10 天、同一波裡只數上榜的天數。名單檔開頭那幾天看不到更早有沒有上榜：N 不到 11 的就不算。
 母體同現行：≥50 元、非套牢、昨漲 ≥3%（strong_study.py 的快取，永豐兩年）；11:00 前二攻、13:20 出。成本 2 折 0.207%（另列不打折 0.435%）。
   python tools/list_age_study.py [--out 報告.md]
+
+往前延長（使用者 12/24：資料不夠就多抓）：history_ext.py 抓的 2020-04～2024-12，寫這段時還沒看過任何結果。
+要考的假設（來自最近兩年，先定死）：(1) 第 4～6 天比其他天好；(2) 第 1～3 天比其他天差。主要算法、昨漲 ≥3%、二攻、2 折成本。
+舊資料只有 20 天區間（最近兩年比過：每筆一樣）；兩段合併時最近兩年也只用 20 天區間，同一把尺。
+  python tools/list_age_study.py --old --cache data/raw/nightly/hist/age_rows.pkl --out 報告.md
 """
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import os
 import pickle
 import sys
 from bisect import bisect_left
+from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import history_ext as H  # noqa: E402
+import intraday as I  # noqa: E402
+import long_second_study as L  # noqa: E402
 import review_rules_study as R  # noqa: E402
-from sj_backtest import ROOT, load_universe  # noqa: E402
+import zone_playbook as Z  # noqa: E402
+import zone_tactics as T  # noqa: E402
+from market_data import load  # noqa: E402
+from sj_backtest import ROOT, load_universe, second_entry  # noqa: E402
 
 BINS = ((1, 3), (4, 6), (7, 10), (11, 9999))
 MODES = (("掉出 ≤5 天算同一波（主要）", 5, False), ("連續不中斷", 0, False), ("掉出 ≤10 天算同一波", 10, False), ("掉出 ≤5 天，只數上榜的天數", 5, True))
@@ -69,6 +82,56 @@ def attach(rows: list, uni: set) -> list:
     return out
 
 
+# ---------- 往前延長 ----------
+def day20(c, zs) -> dict:
+    """只用 20 天區間的二攻。"""
+    if len(c.bars) < 3 or c.hist[-1].close / c.hist[-2].close - 1 < .03:
+        return {}
+    o = {"blind": Z.net_ret(c.bars[1].open, c.bars[-1].close, -1)}
+    z = [x for x in zs if x[3] != "長期"]
+    e = second_entry(c, z) if z else None
+    t = T.trade(c, e) if e else None
+    if t:
+        o.update(second=t["ret"], _=t["why"] == "stop")
+    return o
+
+
+def enough(full: list, cal: dict, d, back: int = H.BACK) -> bool:
+    """舊資料是一段一段抓的：d 之前 20 個完整交易日都要落在 back 個交易日以內，不然 20 天區間會混到更早的資料。"""
+    k = bisect_left(full, d)
+    return k >= 20 and cal[d] - cal[full[k - 20]] <= back
+
+
+def one(job: tuple) -> list:
+    path, dpath, sym, end, uds, cal = job
+    if cal:
+        ses: dict = {}
+        for b in load(path):
+            m = I.minute_of(b)
+            if 0 <= m < I.CONT_END:
+                x = ses.setdefault(b.time(8).date(), [0, 0, 1e9])
+                x[0], x[1], x[2] = max(x[0], m), max(x[1], b.high), min(x[2], b.low)
+        full = sorted(d for d, (m, h, lo) in ses.items() if m >= I.CONT_END - 10 and h != lo)
+        inv = {i: d for d, i in cal.items()}
+        uds = {u for u in uds if cal.get(u) is not None and inv.get(cal[u] + 1) in ses and enough(full, cal, inv[cal[u] + 1])}
+    if not uds:
+        return []
+    return [{k: r[k] for k in ("day", "sym", "prev", "trap", "r")} for r in L.collect_one((path, dpath, sym, end, uds, day20)) if r["r"]]
+
+
+def collect(old: bool, jobs: int = 2) -> list:
+    a, b, u, end = ((f"{ROOT}/data/raw/sj5m_old", H.DAILY, H.LISTS, H.END) if old else
+                    (f"{ROOT}/data/raw/sj5m", f"{ROOT}/data/raw/daily5y", f"{ROOT}/data/universe/pit_lists.csv", dt.date(2026, 12, 18)))
+    cal = {d: i for i, (d, _) in enumerate(H.U.load_days(H.FIRST, dt.date(2025, 1, 2)))} if old else None
+    by: dict = {}
+    for d, s in load_universe(u, "A"):
+        by.setdefault(s, set()).add(d)
+    todo = [(f"{a}/{s}_5m_sj.json", f"{b}/{s}_1d_5y.json", s, end, ds, cal) for s, ds in sorted(by.items())
+            if os.path.exists(f"{a}/{s}_5m_sj.json") and os.path.exists(f"{b}/{s}_1d_5y.json")]
+    with Pool(jobs) as p:
+        return [r for x in p.imap_unordered(one, todo, chunksize=4) for r in x]
+
+
 def pts(rs: list, k: str = "second") -> list:
     return [(r["day"], r[k]) for r in rs if k in r]
 
@@ -112,11 +175,23 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cache", default=f"{ROOT}/data/raw/strong_rows.pkl")
     ap.add_argument("--out")
+    ap.add_argument("--old", action="store_true", help="2020-04～2024-12 的舊資料，另外和最近兩年合併")
     a = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
-    with open(a.cache, "rb") as f:
-        rows = pickle.load(f)
-    t = report(attach(rows, load_universe(f"{ROOT}/data/universe/pit_lists.csv", "A")))
+    new = load_universe(f"{ROOT}/data/universe/pit_lists.csv", "A")
+    if a.old:
+        old = load_universe(H.LISTS, "A")
+        if not os.path.exists(a.cache):
+            r0 = collect(True), collect(False)
+            with open(a.cache, "wb") as f:
+                pickle.dump(r0, f)
+        with open(a.cache, "rb") as f:
+            r0 = pickle.load(f)
+        x, y = attach(r0[0], old), attach(r0[1], new)
+        t = "## 考題：2020-04～2024-12（沒看過的資料）\n\n" + report(x) + "\n## 最近兩年（同樣只用 20 天區間）\n\n" + report(y) + "\n## 兩段合併\n\n" + report(x + y)
+    else:
+        with open(a.cache, "rb") as f:
+            t = report(attach(pickle.load(f), new))
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:
             f.write(t + "\n")

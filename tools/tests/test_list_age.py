@@ -24,6 +24,14 @@ class TestAge(unittest.TestCase):
         r = {"day": d[10], "sym": "S", "prev": .05, "trap": False, "r": {"blind": 0.0}}
         self.assertEqual(A.attach([r], uni)[0]["age"], [2, 2, None, 2])   # 進場當天（d[10]）上榜不算進去
 
+    def test_enough_window(self):
+        d = [dt.date(2022, 1, 1) + dt.timedelta(k) for k in range(60)]
+        cal = {x: i for i, x in enumerate(d)}
+        self.assertTrue(A.enough(d[15:40], cal, d[40]))                # 連續
+        self.assertTrue(A.enough(d[15:30] + d[33:40], cal, d[40]))     # 少 3 天，還在 25 天內
+        self.assertFalse(A.enough(d[:10] + d[28:40], cal, d[40]))      # 前面是另一段
+        self.assertFalse(A.enough(d[30:40], cal, d[40]))
+
     def test_cost(self):
         p, x = 100, 97
         f = lambda k: (p - x - A.FULL * k * (p + x) - A.TAX * p) / p      # noqa: E731
