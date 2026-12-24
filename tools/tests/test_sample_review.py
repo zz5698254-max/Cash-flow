@@ -6,6 +6,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import review_batch2_study as Q  # noqa: E402
+import review_batch3 as T3  # noqa: E402
 import review_rules_study as R  # noqa: E402
 import sample_review as S  # noqa: E402
 
@@ -79,6 +80,29 @@ class TestBatch2(unittest.TestCase):
         self.assertEqual(len(V), 60)
         self.assertFalse(set(V) & set(R.reviews()))
         self.assertEqual(sum(Q.first(r)["d"] == "go" for r in V.values()), 32)
+
+
+class TestBatch3(unittest.TestCase):
+    def v(self, last, sym="1.TW", chg=.04, why="time"):
+        return {"i": 0, "d": [[0, 100, 101, 99, last, 1], [1, 100, 101, 98, 99, 1], [2, 99, 103, 90, 102, 1], [3, 1, 1, 1, 1, 1]], "k": [[100, 102.5, 97.5, 100, 1]] * 20,
+                "pre": [100] * 45, "e": 1, "x": 2, "px": 100, "why": why, "sym": sym, "chg": chg}
+
+    def test_place(self):
+        self.assertAlmostEqual(T3.dist(self.v(102)), (102 / (39 * 100 + 102) * 40 - 1) / .05)
+        self.assertEqual([T3.place(self.v(x)) for x in (97, 100, 103)], [0, 1, 2])
+
+    def test_drop(self):
+        self.assertAlmostEqual(T3.drop(self.v(100)), .10)                         # 出場之後那根的 1 不算
+        self.assertAlmostEqual(T3.drop(self.v(100, why="stop")), .02)             # 停損那根不算
+
+    def test_draw(self):
+        D = {f"{i:03d}": self.v((97, 100, 103)[i % 3], f"{i // 2}.TW", (.04, .07, .1)[i // 3 % 3]) for i in range(180)}
+        used = {f"{i:03d}" for i in range(20)}
+        a = T3.draw(D, 7, used)
+        self.assertEqual((len(a), len(set(a)), set(a) & used), (60, 60, set()))
+        self.assertEqual([sum(T3.place(D[k]) == g for k in a) for g in range(3)], [20, 20, 20])
+        self.assertEqual(a, T3.draw(D, 7, used))
+        self.assertGreater(len({T3.place(D[k]) for k in a[:12]}), 1)              # 三種位置混著出
 
 
 if __name__ == "__main__":
