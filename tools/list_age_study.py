@@ -102,34 +102,43 @@ def enough(full: list, cal: dict, d, back: int = H.BACK) -> bool:
     return k >= 20 and cal[d] - cal[full[k - 20]] <= back
 
 
+def usable(bars: list, uds: set, cal: dict) -> set:
+    """名單日裡，隔天有分 K、而且前 20 個完整交易日夠近的。"""
+    ses: dict = {}
+    for b in bars:
+        m = I.minute_of(b)
+        if 0 <= m < I.CONT_END:
+            x = ses.setdefault(b.time(8).date(), [0, 0, 1e9])
+            x[0], x[1], x[2] = max(x[0], m), max(x[1], b.high), min(x[2], b.low)
+    full = sorted(d for d, (m, h, lo) in ses.items() if m >= I.CONT_END - 10 and h != lo)
+    inv = {i: d for d, i in cal.items()}
+    return {u for u in uds if cal.get(u) is not None and inv.get(cal[u] + 1) in ses and enough(full, cal, inv[cal[u] + 1])}
+
+
 def one(job: tuple) -> list:
     path, dpath, sym, end, uds, cal = job
     if cal:
-        ses: dict = {}
-        for b in load(path):
-            m = I.minute_of(b)
-            if 0 <= m < I.CONT_END:
-                x = ses.setdefault(b.time(8).date(), [0, 0, 1e9])
-                x[0], x[1], x[2] = max(x[0], m), max(x[1], b.high), min(x[2], b.low)
-        full = sorted(d for d, (m, h, lo) in ses.items() if m >= I.CONT_END - 10 and h != lo)
-        inv = {i: d for d, i in cal.items()}
-        uds = {u for u in uds if cal.get(u) is not None and inv.get(cal[u] + 1) in ses and enough(full, cal, inv[cal[u] + 1])}
+        uds = usable(load(path), uds, cal)
     if not uds:
         return []
     return [{k: r[k] for k in ("day", "sym", "prev", "trap", "r")} for r in L.collect_one((path, dpath, sym, end, uds, day20)) if r["r"]]
 
 
-def collect(old: bool, jobs: int = 2) -> list:
+def todo(old: bool) -> list:
+    """每檔一件工作：(分 K, 日 K, 代號, 最後一天, 名單日, 交易日序號或 None)。"""
     a, b, u, end = ((f"{ROOT}/data/raw/sj5m_old", H.DAILY, H.LISTS, H.END) if old else
                     (f"{ROOT}/data/raw/sj5m", f"{ROOT}/data/raw/daily5y", f"{ROOT}/data/universe/pit_lists.csv", dt.date(2026, 12, 18)))
     cal = {d: i for i, (d, _) in enumerate(H.U.load_days(H.FIRST, dt.date(2025, 1, 2)))} if old else None
     by: dict = {}
     for d, s in load_universe(u, "A"):
         by.setdefault(s, set()).add(d)
-    todo = [(f"{a}/{s}_5m_sj.json", f"{b}/{s}_1d_5y.json", s, end, ds, cal) for s, ds in sorted(by.items())
+    return [(f"{a}/{s}_5m_sj.json", f"{b}/{s}_1d_5y.json", s, end, ds, cal) for s, ds in sorted(by.items())
             if os.path.exists(f"{a}/{s}_5m_sj.json") and os.path.exists(f"{b}/{s}_1d_5y.json")]
+
+
+def collect(old: bool, jobs: int = 2) -> list:
     with Pool(jobs) as p:
-        return [r for x in p.imap_unordered(one, todo, chunksize=4) for r in x]
+        return [r for x in p.imap_unordered(one, todo(old), chunksize=4) for r in x]
 
 
 def pts(rs: list, k: str = "second") -> list:
@@ -187,7 +196,7 @@ def main(argv=None):
                 pickle.dump(r0, f)
         with open(a.cache, "rb") as f:
             r0 = pickle.load(f)
-        x, y = attach(r0[0], old), attach(r0[1], new)
+        x, y = attach([r for r in r0[0] if r["day"] >= H.START], old), attach(r0[1], new)
         t = "## 考題：2020-04～2024-12（沒看過的資料）\n\n" + report(x) + "\n## 最近兩年（同樣只用 20 天區間）\n\n" + report(y) + "\n## 兩段合併\n\n" + report(x + y)
     else:
         with open(a.cache, "rb") as f:

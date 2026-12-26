@@ -12,6 +12,7 @@
   python tools/history_ext.py daily          # Yahoo 日 K，換成當時的原始價 → data/raw/daily_old/
   python tools/history_ext.py plan           # → data/raw/nightly/hist/plan_<半年>.csv（近的先抓）
   python tools/sj_fetch.py --cred-file ... --days-file <plan> --five --out data/raw/sj5m_old
+  python tools/history_ext.py check          # 對帳：永豐每天最後一根的收盤 vs 證交所／櫃買中心的官方收盤
 """
 from __future__ import annotations
 
@@ -210,9 +211,46 @@ def plan() -> None:
         print(h, len(out[h]), "個股票日")
 
 
+def close_gap(bars: list, off: dict) -> list:
+    """每天最後一根收盤和官方收盤差幾檔：[(日期, 永豐, 官方, 差幾檔)]；13:25 以前就沒了的不比。"""
+    import intraday as I
+    last: dict = {}
+    for b in bars:
+        last[b.time(8).date()] = b
+    return [(d, b.close, off[d], abs(b.close - off[d]) / I.tick(off[d])) for d, b in sorted(last.items()) if off.get(d) and I.minute_of(b) >= I.CONT_END - 5]
+
+
+def check() -> None:
+    from market_data import load
+    path = f"{ROOT}/data/raw/sj5m_old"
+    syms = [f.split("_")[0] for f in sorted(os.listdir(path)) if f.endswith("_5m_sj.json")]
+    off: dict = {s[:4]: {} for s in syms}
+    for day, d in U.load_days(FIRST, dt.date(2025, 1, 2)):
+        for s, v in d.items():
+            if s[:4] in off:
+                off[s[:4]][day] = v[1]
+    got: dict = {}
+    n, miss, bad = 0, 0, []
+    for s in syms:
+        bars = load(f"{path}/{s}_5m_sj.json")
+        g = close_gap(bars, off[s[:4]])
+        got[s] = {x[0] for x in g}
+        n += len(g)
+        miss += len({b.time(8).date() for b in bars}) - len(g)
+        bad += [(s, *x) for x in g if x[3] > .5]
+    print(f"{len(syms)} 檔、對得到官方收盤的 {n} 個股票日；沒有收盤那根或沒有官方收盤 {miss}；收盤不一樣 {len(bad)}（{len(bad) / max(1, n):.2%}），其中差超過 1 檔 {sum(x[4] > 1.5 for x in bad)}")
+    for x in sorted(bad, key=lambda x: -x[4])[:15]:
+        print("  ", *x[:4], f"{x[4]:.0f} 檔")
+    for h in sorted(f for f in os.listdir(HIST) if f.startswith("plan_")):
+        with open(f"{HIST}/{h}", encoding="utf-8") as f:
+            r = [x.strip().split(",") for x in f if x.strip()]
+        k = sum(dt.date.fromisoformat(d) in got.get(s, ()) for d, s in r)
+        print(h[5:11], f"要 {len(r)}、有 {k}（{k / len(r):.1%}）")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     if sys.argv[1] == "lists":
         lists(int(sys.argv[2]))
     else:
-        {"shares": shares, "build": build, "daily": daily, "plan": plan}[sys.argv[1]]()
+        {"shares": shares, "build": build, "daily": daily, "plan": plan, "check": check}[sys.argv[1]]()
