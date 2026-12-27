@@ -98,7 +98,7 @@ select{font:inherit;font-size:16px;color:inherit;background:var(--card);border:1
   <div class="card" id="st"></div>
   <div class="card" id="lst" hidden></div>
   <div class="miss" id="ms"></div>
-  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；細框＝鎖漲停堆出來的區，真正碰到不到 4 次；紅虛線＝停損；訊號旁的 40 均上面／附近／下面一段＝出訊號那根離 5 分 K 40 均多遠（只標示，不改訊號）；點 K 棒看開高低收；15 分、日線可以左右拖、按 −／＋ 看更多或更少根，不畫進出場</span></details>
+  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；細框＝鎖漲停堆出來的區，真正碰到不到 4 次；紅虛線＝停損；箭頭＝訊號、進場（空）、出場（停／出）那根，橘＝區間、藍＝我的線；訊號旁的 40 均上面／附近／下面一段＝出訊號那根離 5 分 K 40 均多遠（只標示，不改訊號）；點 K 棒看開高低收；15 分、日線可以左右拖、按 −／＋ 看更多或更少根，不畫進出場</span></details>
   <h2>區間（離現價由近到遠）</h2>
   <table><thead><tr><th>區間</th><th>轉折</th><th>來源</th><th>離現價</th></tr></thead><tbody id="zt"></tbody></table>
   <h2>提醒紀錄</h2>
@@ -244,6 +244,36 @@ function render() {
   draw();
 }
 
+// 圖上的字找空位：不壓到 K 棒、不互相重疊；bars、已放的字都是 [左, 上, 右, 下]
+function placer(bars, x0, x1, y0, y1) {
+  const put = [], cross = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const n = (list, q) => list.reduce((k, b) => k + (cross(b, q) ? 1 : 0), 0);
+  const wide = (t, f) => [...t].reduce((w, c) => w + (c.charCodeAt(0) > 255 ? f : f * 0.6), 0);
+  const text = (t, x, y, c, f, b) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${f}" fill="${c}"${b ? ' font-weight="700"' : ""} stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(t)}</text>`;
+  return {
+    line(t, y, c, f, right) {   // 線上的字：沿著線從右（或左）找第一個空位，線的上面優先
+      const w = wide(t, f); let best = null;
+      for (let k = 0; ; k++) { const x = right ? x1 - 3 - w - k * 8 : x0 + 4 + k * 8; if (x < x0 + 2 || x + w > x1 - 2) break;
+        for (const up of [1, 0]) { const base = up ? y - 3 : y + f + 1, q = [x - 1, base - f, x + w + 1, base + 2]; if (q[1] < y0 || q[3] > y1) continue;
+          const s = n(put, q) * 50 + n(bars, q) * 10 + k * 0.02 + (up ? 0 : 0.5); if (!best || s < best.s) best = {s, x, base, q}; }
+        if (best && best.s < 10) break; }
+      if (!best) return ""; put.push(best.q); return text(t, best.x, best.base, c, f);
+    },
+    mark(x, hi, lo, t, c, above) {   // 進出場：小箭頭貼著那根，字離遠一點，用細線連回去
+      const f = 12, w = wide(t, f); let best = null;
+      for (const up of [above, !above]) { const y = up ? hi - 3 : lo + 3, d = up ? -1 : 1, tail = y + d * 8;
+        for (let far = 24; far <= 130; far += 7) for (const dx of [0, -16, 16, -30, 30, -46, 46, -62, 62]) {
+          const cx = x + dx, near = y + d * far, q = [cx - w / 2 - 2, up ? near - f : near, cx + w / 2 + 2, up ? near + 2 : near + f + 2];
+          if (q[0] < x0 || q[2] > x1 || q[1] < y0 || q[3] > y1) continue;
+          let s = far + Math.abs(dx) * 0.7 + (up === above ? 0 : 45); if (best && s >= best.s) continue;
+          s += n(put, q) * 300 + n(bars, q) * 40; if (best && s >= best.s) continue;
+          for (let k = 1; k < 8; k++) { const px = x + dx * k / 8, py = tail + (near - tail) * k / 8; s += n(bars, [px - 0.5, py - 0.5, px + 0.5, py + 0.5]) * 30 + n(put, [px - 1, py - 1, px + 1, py + 1]) * 40; }
+          if (!best || s < best.s) best = {s, cx, near, q, y, d, tail, up}; } }
+      if (!best) return ""; const b = best; put.push(b.q, [x - 3, Math.min(b.y, b.tail), x + 3, Math.max(b.y, b.tail)]);
+      return `<line x1="${x}" y1="${b.tail}" x2="${b.cx}" y2="${b.near + (b.up ? 2 : 0)}" stroke="${c}" stroke-opacity=".75"/><path d="M${x} ${b.y}l-3.5 ${b.d * 8}h7z" fill="${c}" stroke="var(--card)" stroke-width="1" paint-order="stroke"/>` + text(t, b.cx - w / 2, b.up ? b.near : b.near + f, c, f, true);
+    }};
+}
+
 function draw() {
   const x = cur();
   if (!x) return;
@@ -267,31 +297,34 @@ function draw() {
   const pad = (hi - lo) * 0.06 || x.pc * 0.01; lo -= pad; hi += pad;
   const L = 6, R = 52, T = 8, B = 20, cw = (W - L - R) / n;
   const Y = v => T + (hi - v) / (hi - lo) * (H - T - B), X = i => L + (i + 0.5) * cw;
-  let s = "";
+  const bw = Math.max(1, cw * 0.7), pl = placer(rows.map(([b, i]) => [X(i) - bw / 2 - 1, Y(b[2]) - 1, X(i) + bw / 2 + 1, Y(b[3]) + 1]), L, W - R, T, H - B);
+  const used = x.last != null ? [Y(x.last)] : [];   // 右邊的價位太擠（或被現價蓋住）就少標幾個，下面的表都有
+  const side = (y, t, c) => { if (used.some(u => Math.abs(u - y) < 11)) return ""; used.push(y); return `<text x="${W - R + 3}" y="${y + 4}" font-size="10" fill="${c}">${t}</text>`; };
+  let s = "", lab = "";
   x.zones.forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo));
     s += `<rect x="${L}" y="${y1}" width="${W - L - R}" height="${Math.max(1, y2 - y1)}" fill="${zfill(z)}"${lockz(z) ? ' stroke="var(--line)"' : ""}/>`
-      + `<text x="${W - R + 3}" y="${(y1 + y2) / 2 + 4}" font-size="10" fill="${z[2] >= BONUS ? "var(--up)" : "var(--mut)"}">${z[2] >= BONUS ? "★" : ""}${fp(z[0])}</text>`; });
+      + side((y1 + y2) / 2, (z[2] >= BONUS ? "★" : "") + fp(z[0]), z[2] >= BONUS ? "var(--up)" : "var(--mut)"); });
   (x.far || []).forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo));
     s += `<rect x="${L + 0.5}" y="${y1}" width="${W - L - R - 1}" height="${Math.max(1, y2 - y1)}" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/>`
-      + `<text x="${W - R + 3}" y="${(y1 + y2) / 2 + 4}" font-size="10" fill="var(--mut)">${fp(z[0])}遠</text>`; });
+      + side((y1 + y2) / 2, fp(z[0]) + "遠", "var(--mut)"); });
+  // 先放進出場的字（箭頭指著那根，字放在旁邊沒有 K 棒的地方），再放各條線的字
+  st.marks.forEach(mk => { const r = rows.find(r => r[0][0] === mk.ts && (r[1] >= off || !withY)); if (!r) return;
+    lab += pl.mark(X(r[1]), Y(r[0][2]), Y(r[0][3]), mk.label, mk.mine ? "var(--ml)" : "var(--acc)", !mk.mine); });
   if (x.line && myL) { const g = x.line, h = (g.b - g.a) / g.k, m = Math.max(1, Math.ceil(14 / (h / (hi - lo) * (H - T - B))));   // 太密就隔幾條畫一條
     for (let i = Math.ceil((lo - g.a) / h); g.a + i * h <= hi; i++) { if (i % m) continue; const v = g.a + i * h, y = Y(v);
-      s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--ml)" stroke-width="1.2"/><text x="${W - R - 3}" y="${y - 2}" font-size="10" text-anchor="end" fill="var(--ml)" stroke="var(--card)" stroke-width="3" paint-order="stroke">${fp(v)}</text>`; } }
+      s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--ml)" stroke-width="1.2"/>`; if (!st.lines.some(l => l.mine && Math.abs(l.y - v) < 1e-6)) lab += pl.line(fp(v), y, "var(--ml)", 10, true); } }
   (withY ? [0, off] : [0]).forEach(o => { for (let h = 9; h <= 13; h++) { const i = o + (h - 9) * 12;
-    s += `<line x1="${L + i * cw}" x2="${L + i * cw}" y1="${T}" y2="${H - B}" stroke="var(--line)"/><text x="${L + i * cw + 2}" y="${H - 6}" font-size="10" fill="var(--mut)">${h}:00</text>`; } });
+    s += `<line x1="${L + i * cw}" x2="${L + i * cw}" y1="${T}" y2="${H - B}" stroke="var(--line)"/>` + (withY && !o && h === 13 ? "" : `<text x="${L + i * cw + 2}" y="${H - 6}" font-size="10" fill="var(--mut)">${h}:00</text>`); } });
   if (withY) s += `<line x1="${L + off * cw}" x2="${L + off * cw}" y1="${T}" y2="${H - B}" stroke="var(--mut)" stroke-dasharray="2 3"/>`;
-  s += `<line x1="${L}" x2="${W - R}" y1="${Y(x.pc)}" y2="${Y(x.pc)}" stroke="var(--mut)" stroke-dasharray="1 3"/><text x="${L + 4}" y="${Y(x.pc) + 12}" font-size="10" fill="var(--mut)" stroke="var(--card)" stroke-width="3" paint-order="stroke">昨收 ${fp(x.pc)}</text>`;
-  const bw = Math.max(1, cw * 0.7);
+  s += `<line x1="${L}" x2="${W - R}" y1="${Y(x.pc)}" y2="${Y(x.pc)}" stroke="var(--mut)" stroke-dasharray="1 3"/>`;
   rows.forEach(([b, i]) => { const up = b[4] >= b[1], c = up ? "var(--up)" : "var(--dn)", op = b[6] ? 1 : 0.5;
     s += `<g opacity="${op}"><line x1="${X(i)}" x2="${X(i)}" y1="${Y(b[2])}" y2="${Y(b[3])}" stroke="${c}"/>`
       + `<rect x="${X(i) - bw / 2}" y="${Y(Math.max(b[1], b[4]))}" width="${bw}" height="${Math.max(1, Math.abs(Y(b[1]) - Y(b[4])))}" fill="${c}"/></g>`; });
   const col = {stop: "var(--stop)", entry: "var(--acc)", pend: "var(--acc)", support: "var(--mut)"};
-  st.lines.forEach(l => { if (l.y < lo || l.y > hi) return; const y = Y(l.y), c = l.mine ? "var(--ml)" : col[l.kind] || "var(--mut)";   // 我的線：藍字、標在中間；區間的在左邊
-    s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${c}" stroke-dasharray="${l.mine ? "2 3" : "5 4"}"/>`
-      + `<text x="${l.mine ? L + (W - L - R) * 0.46 : L + 4}" y="${y - 3}" font-size="11" fill="${c}" stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(l.label)}</text>`; });
-  st.marks.forEach(mk => { const r = rows.find(r => r[0][0] === mk.ts && (r[1] >= off || !withY)); if (!r) return;
-    s += `<text x="${X(r[1])}" y="${mk.mine ? Y(r[0][3]) + 13 : Y(r[0][2]) - 5}" font-size="11" text-anchor="middle" fill="${mk.mine ? "var(--ml)" : "var(--acc)"}" font-weight="700" stroke="var(--card)" stroke-width="3" paint-order="stroke">${esc(mk.label)}</text>`; });
-  s += lastTag(x, lo, hi, Y, W, R);
+  st.lines.forEach(l => { if (l.y < lo || l.y > hi) return; const y = Y(l.y), c = l.mine ? "var(--ml)" : col[l.kind] || "var(--mut)";   // 我的線：藍字、從右邊找空位；區間的從左邊找
+    s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${c}" stroke-dasharray="${l.mine ? "2 3" : "5 4"}"/>`; lab += pl.line(l.label, y, c, 11, !!l.mine); });
+  lab += pl.line("昨收 " + fp(x.pc), Y(x.pc), "var(--mut)", 10, false);
+  s += lab + lastTag(x, lo, hi, Y, W, R);
   if (tipIdx != null) s += `<line x1="${X(tipIdx)}" x2="${X(tipIdx)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".35"/>`;
   svg.innerHTML = s;
   svg.onpointerup = svg.onpointercancel = null;
