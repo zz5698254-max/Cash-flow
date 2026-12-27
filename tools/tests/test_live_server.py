@@ -70,6 +70,45 @@ class TestEvaluate(unittest.TestCase):
         self.assertEqual(L.evaluate(flat[:3], done_at(flat, 2), 98, ZONES, 15)["kind"], "wait")
 
 
+class TestMaPlace(unittest.TestCase):
+    def test_same_as_study(self):
+        import review_batch3 as T3
+        self.assertEqual(L.MA_CUT, T3.CUT)
+        for last in (94, 97, 98.6, 99.5, 100, 100.4, 101, 104):
+            closes, pre = [100, 101, last], [98 + i * .05 for i in range(45)]
+            k = [[100, 103, 98 - i * .1, 100 + i * .1, 1] for i in range(20)]
+            v = {"d": [[i, 1, 1, 1, c, 1] for i, c in enumerate(closes)], "i": 2, "k": k, "pre": pre}
+            rng = sum((x[1] - x[2]) / x[3] for x in k) / 20
+            p = L.ma_place({"pre": pre, "rng": rng}, closes, .05)
+            self.assertAlmostEqual(p["d"], T3.dist(v), 3)
+            self.assertEqual(p["k"], T3.place(v))
+
+    def test_labels(self):
+        ma = {"pre": [100.0] * 45, "rng": .05}
+        low, near, up = (L.ma_place(ma, [c], .05) for c in (97, 100, 103))
+        self.assertEqual([(x["k"], x["adv"]) for x in (low, near, up)], [(0, "建議不做"), (1, ""), (2, "")])
+        self.assertIn("漲停的例外", L.ma_place(ma, [97], .1)["note"])
+        self.assertEqual(L.ma_place(ma, [97], .01)["adv"], "")                    # 昨天漲不到 3%：沒驗過，不給建議
+        self.assertIsNone(L.ma_place(None, [97], .05))
+        self.assertIsNone(L.ma_place({"pre": [100.0] * 30, "rng": .05}, [97], .05))
+
+    def test_base_only_past(self):
+        old = [b._replace(ts=b.ts - 86400) for b in bars_of([(100, 101, 99, 100)] * 60)]    # 前一天：13:25 以後的不要
+        d = [M.Bar(int(T0.timestamp()) - 86400 * k, 100, 104, 100, 100, v) for k, v in ((3, 10.0), (2, 0.0), (1, 10.0))]
+        ma = L.ma_base(old + bars_of(BASE), d, T0.date())
+        self.assertEqual((ma["pre"], round(ma["rng"], 6)), ([100] * 45, .04))
+        self.assertEqual(len([b for b in old if M.minute_of(b) < 265]), 53)
+
+    def test_signal_unchanged(self):
+        b, ma = bars_of(BASE), {"pre": [104.0] * 45, "rng": .05}
+        for n, w in ((3, 15), (5, 25), (7, 35)):
+            p, q = L.evaluate(b[:n], done_at(b, n - 1), 98, ZONES, w), L.evaluate(b[:n], done_at(b, n - 1), 98, ZONES, w, ma, .05)
+            self.assertEqual({k: v for k, v in p.items() if k != "pos"}, {k: v for k, v in q.items() if k != "pos"})
+            self.assertEqual(q["pos"] is None, n == 3)                           # 還在預備就沒有標
+        self.assertEqual((q["pos"]["k"], L.pos_text(q)), (0, "〔40 均下面一段，建議不做〕"))
+        self.assertAlmostEqual(q["pos"]["d"], (99.6 / ((104 * 35 + 98.5 + 100.5 + 99.5 + 100.2 + 99.6) / 40) - 1) / .05, 3)   # 訊號之後的不算
+
+
 class TestHelpers(unittest.TestCase):
     def test_closed_and_session(self):
         b = bars_of(BASE[:3])

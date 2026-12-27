@@ -53,6 +53,9 @@ svg{display:block;width:100%;height:clamp(300px,calc(100svh - 217px),720px);back
 .card{background:var(--card);border-radius:10px;padding:10px 12px;margin:8px 0;white-space:pre-line}
 .card.k-pend{border-left:4px solid var(--acc)}.card.k-signal,.card.k-hold{border-left:4px solid var(--up)}.card.k-done{border-left:4px solid var(--dn)}
 .miss{color:var(--acc);font-size:13px}
+.pos{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-bottom:6px;font-size:13px;color:var(--mut)}
+.pos b{font-size:14px;padding:1px 8px;border-radius:6px;border:1px solid var(--line);color:var(--ink)}
+.pos.adv b{border-color:var(--acc);background:var(--acc);color:#16181d}.pos.p2 b{border-color:var(--ink);border-width:2px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
 td:first-child,th:first-child{text-align:left}
@@ -95,7 +98,7 @@ select{font:inherit;font-size:16px;color:inherit;background:var(--card);border:1
   <div class="card" id="st"></div>
   <div class="card" id="lst" hidden></div>
   <div class="miss" id="ms"></div>
-  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；細框＝鎖漲停堆出來的區，真正碰到不到 4 次；紅虛線＝停損；點 K 棒看開高低收；15 分、日線可以左右拖、按 −／＋ 看更多或更少根，不畫進出場</span></details>
+  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；細框＝鎖漲停堆出來的區，真正碰到不到 4 次；紅虛線＝停損；訊號旁的 40 均上面／附近／下面一段＝出訊號那根離 5 分 K 40 均多遠（只標示，不改訊號）；點 K 棒看開高低收；15 分、日線可以左右拖、按 −／＋ 看更多或更少根，不畫進出場</span></details>
   <h2>區間（離現價由近到遠）</h2>
   <table><thead><tr><th>區間</th><th>轉折</th><th>來源</th><th>離現價</th></tr></thead><tbody id="zt"></tbody></table>
   <h2>提醒紀錄</h2>
@@ -215,7 +218,7 @@ function render() {
   $("#pkn").textContent = `${view().length} 檔`;
   let lastG = null;
   $("#chips").innerHTML = view().map(s => { const g = s.theme || s.ind || "其他";
-    const head = sortBy === "grp" && g !== lastG ? `<div class="gh">${esc(g)}</div>` : ""; lastG = g; return head + `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}${s.lbrk ? " ⚠" : ""}${s.lst && ["pend", "signal", "hold"].includes(s.lst.kind) ? " ─" + KIND[s.lst.kind] : s.line ? " ─" : ""}</span><span class="cp ${s.last != null ? colr(s.last - s.pc) : ""}">${s.last != null ? `${fp(s.last)}<i>${pct(s.last / s.pc - 1)}</i>` : "—"}</span><small>${esc(KIND[s.status.kind] || "")}${sortBy !== "grp" && (s.theme || s.ind) ? "・" + esc(s.theme || s.ind) : ""}</small></button>`; }).join("");
+    const head = sortBy === "grp" && g !== lastG ? `<div class="gh">${esc(g)}</div>` : ""; lastG = g; return head + `<button type="button" role="tab" class="k-${esc(s.status.kind)}${s.sym === (x && x.sym) ? " on" : ""}${hid.includes(s.sym) ? " hid" : ""}" data-s="${esc(s.sym)}" aria-selected="${s.sym === (x && x.sym)}"><span><span class="dot"></span>${esc(s.code)} ${esc(s.name)}${s.lbrk ? " ⚠" : ""}${s.lst && ["pend", "signal", "hold"].includes(s.lst.kind) ? " ─" + KIND[s.lst.kind] : s.line ? " ─" : ""}</span><span class="cp ${s.last != null ? colr(s.last - s.pc) : ""}">${s.last != null ? `${fp(s.last)}<i>${pct(s.last / s.pc - 1)}</i>` : "—"}</span><small>${esc(KIND[s.status.kind] || "")}${s.status.pos ? "・" + ["40均下", "40均近", "40均上"][s.status.pos.k] : ""}${sortBy !== "grp" && (s.theme || s.ind) ? "・" + esc(s.theme || s.ind) : ""}</small></button>`; }).join("");
   if (!x) { $("#nm").textContent = S.syms.length ? "全部都隱藏了：按上面「顯示隱藏的」" : S.msg || "沒有股票：名單是空的，用下面「加一檔」"; svg.innerHTML = ""; return; }
   $("#nm").textContent = x.code + " " + x.name;
   const chg = x.last != null ? x.last / x.pc - 1 : null;
@@ -229,6 +232,8 @@ function render() {
   const st = $("#st");
   st.className = "card k-" + x.status.kind;
   st.textContent = (KIND[x.status.kind] || "") + "：" + (x.status.text || "");
+  const ps = x.status.pos;   // 訊號那根離 5 分 K 40 均多遠：只標示，不改訊號
+  if (ps) { const d = document.createElement("div"); d.className = "pos p" + ps.k + (ps.adv ? " adv" : ""); d.innerHTML = `<b>${esc(ps.label)}${ps.adv ? "・" + esc(ps.adv) : ""}</b><span>${esc(ps.note)}</span>`; st.prepend(d); }
   const lc = $("#lst"); lc.hidden = !(x.line && myL);
   if (x.line) { lc.className = "card k-" + (x.lst ? x.lst.kind : "wait"); const g = x.line; lc.textContent = `我的線（觀察中）${x.lst ? (KIND[x.lst.kind] || "") + "：" + x.lst.text : "：等開盤資料"}\n${g.day.slice(5).replace("-", "/")} 畫的，${fp(g.a)}～${fp(g.b)} 切 ${g.k} 格，每格 ${fp((g.b - g.a) / g.k)}`; lc.style.whiteSpace = "pre-line"; }
   $("#ms").textContent = x.miss && x.miss.length ? "沒通過：" + x.miss.join("、") + "（回測沒涵蓋，訊號要打折看）" : "";

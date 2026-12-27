@@ -9,6 +9,8 @@
   訊號：只用收完的 5 分 K。第一次收回下緣以下＝預備；二攻不過（RH／RN）＝進場（下一根開盤空），停損＝碰進以來最高
         （至少上緣）＋1 檔，盤中碰到就出，沒停損就 13:20 那根收盤出場；11:00 以後不再找新訊號（§7.13）。
         進場後列出下個、下下個支撐區當參考（§7.23：停利規則目前都輸給抱到 13:20，只是參考）。
+  40 均位置：每個二攻訊號標「40 均上面／附近／下面一段」，下面一段加註「建議不做」（使用者 12/28 同意；只標示，訊號照樣出）。
+        算法同 review_batch3.dist：訊號那根收盤離 5 分 K 40 均（跨日）多遠 ÷ 前 20 天平均日振幅；驗證見 validation/2026-12-26。
   我的線：使用者在每日畫線頁畫的等差線（data/user_lines.txt），另外出一組平行訊號（規則在 line_signal.py，觀察中），
         不影響區間二攻的訊號；最近一次畫的那批和有畫線的自選會自動加進看盤，更早畫的只有股票本來就在名單上才用。
   網頁：http://<電腦的 IP>:8765/<通行碼>/ ；通行碼第一次執行時隨機產生，存在 data/live_token.txt（不進版控），
@@ -92,20 +94,56 @@ def bonus(zs: list, lo: float, hi: float) -> str:
     return f"【加分：轉折 {n} ≥{BONUS_TURNS}】" if n >= BONUS_TURNS else ""
 
 
-def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int) -> dict:
+# 40 均位置：門檻和 review_batch3.CUT 一樣（要一起改）；歷史平均＝2020-04～2026-12 前兩批沒抽到的 5,244 筆，2 折、沒算滑價
+MA_CUT = (-.30, .10)
+MA_POS = (("40 均下面一段", .0013), ("40 均附近", .0022), ("40 均上面", .0058))
+MA_LIM_LOW = .0029                   # 昨天漲停又掉到下面一段：沒有別組那麼差
+
+
+def ma_base(b5: list, prev: list, day: dt.date) -> dict | None:
+    """看盤日之前的 45 根 5 分 K 收盤（13:25 以前）、前 20 天平均日振幅（高減低 ÷ 收）。"""
+    pre = [b.close for b in b5 if b.time().date() < day and 0 <= M.minute_of(b) < 265][-45:]
+    ds = [b for b in prev if b.volume > 0][-20:]                                 # 沒有量的是休市日的假 K 棒
+    rng = sum((b.high - b.low) / b.close for b in ds) / len(ds) if ds else 0
+    return {"pre": pre, "rng": rng} if len(pre) >= 40 and rng > 0 else None
+
+
+def ma_place(ma: dict | None, closes: list, chg_prev: float) -> dict | None:
+    """closes：今天收完的 5 分 K 收盤，到訊號那根為止。k：0 下面一段／1 附近／2 上面；資料不夠回 None。"""
+    c = (ma["pre"] + closes)[-40:] if ma else []
+    if len(c) < 40 or not closes:
+        return None
+    d = (closes[-1] / (sum(c) / 40) - 1) / ma["rng"]
+    k = 0 if d <= MA_CUT[0] else 1 if d <= MA_CUT[1] else 2
+    out = {"k": k, "d": round(d, 3), "label": MA_POS[k][0], "adv": "", "note": f"歷史平均每筆 {MA_POS[k][1]:+.2%}（2 折，沒算滑價）"}
+    if chg_prev < MIN_UP:
+        out["note"] = "昨天漲不到 3%，這個位置沒驗過"
+    elif k == 0:
+        out["adv"] = "建議不做"
+        if chg_prev >= LIMIT_UP:
+            out["note"] = f"昨天漲停的例外：歷史平均 {MA_LIM_LOW:+.2%}，沒有別組那麼差，自己判斷"
+    return out
+
+
+def pos_text(st: dict) -> str:
+    p = st.get("pos")
+    return f"〔{p['label']}{'，' + p['adv'] if p['adv'] else ''}〕" if p else ""
+
+
+def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int, ma: dict | None = None, chg_prev: float = 0.0) -> dict:
     """今天的 5 分 K（bars，含還沒收完的最後一根）→ 狀態。
     kind：wait 等待／pend 預備／signal 訊號剛成立（下一根開盤空）／skip 下一根開盤已經過停損，不進／
           hold 持有中／stop 停損出場／done 13:20 出場／late 11:00 以後沒訊號。
-    zones：(下緣, 上緣, 轉折數[, 來源])。回傳 {kind, text, lines, marks, entry, stop, exit, pnl}。"""
+    zones：(下緣, 上緣, 轉折數[, 來源])。回傳 {kind, text, lines, marks, entry, stop, exit, pnl, pos}；pos＝訊號那根的 40 均位置，只標示。"""
     fp = M.fp
     zs = [(z[0], z[1], z[2]) for z in zones]
     closed = closed_bars(bars, t_data)
     hit, pend = M.second_signal(closed, pc, zs, M.SECOND_LAST)
-    out = {"kind": "wait", "text": "", "lines": [], "marks": [], "entry": None, "stop": None, "exit": None, "pnl": None}
+    out = {"kind": "wait", "text": "", "lines": [], "marks": [], "entry": None, "stop": None, "exit": None, "pnl": None, "pos": None}
     if hit:
         i, stop, (lo, hi), kind = hit
         sig = closed[i]
-        out.update(stop=stop, marks=[{"ts": sig.ts, "label": "訊號"}])
+        out.update(stop=stop, marks=[{"ts": sig.ts, "label": "訊號"}], pos=ma_place(ma, [b.close for b in closed[:i + 1]], chg_prev))
         out["lines"].append(_ln(stop, f"停損 {fp(stop)}", "stop"))
         zr = M.round_zone(lo, hi)
         head = f"{sig.time():%H:%M} 那根收 {fp(sig.close)}，{kind}（區間 {fp(zr[0])}～{fp(zr[1])}）{bonus(zs, lo, hi)}"
@@ -359,7 +397,7 @@ class Board:
         self.group_of(sym)
         return {"code": sym.split(".")[0], "sym": sym, "name": name, "pc": pc, "chg_prev": chg,
                 "lim": chg >= LIMIT_UP, "hc": chg >= MIN_UP and clv >= CLOSE_HIGH, "nsh": nsh, "lbrk": lbrk, "surge": M.surged(prev), "pin": bool((info or {}).get("pin")), "manual": info is None, "miss": miss,
-                "zones": zones, "far": far, "hist": history(b5, d1, day), "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
+                "zones": zones, "far": far, "ma": ma_base(b5, prev, day), "hist": history(b5, d1, day), "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
                 "status": {"kind": "wait", "text": "等開盤資料…", "lines": [], "marks": []}}
 
     def group_of(self, sym: str) -> dict:
@@ -466,7 +504,7 @@ class Board:
             t_data, src = float(M.LAST_TRADE.get(sym) or now.timestamp()), "國際版"
         bars = [b for b in bars if b.time().date() == self.session and 0 <= M.minute_of(b) < 270]
         now_min = now.hour * 60 + now.minute - 9 * 60 if now.date() == self.session else 999
-        st = evaluate(bars, t_data, it["pc"], it["zones"], now_min)
+        st = evaluate(bars, t_data, it["pc"], it["zones"], now_min, it.get("ma"), it["chg_prev"])
         old = it["status"]["kind"]
         g = self.lines.get(it["code"])
         ls = K.evaluate(bars, closed_bars(bars, t_data), it["pc"], g["a"], (g["b"] - g["a"]) / g["k"], now_min, net_short) if g else None
@@ -475,7 +513,7 @@ class Board:
             it.update(bars=bar_rows(bars, t_data), t_data=t_data, src=src, status=st, lst=ls,
                       last=bars[-1].close if bars else None)
         if st["kind"] != old and st["kind"] in ("pend", "signal", "hold", "stop", "done", "skip"):
-            self.note(st["text"], f"{it['code']} {it['name']}", st["kind"])
+            self.note(pos_text(st) + st["text"], f"{it['code']} {it['name']}", st["kind"])
         if ls and ls["kind"] != lold and ls["kind"] in ("pend", "signal", "hold", "stop", "done", "skip"):
             self.note("【我的線・觀察】" + ls["text"], f"{it['code']} {it['name']}", "l" + ls["kind"])
 
