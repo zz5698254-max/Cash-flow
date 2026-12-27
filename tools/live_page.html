@@ -424,7 +424,7 @@ $("#yd").setAttribute("aria-pressed", withY);
 $("#ml").setAttribute("aria-pressed", myL);
 $("#ml").addEventListener("click", () => { myL = !myL; $("#ml").setAttribute("aria-pressed", myL); try { localStorage.setItem("live_ml", myL ? "1" : "0"); } catch (er) {} render(); });
 $("#linef").addEventListener("submit", async e => { e.preventDefault(); const t = $("#ltx").value.trim(); if (!t) return;
-  try { const r = await fetch("api/lines", {method: "POST", body: t}); $("#lmsg").textContent = await r.text() + (r.ok ? "。新的股票要十幾秒才會出現（非交易時間最多 5 分鐘）" : ""); if (r.ok) $("#ltx").value = ""; } catch (er) { $("#lmsg").textContent = "連不到電腦"; } });
+  try { const r = await fetch("api/lines", {method: "POST", body: t}); $("#lmsg").textContent = await r.text() + (r.ok ? "。看盤上有的股票十幾秒後畫出來（非交易時間最多 5 分鐘）；不在看盤上的只存線，要看就用「加一檔」" : ""); if (r.ok) $("#ltx").value = ""; } catch (er) { $("#lmsg").textContent = "連不到電腦"; } });
 $("#sort").addEventListener("change", e => { sortBy = e.target.value; try { localStorage.setItem("live_sort", sortBy); } catch (er) {} render(); });
 $("#mvl").addEventListener("click", () => move(-1));
 $("#mvr").addEventListener("click", () => move(1));

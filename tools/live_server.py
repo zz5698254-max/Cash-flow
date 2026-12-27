@@ -12,7 +12,8 @@
   40 均位置：每個二攻訊號標「40 均上面／附近／下面一段」，下面一段加註「建議不做」（使用者 12/28 同意；只標示，訊號照樣出）。
         算法同 review_batch3.dist：訊號那根收盤離 5 分 K 40 均（跨日）多遠 ÷ 前 20 天平均日振幅；驗證見 validation/2026-12-26。
   我的線：使用者在每日畫線頁畫的等差線（data/user_lines.txt），另外出一組平行訊號（規則在 line_signal.py，觀察中），
-        不影響區間二攻的訊號；最近一次畫的那批和有畫線的自選會自動加進看盤，更早畫的只有股票本來就在名單上才用。
+        不影響區間二攻的訊號；只有股票本來就在看盤上才畫。有畫線但沒通過選股條件的不再自動加進來（使用者 12/28），
+        想看就在網頁上「加一檔」；線都留著，股票上名單就會畫出來。
   網頁：http://<電腦的 IP>:8765/<通行碼>/ ；通行碼第一次執行時隨機產生，存在 data/live_token.txt（不進版控），
         網址加入手機書籤就好。沒有通行碼的請求一律 404。
 
@@ -54,7 +55,6 @@ LIST_FILE = os.path.join(ROOT, "validation", "page", "playbook_data.json")
 TOKEN_FILE = os.path.join(ROOT, "data", "live_token.txt")
 THEME_FILE = os.path.join(ROOT, "data", "themes.txt")          # 使用者自己的族群（手機上設，也可以直接改檔）
 LINE_FILE = os.path.join(ROOT, "data", "user_lines.txt")       # 使用者畫的等差線（看盤頁貼上；不進 git）
-EXTRA_FILE = os.path.join(ROOT, "data", "universe", "daily_draw", "extra.txt")   # 自選：每天都放
 GROUP_CACHE = os.path.join(ROOT, "data", "live_groups.json")   # 奇摩的產業／概念股（快取，不進 git）
 PAGE_FILE = os.path.join(HERE, "live_page.html")
 TZ = M.TZ
@@ -302,19 +302,6 @@ def save_theme(code: str, theme: str, path: str = THEME_FILE) -> None:
         f.write("\n".join(out) + "\n")
 
 
-def full_sym(codes: list[str]) -> list[str]:
-    """代號補上 .TW／.TWO（查每日畫線的名單），免得上櫃股票先試上市、重試好幾秒。查不到就照原樣。"""
-    m: dict[str, str] = {}
-    d = os.path.dirname(EXTRA_FILE)
-    for f in sorted(os.listdir(d))[-15:] if os.path.isdir(d) else []:
-        if re.fullmatch(r"\d{4}-\d\d-\d\d\.csv", f):
-            with open(os.path.join(d, f), encoding="utf-8") as h:
-                for ln in h.read().splitlines()[1:]:
-                    sym = ln.split(",")[0]
-                    m[sym.split(".")[0]] = sym
-    return [m.get(c, c) for c in codes]
-
-
 def session_day(now: dt.datetime, live_day: dt.date | None) -> dt.date:
     """看哪一天：平日 8:00 以後＝今天（開盤前也是今天的區間）；其他時間＝最近有成交的那天。"""
     if now.weekday() < 5 and now.hour >= 8:
@@ -432,28 +419,13 @@ class Board:
             save_theme(code, theme)
             self.theme_mtime = None
 
-    def line_codes(self) -> list[str]:
-        """重讀線的檔案；回傳要自動加進看盤的：有畫線的自選＋最近一次畫的那批。"""
+    def load_lines(self) -> None:
+        """重讀線的檔案。只更新線，不加股票：看盤上只有當日名單（通過選股條件的＋備選）和手動加的（使用者 12/28）。"""
         try:
             self.line_mtime = os.path.getmtime(LINE_FILE)
         except OSError:
             self.line_mtime = None
         self.lines = K.load(LINE_FILE)
-        last = max((r["day"] for r in self.lines.values()), default="")
-        own = [c for c in K.codes(EXTRA_FILE) if c in self.lines]                # 自選還沒畫線的不加
-        return full_sym(own + [c for c, r in self.lines.items() if r["day"] == last and c not in own])
-
-    def add_lined(self) -> None:
-        """盤中貼上新的線：缺的股票加進來，不重算其他檔。"""
-        codes = self.line_codes()
-        have = {it["code"] for it in self.items.values()}
-        for c in codes if self.use_list else []:
-            it = self.prepare(c) if c.split(".")[0] not in have else None
-            if it and it["sym"] not in self.items:
-                with self.lock:
-                    self.items[it["sym"]] = it
-                    self.order.append(it["sym"])
-        self.note(f"我的線更新：{len(self.lines)} 檔")
 
     def note(self, text: str, sym: str = "", kind: str = "info") -> None:
         now = dt.datetime.now(TZ)
@@ -469,10 +441,8 @@ class Board:
             self.list_mtime = os.path.getmtime(LIST_FILE)
         except OSError:
             self.list_mtime = None
-        lined = self.line_codes()
+        self.load_lines()
         want = [(r["code"], r) for r in rows] + [(c, None) for c in self.manual]
-        have = {c.split(".")[0] for c, _ in want}
-        want += [(c, None) for c in lined if self.use_list and c.split(".")[0] not in have]
         self.msg = f"準備 {len(want)} 檔的區間…"
         items, order = {}, []
         for code, info in want:
@@ -538,7 +508,8 @@ class Board:
             except OSError:
                 lm = None
             if lm != self.line_mtime:
-                self.add_lined()
+                self.load_lines()
+                self.note(f"我的線更新：{len(self.lines)} 檔")
             while self.queue:
                 with self.lock:
                     code = self.queue.pop(0)
@@ -684,7 +655,8 @@ def make_handler(board, token: str, page_file: str = PAGE_FILE):
                 return self._send(400, "看不懂：要從每日畫線頁的「複製給看盤」複製".encode("utf-8"))
             with board.lock:
                 total = K.save(LINE_FILE, new)
-            return self._send(200, (f"收到 {len(new)} 檔，總共 {total} 檔" + (f"；看不懂 {len(bad)} 行：{bad[0][:30]}" if bad else "")).encode("utf-8"))
+                on = sum(it["code"] in new for it in board.items.values())
+            return self._send(200, (f"收到 {len(new)} 檔（在今天看盤上的 {on} 檔），總共存了 {total} 檔" + (f"；看不懂 {len(bad)} 行：{bad[0][:30]}" if bad else "")).encode("utf-8"))
 
         def log_message(self, *a):  # 不要每個請求都印
             pass

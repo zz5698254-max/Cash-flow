@@ -71,25 +71,38 @@ class TestLineSignal(unittest.TestCase):
             self.assertEqual(K.load(p)["3023"]["b"], 320.5)
 
     def test_server_post_and_codes(self):
-        with tempfile.TemporaryDirectory() as td, mock.patch.object(L, "LINE_FILE", os.path.join(td, "l.txt")), mock.patch.object(L, "EXTRA_FILE", os.path.join(td, "e.txt")):
-            with open(L.EXTRA_FILE, "w", encoding="utf-8") as f:
-                f.write("# 自選\n3023\n2395\n")
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(L, "LINE_FILE", os.path.join(td, "l.txt")):
             b = L.Board([], True, 5)
+            b.items["6690.TWO"] = {"code": "6690"}
             srv = ThreadingHTTPServer(("127.0.0.1", 0), L.make_handler(b, "tok"))
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             u = f"http://127.0.0.1:{srv.server_port}/"
             try:
                 r = urllib.request.urlopen(urllib.request.Request(u + "tok/api/lines", "6690 288 318 5 2026-12-23\n3023 300 320 2 2026-12-20".encode(), method="POST"))
-                self.assertIn("收到 2 檔", r.read().decode())
+                self.assertIn("收到 2 檔（在今天看盤上的 1 檔）", r.read().decode())
+                b.items.clear()
                 for path, body in (("bad/api/lines", b"6690 288 318 5 2026-12-23"), ("tok/api/lines", b"zz")):
                     with self.assertRaises(urllib.error.HTTPError):
                         urllib.request.urlopen(urllib.request.Request(u + path, body, method="POST"))
-                self.assertEqual(b.line_codes(), ["3023", "6690"])               # 有畫線的自選（多早畫的都算）＋最近一次畫的；2395 沒畫線不加
+                b.load_lines()
                 self.assertEqual(set(b.lines), {"6690", "3023"})
                 json.loads(urllib.request.urlopen(u + "tok/api/state").read())
             finally:
                 srv.shutdown()
                 srv.server_close()
+
+    def test_lined_not_auto_added(self):
+        """有畫線但不在名單上的不自動加；名單上的照樣帶線；手動加的留著（使用者 12/28）。"""
+        rows = [{"code": "6588.TWO", "name": "", "lim": True, "hc": False, "pin": False, "miss": []}]
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(L, "LINE_FILE", os.path.join(td, "l.txt")), \
+                mock.patch.object(L, "load_list", lambda: (rows, {})), mock.patch.object(L.time, "sleep", lambda s: None), \
+                mock.patch.object(L.Board, "prepare", lambda self, c, info=None: {"code": c.split(".")[0], "sym": c, "name": "", "manual": info is None}):
+            K.save(L.LINE_FILE, {c: {"a": 70, "b": 122, "k": 8, "day": "2026-12-23"} for c in ("6588", "3023", "2330")})
+            b = L.Board(["2330.TW"], True, 5)
+            b.rebuild()
+            self.assertEqual(b.order, ["6588.TWO", "2330.TW"])
+            self.assertIn("6588", b.lines)
+            self.assertIn("3023", b.lines)
 
     def test_extras(self):
         days = [(1, {"2395.TW": [5, 100.0]}), (2, {"2395.TW": [10, 110.0], "1111.TW": [90, 5.0]})]
