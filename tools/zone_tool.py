@@ -121,6 +121,17 @@ def merge_zones(short: list, long_: list) -> list[tuple[float, float, int, str]]
     return out
 
 
+def near_zone(close: float, zones: list, widths: float = 3, width_pct: float = 0.017) -> tuple[str, tuple | None]:
+    """離收盤 widths 個寬度（3×1.7%＝5.1%）以內有沒有區間：("上", 區)＝上方或收盤所在、("下", 最近的區)＝只有下方、("", None)＝都沒有。
+    zones：[(下緣, 上緣, …)]。每晚選股（nightly）和 zone_near_study.py 共用。"""
+    d = widths * width_pct * close
+    up = [z for z in zones if z[1] >= close and z[0] - close <= d]
+    if up:
+        return "上", min(up, key=lambda z: z[0])
+    dn = [z for z in zones if z[1] < close and close - z[1] <= d]
+    return ("下", max(dn, key=lambda z: z[1])) if dn else ("", None)
+
+
 def build_zones(bars5: list[Bar], close: float, days: int = 20, band: float = 0.10,
                 width_pct: float = 0.017, min_count: int = 4, bars60: list[Bar] | None = None,
                 far: bool = True) -> dict:

@@ -49,6 +49,30 @@ class TestNightly(unittest.TestCase):
         with mock.patch.object(N.ZT, "build_zones", return_value=fake):
             self.assertFalse(N.attach_zones({"close": 100.0}, [], []))
 
+    def test_zone_below_counts(self):
+        """12/28 起下方 3 個寬度內有區也算，用看盤同一套區間判斷；tz 才有的、超過 3 個寬度的不算（5388 在 12/24 就是這樣）。"""
+        import datetime as dt
+        from types import SimpleNamespace
+        from unittest import mock
+        b5 = [SimpleNamespace(time=lambda h=8: dt.datetime(2026, 12, 24, 13, 25))]
+        fake = {"width": 1.7, "zones": [{"lo": 95.0, "hi": 97.0, "n": 3, "side": "下方", "stop": 94.9, "dist": -.03, "src": "20天"}]}
+
+        def run(zones):
+            r = {"close": 100.0}
+            with mock.patch.object(N.ZT, "build_zones", return_value=fake), \
+                    mock.patch.object(N.M, "signal_zones_all", return_value=zones) as m:
+                ok = N.attach_zones(r, b5, [])
+            self.assertEqual(m.call_args[0][2], dt.date(2026, 12, 25))
+            return ok, r["zone"], r["stop"], r["inside"], r["below"]
+        self.assertEqual(run([(95.3, 97.0, 5), (90.0, 91.7, 9)]), (True, None, None, None, [95.3, 97.0]))
+        self.assertEqual(run([(92.3, 94.0, 5)]), (False, None, None, None, None))
+        self.assertEqual(run([]), (False, None, None, None, None))
+
+    def test_near_zone(self):
+        f = N.ZT.near_zone
+        self.assertEqual([f(100.0, [z])[0] for z in ((99, 100.7), (104, 105.7), (106, 107.7), (95.3, 97.0), (92.3, 94.0))], ["上", "上", "", "下", ""])
+        self.assertEqual(f(100.0, [(95.3, 97.0), (97.5, 99.2)]), ("下", (97.5, 99.2)))
+
 
 if __name__ == "__main__":
     unittest.main()

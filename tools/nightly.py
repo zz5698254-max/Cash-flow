@@ -7,7 +7,8 @@
      永豐兩年 5 分 K 回測：昨漲 1～3% 每筆 −0.14%、≥3% +0.19%、漲停 +0.51%，§7.20）；漲停（≥9.5%）標「漲停」；去掉 50 元以下、
      套牢重的（離 120 日高跌超過 25%，或 120 日成交量一半以上在收盤上方；zone_tool.trapped）。急漲股（5 日漲 ≥30% 或 3 天內 ≥2 個跳空；zone_tool.surged）只標記、不篩掉（使用者 12/22 晚上改：自己肉眼篩）。
   4. 加標籤（量 ≥5,000 張、候選池內週轉率前 100），**只留兩個標籤都有的**；這些再抓 60 分 K（2 年），
-     區間＝20 天 15 分 K 的密集區＋250 天 60 分 K 的長期密集區（不重疊才加），上方 3 個寬度內（含收盤所在）有區的才列。
+     區間＝20 天 15 分 K 的密集區＋250 天 60 分 K 的長期密集區（不重疊才加），上方或下方 3 個寬度（約 5%）內（含收盤所在）有區的才列
+     （12/28 使用者同意改成上下都看，原本只看上方；validation/2026-12-28_選股區間條件_上下都看.md）。
   4b. 備選名單（validation/page/pins.txt）一定列出，標出沒通過的條件（--pins-only 只重算這部分）。
   5. 寫 validation/page/playbook_data.json（2395 範例、區間示範保留原樣），重建 validation/page/index.html。
 
@@ -31,6 +32,7 @@ import playbook_page as P  # noqa: E402
 import tw_rank as R  # noqa: E402
 import zone_playbook as Z  # noqa: E402
 import zone_tool as ZT  # noqa: E402
+import zone_tool_mobile as M  # noqa: E402
 from market_data import fetch, load  # noqa: E402
 
 TZ = dt.timezone(dt.timedelta(hours=8))
@@ -89,19 +91,25 @@ def next_weekday(d: dt.date) -> dt.date:
 
 
 def attach_zones(r: dict, b5, b60) -> bool:
-    """區間＝20 天 15 分 K＋250 天 60 分 K 長期（§7.6）。寫進 r；上方 3 個寬度內（含收盤所在）有區就回 True。
+    """區間＝20 天 15 分 K＋250 天 60 分 K 長期（§7.6）。寫進 r；上方或下方 3 個寬度內（含收盤所在）有區就回 True
+    （12/28 起下方也算：跌破下面的區再彈回來碰，一樣會出二攻）。下方用看盤和回測同一套區間（signal_zones_all）判斷，
+    因為 tz 的畫法會多出一些看盤上沒有、不會出訊號的區（5388 在 12/24 的 104～106.5）。zone／stop 只放上方的，below＝下方最近的。
     tz 另外列出遠期（約兩年 60 分 K，src＝遠期）只當參考（§7.25）：區間／停損欄、有沒有區都不看它。"""
     tz = ZT.build_zones(b5, r["close"], bars60=b60)
     w = tz["width"]
     real = [z for z in tz["zones"] if z["src"] != "遠期"]
     above = [z for z in real if z["side"] == "上方" and z["lo"] - r["close"] <= 3 * w]
     inside = [z for z in real if z["side"] == "收盤所在"]
+    sig = M.signal_zones_all(b5, b60 or [], b5[-1].time(8).date() + dt.timedelta(days=1), r["close"]) if b5 else []
+    side, zb = ZT.near_zone(r["close"], sig)
+    below = list(ZT.round_zone(zb[0], zb[1])) if side == "下" else None
     za = min(above, key=lambda z: z["lo"]) if above else None
     r.update({"zone": [za["lo"], za["hi"]] if za else None, "stop": za["stop"] if za else None,
               "dist": za["dist"] if za else None, "zsrc": za["src"] if za else None,
               "inside": [inside[0]["lo"], inside[0]["hi"]] if inside else None,
+              "below": below,
               "tz": [{k: (round(v, 4) if k == "dist" else v) for k, v in z.items()} for z in tz["zones"]]})
-    return bool(above or inside)
+    return bool(above or inside or below)
 
 
 def shadow(r: dict) -> dict:
@@ -150,7 +158,7 @@ def pin_rows(asof: dt.date, rank_path: str, skip: set[str] = frozenset()) -> lis
         if not row["top100"]:
             miss.append("週轉率不在前 100")
         if not has_zone:
-            miss.append("上方 3 個寬度內沒有區")
+            miss.append("上下 3 個寬度內沒有區")
         row["miss"] = miss
         out.append(row)
         time.sleep(0.3)
@@ -251,7 +259,7 @@ def main(argv=None) -> int:
             fails.append(f"{r['ysym']} 60 分 K（{e}）")
             b60 = None
         time.sleep(0.3)
-        if not attach_zones(r, cache[r["ysym"]], b60):   # 上方 3 個寬度內（含收盤所在）沒有密集區，這個打法用不到
+        if not attach_zones(r, cache[r["ysym"]], b60):   # 上下 3 個寬度內都沒有密集區，這個打法很難有訊號
             continue
         kept.append(r)
     data["watch"] = sorted(kept, key=watch_key)
@@ -272,7 +280,7 @@ def main(argv=None) -> int:
                     "updated": dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")}
     build_page(data)
     print(f"{asof}：選股池 {len(universe)} 檔（抓到 {n_scan}），收漲 ≥{MIN_UP:.0%} {n_up} 檔，去掉 50 元以下 {n_cheap}、"
-          f"套牢重 {n_trap} 檔後 {len(rows)} 檔，兩個標籤都有 {len(tagged)} 檔，上方有區 {len(kept)} 檔（漲停 {data['meta']['n_lim']}、收最高沒漲停 {data['meta']['n_hc']}、急漲股 {data['meta']['n_surge']} 檔）；"
+          f"套牢重 {n_trap} 檔後 {len(rows)} 檔，兩個標籤都有 {len(tagged)} 檔，附近有區 {len(kept)} 檔（漲停 {data['meta']['n_lim']}、收最高沒漲停 {data['meta']['n_hc']}、急漲股 {data['meta']['n_surge']} 檔）；"
           f"加權 {data['meta']['idx_chg']:+.2%}")
     for r in data["watch"][:15]:
         z = f"{r['zone'][0]}～{r['zone'][1]} 停 {r['stop']}" if r["zone"] else "－"
