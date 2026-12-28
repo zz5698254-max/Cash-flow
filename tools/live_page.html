@@ -132,9 +132,10 @@ const zfill = z => lockz(z) ? "none" : z[3] === "長期" ? "var(--zgy)" : z[2] >
 // 訊號做的是哪一區：伺服器的文字寫「（區間 下緣～上緣）」，和 zones 用同一種取整，對得起來才框；預備還沒成立，不框
 const sigz = x => { if (!x.status.marks.some(m => m.label === "訊號")) return null; const m = /（區間 ([\d.,]+)～([\d.,]+)）/.exec(x.status.text);
   return m && x.zones.find(z => fp(z[0]) === m[1] && fp(z[1]) === m[2]) || null; };
-// 四均：昨天和今天的 5 分 K 收盤接起來算（13:25 那根不算，和回測、訊號旁的 40 均標示同一種算法）；ypre＝前天的收盤，舊版伺服器沒有，昨天前段就晚一點才有線
+// 四均：前天、昨天、今天的 5 分 K 收盤接起來算，收盤那根（13:25～13:30）也算，和券商軟體一致；Yahoo 歷史沒有那根，昨天的用昨收補
+// 訊號旁的 40 均標示照回測、不含那根，差別中位 0.01%；ypre＝昨天以前的 39 個收盤，舊版伺服器沒有，昨天前段就晚一點才有線
 const MAW = [10, 20, 30, 40];
-function mas(x) { const seq = (x.ypre || []).map(c => [c, null, 0]).concat(x.yday.map(b => [b[4], slot(b[0]), 0]), x.bars.map(b => [b[4], slot(b[0]), 1])).filter(q => q[1] == null || q[1] >= 0 && q[1] < 53);
+function mas(x) { const seq = (x.ypre || []).map(c => [c, null, 0]).concat(x.yday.map(b => [b[4], slot(b[0]), 0]).filter(q => q[1] >= 0 && q[1] < 53), x.yday.length ? [[x.pc, 53, 0]] : [], x.bars.map(b => [b[4], slot(b[0]), 1]).filter(q => q[1] >= 0 && q[1] < 54));
   return MAW.map(w => { let t = 0; const out = []; seq.forEach((q, i) => { t += q[0]; if (i >= w) t -= seq[i - w][0]; if (i >= w - 1 && q[1] != null) out.push([q[2], q[1], t / w]); }); return out; }); }
 let sortBy = "list", showHid = false, myL = true, maOn = true;
 try { maOn = localStorage.getItem("live_ma") !== "0"; } catch (e) {}
@@ -337,6 +338,8 @@ function draw() {
       if (q.length > 1) s += `<polyline clip-path="url(#mcp)" points="${q.map(v => X(v[0]).toFixed(1) + "," + Y(v[1]).toFixed(1)).join(" ")}" fill="none" stroke="${c}" stroke-width="${MAW[k] === 40 ? 2.2 : 1.1}" stroke-linejoin="round"/>`;
       const v = tipIdx != null ? (q.find(v => v[0] === tipIdx) || [])[1] : (p[p.length - 1] || [])[2];   // 點了 K 棒就看那根，不然看最新
       row += `<span style="color:${c}">${MAW[k]} 均 ${v == null ? "—" : v.toFixed(2) + (v > hi ? "↑" : v < lo ? "↓" : "")}</span>`; });
+    const f0 = rows[0] && rows[0][1], m0 = M4[3].map(v => v[1] + (v[0] ? off : withY ? 0 : -99)).find(v => v >= 0);
+    if (rows[0] && !(m0 <= f0)) row += `<span class="mut">前段資料不足${withY && !x.ypre ? "，重啟看盤會補齊" : ""}</span>`;
     $("#mas").innerHTML = row; }
   rows.forEach(([b, i]) => { const up = b[4] >= b[1], c = up ? "var(--up)" : "var(--dn)", op = b[6] ? 1 : 0.5;
     s += `<g opacity="${op}"><line x1="${X(i)}" x2="${X(i)}" y1="${Y(b[2])}" y2="${Y(b[3])}" stroke="${c}"/>`
