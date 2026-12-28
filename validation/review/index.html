@@ -65,13 +65,15 @@ ul{list-style:none;padding:0;margin:12px 0}
 <div class="mut">5 分 K 均線：<b style="color:#e0a000">10</b>、<b style="color:#b06be0">20</b>、<b style="color:#3aa0ff">30</b>、<b style="color:#ff7a3d">40</b>（跨日連續算）。下方是每根的成交量。</div>
 <div class="facts" id="facts"></div>
 <svg id="dk" role="img" aria-label="日 K，到前一天為止"></svg>
-<p class="mut">日 K 到前一天為止，均線：<span style="color:#3aa0ff">5</span>、<span style="color:#e0a000">10</span>、<span style="color:#b06be0">20</span>、<span style="color:#ff7a3d">60</span>。底色是密集區：轉折 20 以上紅、10～19 黃、9 以下綠、長期灰。</p>
+<p class="mut">日 K 到前一天為止，均線：<span style="color:#3aa0ff">5</span>、<span style="color:#e0a000">10</span>、<span style="color:#b06be0">20</span>、<span style="color:#ff7a3d">60</span>。底色是密集區：轉折 20 以上紅、10～19 黃、9 以下綠、長期灰。<span id="boxed" hidden><b style="color:var(--acc)">橘框</b>＝這筆做的那一區。</span></p>
 </div>
 <div>
 <div id="ask">
 <div id="theme" hidden><h2>這一筆，進場後還會跌多少？</h2>
 <p class="mut">從進場價算到出場前的最低點。先猜空間，再決定做不做。</p>
 <div class="pick" id="room"><button type="button" data-v="1">不到 1%</button><button type="button" data-v="2">1～2.5%</button><button type="button" data-v="3">2.5% 以上</button></div></div>
+<div id="theme4" hidden><h2>這批都是最好的那一組</h2>
+<p class="mut" id="t4"></p></div>
 <h2>這一刻，你會空嗎？</h2>
 <p class="mut">圖只畫到訊號那根，下一根開盤就是進場價。寫完才揭曉代號、日期和輸贏。</p>
 <div class="pick" id="pick"><button type="button" data-d="go">會進</button><button type="button" data-d="maybe">猶豫</button><button type="button" data-d="skip">不進</button></div>
@@ -94,29 +96,32 @@ ul{list-style:none;padding:0;margin:12px 0}
 <section id="s-list" hidden><h2>寫過的</h2><div class="add"><input id="find" placeholder="找代號、股名或理由" autocomplete="off"></div><ul id="list"></ul></section>
 <section id="s-stat" hidden><h2>理由統計</h2><p id="sum"></p><div id="roomstat"></div><div class="cols"><div><h2>想做的理由</h2><div id="sp"></div></div><div><h2>不想做的理由</h2><div id="sc"></div></div></div></section>
 <section id="s-learn" hidden>
-<h2>第三批練什麼：進場後還剩多少空間</h2>
-<p>你前兩批跟位置有關的理由有兩套，互相矛盾。「離日高殺很多了」「在跌停板附近」是嫌跌太多、不想做；「四均下」卻是跌了才想做。這批只練這一件事。</p>
-<p>用沒抽到的訊號量過，跟位置有關的幾種量法裡，現價離 5 分 K 的 40 均多遠（跟這檔平常一天的振幅比），和後面還能跌多少的關係最穩定：</p>
-<div class="tb"><table><thead><tr><th>出訊號時的位置</th><th>平均最多跌</th><th>跌 2.5% 以上</th><th>停損</th><th>每筆平均</th></tr></thead><tbody><tr><td>已經掉到 40 均下面一段</td><td>1.9%</td><td>31%</td><td>21%</td><td>+0.14%</td></tr><tr><td>在 40 均附近</td><td>2.2%</td><td>35%</td><td>26%</td><td>+0.32%</td></tr><tr><td>還在 40 均上面</td><td>2.8%</td><td>42%</td><td>28%</td><td>+0.61%</td></tr></tbody></table></div>
-<p>還在 40 均上面的，後面空間最大，停損也比較常碰到。前兩批這種圖有 37 張，你不進 19 張、會進 12 張、猶豫 6 張，是三種位置裡跳過最多的。</p>
-<p>三種位置各 20 題，混在一起出。先猜空間，再決定做不做，理由照寫。位置只解釋一小部分，練的是你能不能從圖上看出更多。揭曉後先比「猜的」和「實際最多跌」，再看輸贏。</p>
-<h2 style="margin-top:28px">兩批教了我們什麼</h2>
-<p class="mut">你寫的 119 筆拿來找規則，再用沒抽到的 2,081 筆檢驗。數字都已扣成本，手續費 2 折。沒抽到的全部都做：平均 +0.36%，勝率 56%。</p>
-<h3>1. 目前看不出你挑的比較好</h3>
-<p>第一批你會進的 +0.73%、不進的 −0.26%。第二批反過來：會進的 +0.61%、不進的 +1.25%。合起來會進 54 筆 +0.66%、不進 43 筆 +0.27%，差距在運氣範圍內。</p>
-<h3>2.「四均下才做」看起來安全，賺得比較少</h3>
-<p>已經在均線下面（或空頭排列）才出訊號的 1,193 筆，平均 +0.24%。還在均線上、你會跳過的 888 筆，平均 +0.53%，勝率一樣是 56%。</p>
-<p>在均線下面進場，停損確實比較少（23% 比 28%）。但那時已經比昨收低 2.3%，剩下的空間小：賺的時候平均 2.0%，另一群是 2.7%。賺 5% 以上的次數也少一半。</p>
-<h3>3.「四均線多頭」「日K強勢」不是跳過的理由</h3>
-<p>四均線多頭的平均 +0.53%，不是的 +0.24%。日 K 強勢的 +0.41%，不是的 +0.34%。二攻做的就是強勢股第二次攻不上去，等它轉弱才空，前面那段已經沒了。</p>
-<h3>4. 真正要小心的是已經跌深的</h3>
-<p>昨天漲 5% 以上、今天已經吐回一半：205 筆，平均 +0.01%。比昨收低 6% 以上：116 筆，平均 +0.01%。兩個都還不到能下定論的程度，先記著。</p>
-<h3>5. 看到賠錢才想到的理由，不要當規則</h3>
-<p>這批有 3 筆原本選會進，看到賠 2.6%～3.3% 之後改成猶豫或不進，補上「接近漲停」「日K強勢」「四均線多頭中」。後兩個理由在沒抽到的訊號裡都沒有比較差；離漲停 3% 以內的只有 17 筆，還不能判斷。</p>
-<h3>6. 獲利集中在少數幾筆</h3>
-<p>最好的 5% 平均賺 6.7%。拿掉它們，全部都做也只剩每筆 +0.03%。跳過越多，越容易跳過那幾筆。</p>
-<h3>怎麼用</h3>
-<p>訊號出來就照規則做，均線和日 K 強弱不當條件。一天訊號太多、只能挑幾筆時，也不要用「已經在均線下面」來挑。</p>
+<h2>第四批練什麼：最好的那一組，還要不要挑</h2>
+<p>這 60 題都是現在主打的那一組：做的區間在昨收上方，出訊號時股價還在 5 分 K 的 40 均上面。停損價在漲停之上的先拿掉了。</p>
+<p>前三批裡這種圖你看過 56 張，跳過一半。跳過的 28 張平均 +0.65%，和這一組全部都做（+0.63%）一樣，等於白白少做一半。</p>
+<p>所以這批預設是做，想跳過才寫理由。60 題寫完，比「會進」和「不進」差多少。不進的沒有比較差，以後這一組就照訊號做，不再挑。</p>
+<p class="mut">60 題只看得出很大的差距，大約每筆差 1.7% 才算數。差距小的話，結論是「還看不出來」。</p>
+<h2 style="margin-top:28px">前三批教了什麼</h2>
+<p class="mut">你寫的 179 筆拿來找規則，再用沒抽到的 4,616 筆檢驗（2020 年 4 月到現在）。數字已扣成本，手續費 2 折，沒算滑價。全部都做平均 +0.29%。</p>
+<h3>1. 先看股價在 40 均的哪裡</h3>
+<div class="tb"><table><thead><tr><th>區間在昨收上方，出訊號時</th><th>筆數</th><th>每筆平均</th><th>停損</th></tr></thead><tbody><tr><td>還在 40 均上面</td><td>1,216</td><td>+0.62%</td><td>27%</td></tr><tr><td>在 40 均附近</td><td>1,766</td><td>+0.18%</td><td>25%</td></tr><tr><td>掉到下面一段</td><td>456</td><td>−0.11%</td><td>20%</td></tr></tbody></table></div>
+<p>「四均下才做」看起來安全，停損也比較少，但前面已經跌掉一段，賺得比較少：2,835 筆平均 +0.18%，其他的 +0.47%。</p>
+<h3>2.「四均線多頭」不是跳過的理由</h3>
+<p>這是你最常寫的不做理由，用了 19 次。四均多頭而且股價還在 40 均上面，914 筆平均 +0.61%。要小心的是四均多頭、但股價已經拉回到 40 均附近：316 筆平均 +0.01%。</p>
+<h3>3. 三個新理由</h3>
+<p>「離昨天漲停 K 低點不遠」方向對：現價在昨低上方 3% 內的 1,255 筆，平均 +0.12%，後面跌得也少。不過這些多半已經在 40 均附近或下面，看 40 均就擋掉了。</p>
+<p>「位置不好，想等反彈空」不成立：這一組裡已經離開區間的 336 筆，平均 +0.85%，沒有比較差。</p>
+<p>「綠色區間弱」不成立：這一組裡轉折 9 次以下的 617 筆，平均 +0.81%，也沒有比較差。</p>
+<h3>4. 眼睛猜不準還會跌多少</h3>
+<p>第三批你猜「不到 1%」的 29 張，有 21 張跌超過 1%。不想做，不等於不會跌。</p>
+<h3>5. 碰到均線就補，會把賺的補掉</h3>
+<p>這一組抱到 13:20 平均 +0.63%。改成碰到 40 均就補，勝率從 58% 升到 72%，每筆只剩 +0.07%。</p>
+<h3>6. 停損價在漲停之上，不做</h3>
+<p>這條你是對的。27 筆有 13 筆收在漲停，鎖住就買不回來。</p>
+<h3>7. 獲利集中在少數幾筆</h3>
+<p>這一組最好的 5% 平均賺 7.9%。拿掉它們，每筆只剩 +0.25%。跳過越多，越容易漏掉那幾筆。</p>
+<h3>8. 你挑的有沒有比較好</h3>
+<p>三批合起來，會進的 82 筆平均 +0.85%，不進的 68 筆 +0.29%。方向是對的，但差距還在運氣範圍內。</p>
 </section>
 </main>
 <script>
@@ -125,7 +130,7 @@ const $ = s => document.querySelector(s), esc = v => String(v ?? "").replace(/[&
 const pct = x => x == null ? "—" : (x > 0 ? "+" : "") + (x * 100).toFixed(2) + "%", cls = x => x > 0 ? "up" : x < 0 ? "dn" : "";
 const fp = x => (+x).toLocaleString("en-US", {maximumFractionDigits: 2}), hm = i => `${9 + Math.floor(i / 12)}:${String(i % 12 * 5).padStart(2, "0")}`;
 const MA5 = [[10, "#e0a000"], [20, "#b06be0"], [30, "#3aa0ff"], [40, "#ff7a3d"]];
-const NAME = {go: "會進", maybe: "猶豫", skip: "不進"}, NEED = 30;
+const NAME = {go: "會進", maybe: "猶豫", skip: "不進"}, NEED = 30, KEEP = 2;      // KEEP：理由用過幾次以上才留按鈕（12/28 使用者）
 // 第三批的主題：進場後還剩多少空間（tools/review_batch3.py 的 dist／place／drop，要一起改）
 const ROOM = ["", "不到 1%", "1～2.5%", "2.5% 以上"], PLACE = ["已經掉到 40 均下面一段", "在 40 均附近", "還在 40 均上面"], mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const p0 = x => x.d[x.i][4], adr = x => mean(x.k.slice(-20).map(r => (r[1] - r[2]) / r[3])), ma40 = x => mean([...(x.w || []), ...x.y.map(r => r[4]), ...x.d.slice(0, x.i + 1).map(r => r[4])].slice(-40));
@@ -137,6 +142,7 @@ let D = {};                                              // 還沒存的草稿�
 try { D = JSON.parse(localStorage.getItem("review_draft")) || {}; } catch (e) {}
 const keep = () => { try { localStorage.setItem("review_draft", JSON.stringify(D)); } catch (e) {} };
 const draft = () => D[id] ||= {d: null, pros: [], cons: [], ip: "", ic: ""};
+const LAST = () => Math.max(0, ...S.map(s => s.b));
 const say = t => { $("#msg").textContent = t; };
 const cur = () => S.find(s => s.id === id), shown = () => !!R[id] && !editing;
 
@@ -148,6 +154,7 @@ function chart(svg, rows, o) {                           // rows：[格子, 開,
   let s = "";
   (o.zones || []).forEach(z => { if (z[1] < lo || z[0] > hi) return; const a = Y(Math.min(z[1], hi)), b = Y(Math.max(z[0], lo));
     s += `<rect x="${L}" y="${a}" width="${W - L - RR}" height="${Math.max(1, b - a)}" fill="${z[3] ? "var(--zgy)" : z[2] >= 20 ? "var(--zr)" : z[2] >= 10 ? "var(--zy)" : "var(--zg)"}"/><text x="${W - RR + 4}" y="${(a + b) / 2 + 4}" font-size="11" fill="var(--mut)">${fp(z[0])}</text>`; });
+  if (o.box && o.box[1] >= lo && o.box[0] <= hi) { const a = Y(Math.min(o.box[1], hi)), b = Y(Math.max(o.box[0], lo)); s += `<rect x="${L + 1}" y="${a}" width="${W - L - RR - 2}" height="${Math.max(3, b - a)}" fill="none" stroke="var(--acc)" stroke-width="2"/>`; }
   o.ticks.forEach(([i, t]) => { s += `<line x1="${L + i * cw}" x2="${L + i * cw}" y1="${T}" y2="${H - B}" stroke="var(--line)"/><text x="${L + i * cw + 2}" y="${H - 6}" font-size="11" fill="var(--mut)">${t}</text>`; });
   rows.forEach(r => { const c = r[4] >= r[1] ? "var(--up)" : "var(--dn)", x = X(r[0]), h = r[5] / vm * vh;
     s += `<line x1="${x}" x2="${x}" y1="${Y(r[2])}" y2="${Y(r[3])}" stroke="${c}"/><rect x="${x - bw / 2}" y="${Y(Math.max(r[1], r[4]))}" width="${bw}" height="${Math.max(1, Math.abs(Y(r[1]) - Y(r[4])))}" fill="${c}"/><rect x="${x - bw / 2}" y="${H - B - h}" width="${bw}" height="${h}" fill="${c}" opacity=".55"/>`; });
@@ -168,7 +175,7 @@ function draw() {
   const px = on ? x.px : x.d[x.i][4], up = x.z.filter(z => z[0] > px).sort((a, b) => a[0] - b[0])[0], dn = x.z.filter(z => z[1] < px).sort((a, b) => b[1] - a[1])[0];
   const seq = y.concat(t), cl = (x.w || []).concat(seq.map(r => r[4])), o0 = cl.length - seq.length;
   const m5 = w => seq.map((r, i) => [r[0], o0 + i >= w - 1 ? cl.slice(o0 + i - w + 1, o0 + i + 1).reduce((a, b) => a + b, 0) / w : NaN]);
-  chart($("#m5"), seq, {n: 108, zones: x.z, keep: [x.pc, x.st, ...(up ? [up[1]] : []), ...(dn ? [dn[0]] : [])], lines, marks, tip,
+  chart($("#m5"), seq, {n: 108, zones: x.z, box: x.sz, keep: [x.pc, x.st, ...(x.sz || []), ...(up ? [up[1]] : []), ...(dn ? [dn[0]] : [])], lines, marks, tip,
     mas: MA5.map(([w, c]) => [c, m5(w)]),
     ticks: [0, 54].flatMap(o => [9, 10, 11, 12, 13].map((h, k) => [o + k * 12, h === 9 ? (o ? "今天" : "昨天") : h])),
     hit: (i, r) => { tip = i; $("#tip").textContent = `${i < 54 ? "昨天" : "今天"} ${hm(i % 54)}　開 ${fp(r[1])}　高 ${fp(r[2])}　低 ${fp(r[3])}　收 ${fp(r[4])}　量 ${r[5].toLocaleString("en-US")} 張　均線 ${MA5.map(([w]) => { const p = m5(w).find(q => q[0] === i); return w + "：" + (p && p[1] ? fp(p[1]) : "—"); }).join("　")}`; draw(); }});
@@ -179,26 +186,29 @@ function draw() {
 const cheap = r => { const F = .001425, T = .0015, x = (1 - F - T - r) / (1 + F); return 1 - x - F * .2 * (1 + x) - T; };          // 樣本檔是不打折的報酬，換成手續費 2 折
 const norm = t => t.trim().replace(/\s+/g, " ");
 function counts(k) { const m = new Map(); Object.values(R).forEach(r => (r[k] || []).forEach(t => m.set(t, (m.get(t) || 0) + 1))); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant")); }
-function chips(box, k) { const mine = draft()[k], all = [...new Set([...mine, ...counts(k).map(c => c[0])])];
-  box.innerHTML = all.map(t => `<button type="button" aria-pressed="${mine.includes(t)}">${esc(t)}</button>`).join(""); [...box.children].forEach((b, i) => { b.onclick = () => { const d = draft()[k], j = d.indexOf(all[i]); j < 0 ? d.push(all[i]) : d.splice(j, 1); keep(); chips(box, k); }; }); }
+function chips(box, k) {                                // 只用過 1 次的不列；這批剛寫過的，打字打到一樣的字才出現，方便用同一句
+  const f = k === "pros" ? "ip" : "ic", mine = draft()[k], q = norm(draft()[f] || ""), all = counts(k), now = new Set(S.filter(s => s.b === LAST() && R[s.id]).flatMap(s => R[s.id][k] || []));
+  const show = [...new Set([...mine, ...(q ? all.filter(([t, n]) => n < KEEP && now.has(t) && t.includes(q)).map(c => c[0]) : []), ...all.filter(c => c[1] >= KEEP).map(c => c[0])])];
+  box.innerHTML = show.map(t => `<button type="button" aria-pressed="${mine.includes(t)}">${esc(t)}</button>`).join("");
+  [...box.children].forEach((b, i) => { b.onclick = () => { const d = draft(), j = d[k].indexOf(show[i]); if (j < 0) { d[k].push(show[i]); if (q && show[i].includes(q)) d[f] = $("#" + f).value = ""; } else d[k].splice(j, 1); keep(); chips(box, k); }; }); }
 function add(inp, box, k) { const t = norm($(inp).value), d = draft(); $(inp).value = ""; d[inp.slice(1)] = ""; if (t && !d[k].includes(t)) d[k].push(t); keep(); chips($(box), k); }
-function form() { const d = draft(); document.querySelectorAll("#pick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.d === d.d)); $("#theme").hidden = cur().b !== 3; document.querySelectorAll("#room button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === d.room)); $("#ip").value = d.ip || ""; $("#ic").value = d.ic || ""; chips($("#cp"), "pros"); chips($("#cc"), "cons"); $("#save").textContent = editing ? "存修改" : "存起來，看結果"; $("#later").textContent = editing ? "取消" : "先跳過"; }
-function prog() { const b = Math.max(0, ...S.map(s => s.b)), a = S.filter(s => s.b === b); $("#prog").textContent = a.length ? `第 ${b} 批寫了 ${a.filter(s => R[s.id]).length} / ${a.length} 筆` : ""; }
-function coach() { const h = C?.hit?.[id]; if (!h) return ""; const w = x => Math.round(x * 100) + "%", big = r => Math.abs(r.m - r.o) >= .003;
-  return `<b>這種長相的歷史成績</b><p class="mut">全部都做：${C.all.n.toLocaleString("en-US")} 筆，平均 ${pct(C.all.m)}，勝率 ${w(C.all.w)}。</p>` + (h.map(i => C.rules[i]).map(r => `<p>${esc(r.t)}<br><span class="mut">${r.n.toLocaleString("en-US")} 筆，平均 <b class="${cls(r.m)}">${pct(r.m)}</b>，勝率 ${w(r.w)}；不是這樣的平均 ${pct(r.o)}。${r.n < 50 ? "筆數太少，看看就好。" : big(r) ? (r.m < r.o ? "偏差，但還不算確定。" : "偏好，但還不算確定。") : "差別不大，不足以決定做或不做。"}</span></p>`).join("") || "<p>沒有特別的形狀，就看全部都做的成績。</p>"); }
+function form() { const d = draft(); document.querySelectorAll("#pick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.d === d.d)); $("#theme").hidden = cur().b !== 3; $("#theme4").hidden = cur().b !== 4; const g = C?.best?.all; $("#t4").textContent = `區間在昨收上方，股價還在 40 均上面。${g ? `過去 ${g.n.toLocaleString("en-US")} 筆照訊號做，平均 ${pct(g.m)}，勝率 ${Math.round(g.w * 100)}%，停損 ${Math.round(g.stop * 100)}%。` : ""}所以預設是做，想跳過就寫你看到什麼。`; document.querySelectorAll("#room button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === d.room)); $("#ip").value = d.ip || ""; $("#ic").value = d.ic || ""; chips($("#cp"), "pros"); chips($("#cc"), "cons"); $("#save").textContent = editing ? "存修改" : "存起來，看結果"; $("#later").textContent = editing ? "取消" : "先跳過"; }
+function prog() { const b = LAST(), a = S.filter(s => s.b === b); $("#prog").textContent = a.length ? `第 ${b} 批寫了 ${a.filter(s => R[s.id]).length} / ${a.length} 筆` : ""; }
+function coach() { const h = C?.hit?.[id], g = cur().b === 4 && C?.best || C; if (!h) return ""; const w = x => Math.round(x * 100) + "%", big = r => Math.abs(r.m - r.o) >= .003;
+  return `<b>這種長相的歷史成績</b><p class="mut">${g === C ? "" : "只看同一組，"}全部都做：${g.all.n.toLocaleString("en-US")} 筆，平均 ${pct(g.all.m)}，勝率 ${w(g.all.w)}。</p>` + (h.map(i => g.rules[i]).map(r => `<p>${esc(r.t)}<br><span class="mut">${r.n.toLocaleString("en-US")} 筆，平均 <b class="${cls(r.m)}">${pct(r.m)}</b>，勝率 ${w(r.w)}；不是這樣的平均 ${pct(r.o)}。${r.n < 50 ? "筆數太少，看看就好。" : big(r) ? (r.m < r.o ? "偏差，但還不算確定。" : "偏好，但還不算確定。") : "差別不大，不足以決定做或不做。"}</span></p>`).join("") || "<p>沒有特別的形狀，就看全部都做的成績。</p>"); }
 function render() {
   prog();
   for (const t of ["work", "list", "stat", "learn"]) { $("#t-" + t).setAttribute("aria-pressed", t === tab); $(t === "work" ? "#work" : "#s-" + t).hidden = t !== tab || !loaded; }
   if (!loaded) return;
   if (tab === "list") return list(); if (tab === "stat") return stat(); if (tab === "learn") return;
   const x = cur(); if (!x) { $("#work").hidden = true; return say(`${S.length} 筆都寫完了。跟 Claude 說一聲，就可以開始量化理由，或再加一批。`); }
-  const on = shown(), r = R[id]; $("#ask").hidden = on; $("#ans").hidden = !on;
+  const on = shown(), r = R[id]; $("#ask").hidden = on; $("#ans").hidden = !on; $("#boxed").hidden = !x.sz;
   const f = [["昨天", pct(x.chg), x.chg], ["今天開盤", pct(x.gap), x.gap], ["大盤昨天", pct(x.m1), x.m1], ["大盤開盤", pct(x.m0), x.m0]];
-  $("#facts").innerHTML = f.map(([a, b, v]) => `<span>${a} <b class="${cls(v)}">${b}</b></span>`).join("") + `<span>訊號 <b>${hm(x.d[x.i][0])}</b>（二攻${esc(x.ty)}）</span><span>停損距離 <b>${((x.st / x.d[x.i][4] - 1) * 100).toFixed(1)}%</b></span>${x.chg >= .095 ? "<span><b class=up>昨天漲停</b></span>" : ""}${x.sg ? "<span><b>急漲股</b></span>" : ""}${x.b === 3 ? `<span>現價比昨收 <b class="${cls(p0(x) / x.pc - 1)}">${pct(p0(x) / x.pc - 1)}</b></span><span>比 40 均 <b class="${cls(p0(x) / ma40(x) - 1)}">${pct(p0(x) / ma40(x) - 1)}</b></span><span>平常一天的振幅 <b>${(adr(x) * 100).toFixed(1)}%</b></span>` : ""}`;
+  $("#facts").innerHTML = f.map(([a, b, v]) => `<span>${a} <b class="${cls(v)}">${b}</b></span>`).join("") + `<span>訊號 <b>${hm(x.d[x.i][0])}</b>（二攻${esc(x.ty)}）</span><span>停損距離 <b>${((x.st / x.d[x.i][4] - 1) * 100).toFixed(1)}%</b></span>${x.chg >= .095 ? "<span><b class=up>昨天漲停</b></span>" : ""}${x.sg ? "<span><b>急漲股</b></span>" : ""}${x.b >= 3 ? `<span>現價比昨收 <b class="${cls(p0(x) / x.pc - 1)}">${pct(p0(x) / x.pc - 1)}</b></span><span>比 40 均 <b class="${cls(p0(x) / ma40(x) - 1)}">${pct(p0(x) / ma40(x) - 1)}</b></span><span>平常一天的振幅 <b>${(adr(x) * 100).toFixed(1)}%</b></span>` : ""}`;
   if (on) { $("#who").textContent = `${x.code} ${x.name}　${x.day}`; $("#res").textContent = pct(x.ret); $("#res").className = "res " + cls(x.ret);
     $("#how").textContent = `${fp(x.px)} 空，${hm(x.d[x.x][0])} ${x.why === "stop" ? "停損" : "收盤前出場"}在 ${fp(x.ex)}（已扣成本，手續費 2 折）。`;
     const dp = drop(x), rm = C?.room?.[place(x)];
-    $("#roomres").innerHTML = x.b === 3 ? `<p><b>進場後最多跌 ${(dp * 100).toFixed(2)}%</b>${r.room ? `，你猜 ${ROOM[r.room]}，${size(dp) === r.room ? "猜對了" : size(dp) > r.room ? "實際跌得比較多" : "實際跌得比較少"}` : ""}。</p><p>位置：${PLACE[place(x)]}。${rm ? `這種位置過去 ${rm.n} 筆，平均最多跌 ${(rm.f * 100).toFixed(1)}%，跌 2.5% 以上的占 ${Math.round(rm.big * 100)}%；照規則做平均 <b class="${cls(rm.m)}">${pct(rm.m)}</b>，勝率 ${Math.round(rm.w * 100)}%。` : ""}</p>` : "";
+    $("#roomres").innerHTML = x.b === 4 ? `<p>進場後最多跌 <b>${(dp * 100).toFixed(2)}%</b>。</p>` : x.b === 3 ? `<p><b>進場後最多跌 ${(dp * 100).toFixed(2)}%</b>${r.room ? `，你猜 ${ROOM[r.room]}，${size(dp) === r.room ? "猜對了" : size(dp) > r.room ? "實際跌得比較多" : "實際跌得比較少"}` : ""}。</p><p>位置：${PLACE[place(x)]}。${rm ? `這種位置過去 ${rm.n} 筆，平均最多跌 ${(rm.f * 100).toFixed(1)}%，跌 2.5% 以上的占 ${Math.round(rm.big * 100)}%；照規則做平均 <b class="${cls(rm.m)}">${pct(rm.m)}</b>，勝率 ${Math.round(rm.w * 100)}%。` : ""}</p>` : "";
     $("#mine").innerHTML = `<p><b>你選：${NAME[r.d] || ""}</b>${r.edited ? "（看過結果後改過）" : ""}</p><p>想做：${esc((r.pros || []).join("、") || "沒寫")}</p><p>不想做：${esc((r.cons || []).join("、") || "沒寫")}</p>`;
     $("#coach").innerHTML = coach();
     if (document.activeElement !== $("#ia")) $("#ia").value = r.after || ""; }
@@ -219,14 +229,16 @@ async function save() {
 }
 function list() { const q = norm($("#find").value).toLowerCase(), rs = S.filter(s => R[s.id]).sort((a, b) => String(R[b.id].at).localeCompare(R[a.id].at)).filter(s => !q || [s.code, s.name, ...R[s.id].pros || [], ...R[s.id].cons || [], R[s.id].after].join(" ").toLowerCase().includes(q));
   $("#list").innerHTML = rs.map(s => { const r = R[s.id]; return `<li><div><b>${esc(s.code)} ${esc(s.name)}</b> <span class="mut">${s.day}</span>　${NAME[r.d] || ""}　<b class="${cls(s.ret)}">${pct(s.ret)}</b><p class="mut">想做：${esc((r.pros || []).join("、") || "沒寫")}</p><p class="mut">不想做：${esc((r.cons || []).join("、") || "沒寫")}</p></div><button type="button" data-i="${s.id}">看圖</button></li>`; }).join("") || `<li class="mut">${q ? "沒有符合的。" : "還沒有。從「排查」寫第一筆。"}</li>`; }
+const pick = s => (R[s.id].first || R[s.id]).d;           // 看結果以前的第一次選擇
 function stat() { const done = S.filter(s => R[s.id]), avg = a => a.length ? `平均 ${pct(a.reduce((x, s) => x + s.ret, 0) / a.length)}，贏 ${a.filter(s => s.ret > 0).length} 筆` : "", ok = done.length >= NEED;
-  $("#sum").textContent = done.length ? Object.keys(NAME).map(k => { const a = done.filter(s => R[s.id].d === k); return `${NAME[k]} ${a.length} 筆${ok && a.length ? `（${avg(a)}）` : ""}`; }).join("；") + "。" + (ok ? "筆數還少，只能當線索，要拿沒抽到的訊號驗證才算數。" : `寫滿 ${NEED} 筆才顯示各組輸贏，免得你邊看成績邊改標準。`) : "還沒有資料。";
-  const q = done.filter(s => s.b === 3 && R[s.id].room), n3 = S.filter(s => s.b === 3).length; $("#roomstat").innerHTML = q.length ? `<h2>第三批：猜空間</h2><p>${q.length < NEED ? `寫了 ${q.length} / ${n3} 題，寫滿 ${NEED} 題才顯示你猜得準不準。` : [1, 2, 3].map(v => { const a = q.filter(s => R[s.id].room === v); return `猜「${ROOM[v]}」${a.length} 題${a.length ? `，實際平均最多跌 ${(mean(a.map(drop)) * 100).toFixed(2)}%` : ""}`; }).join("；") + "。三個數字由小到大，代表你的眼睛看得出空間。"}</p>` : "";
-  for (const [el, k] of [["#sp", "pros"], ["#sc", "cons"]]) { const c = counts(k), m = c[0]?.[1] || 1; $(el).innerHTML = c.map(([t, n]) => { const a = done.filter(s => (R[s.id][k] || []).includes(t)); return `<div class="bar"><span>${esc(t)}</span><b>${n} 次</b><i style="width:${n / m * 100}%"></i>${ok ? `<span class="mut">${avg(a)}</span>` : ""}</div>`; }).join("") || '<p class="mut">還沒有。</p>'; } }
+  $("#sum").textContent = done.length ? Object.keys(NAME).map(k => { const a = done.filter(s => pick(s) === k); return `${NAME[k]} ${a.length} 筆${ok && a.length ? `（${avg(a)}）` : ""}`; }).join("；") + "。" + (ok ? "用看結果以前的第一次選擇算。筆數還少，只能當線索，要拿沒抽到的訊號驗證才算數。" : `寫滿 ${NEED} 筆才顯示各組輸贏，免得你邊看成績邊改標準。`) : "還沒有資料。";
+  const q = done.filter(s => s.b === 3 && R[s.id].room), n3 = S.filter(s => s.b === 3).length; $("#roomstat").innerHTML = q.length ? `<h2>第三批：猜空間</h2><p>${q.length < NEED ? `寫了 ${q.length} / ${n3} 題，寫滿 ${NEED} 題才顯示你猜得準不準。` : [1, 2, 3].map(v => { const a = q.filter(s => R[s.id].room === v); return `猜「${ROOM[v]}」${a.length} 題${a.length ? `，實際平均最多跌 ${(mean(a.map(drop)) * 100).toFixed(2)}%` : ""}`; }).join("；") + "。看起來有順序，但扣掉位置的影響後，差距還在運氣範圍內，不能說看得出空間。"}</p>` : "";
+  const a4 = S.filter(s => s.b === 4), d4 = a4.filter(s => R[s.id]); if (d4.length) $("#roomstat").innerHTML = `<h2>第四批：挑掉的有沒有比較差</h2><p>${d4.length < a4.length ? `寫了 ${d4.length} / ${a4.length} 題，全部寫完才顯示，免得邊看成績邊改標準。` : Object.keys(NAME).map(k => { const a = d4.filter(s => pick(s) === k); return `${NAME[k]} ${a.length} 題${a.length ? `，${avg(a)}` : ""}`; }).join("；") + "。用看結果以前的第一次選擇算。"}</p>` + $("#roomstat").innerHTML;
+  for (const [el, k] of [["#sp", "pros"], ["#sc", "cons"]]) { const all = counts(k), c = all.filter(x => x[1] >= KEEP), one = all.length - c.length, m = c[0]?.[1] || 1; $(el).innerHTML = (c.map(([t, n]) => { const a = done.filter(s => (R[s.id][k] || []).includes(t)); return `<div class="bar"><span>${esc(t)}</span><b>${n} 次</b><i style="width:${n / m * 100}%"></i>${ok ? `<span class="mut">${avg(a)}</span>` : ""}</div>`; }).join("") || '<p class="mut">還沒有。</p>') + (one ? `<p class="mut">只用過 1 次的 ${one} 個不列，原文在「寫過的」。</p>` : ""); } }
 
 document.querySelectorAll("#room button").forEach(b => b.onclick = () => { draft().room = +b.dataset.v; keep(); form(); });
 document.querySelectorAll("#pick button").forEach(b => b.onclick = () => { draft().d = b.dataset.d; keep(); form(); });
-for (const [i, b, c, k] of [["#ip", "#bp", "#cp", "pros"], ["#ic", "#bc", "#cc", "cons"]]) { $(b).onclick = () => add(i, c, k); $(i).oninput = e => { draft()[i.slice(1)] = e.target.value; keep(); }; $(i).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add(i, c, k); } }; }
+for (const [i, b, c, k] of [["#ip", "#bp", "#cp", "pros"], ["#ic", "#bc", "#cc", "cons"]]) { $(b).onclick = () => add(i, c, k); $(i).oninput = e => { draft()[i.slice(1)] = e.target.value; keep(); chips($(c), k); }; $(i).onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add(i, c, k); } }; }
 $("#save").onclick = save;
 $("#later").onclick = () => { if (editing) { delete D[id]; keep(); editing = false; return render(); } skipped.push(id); open(nextId()); };
 $("#next").onclick = () => open(nextId());
@@ -236,7 +248,7 @@ $("#list").onclick = e => { const b = e.target.closest("button"); if (b) open(b.
 $("#find").oninput = list;
 for (const t of ["work", "list", "stat", "learn"]) $("#t-" + t).onclick = () => { tab = t; say(""); if (t === "work" && !cur()) id = nextId(); render(); };
 const ro = new ResizeObserver(draw); ro.observe($("#m5")); ro.observe($("#dk"));
-addEventListener("claude:export", e => e.detail.setRows("#list", S.filter(s => R[s.id]).map(s => ({"代號": s.code + " " + s.name, "日期": s.day, "選擇": NAME[R[s.id].d] || "", "結果": pct(s.ret), "想做": (R[s.id].pros || []).join("、"), "不想做": (R[s.id].cons || []).join("、"), "猜空間": ROOM[R[s.id].room || 0], "最多跌": s.b === 3 ? pct(-drop(s)) : "", "補充": R[s.id].after || ""}))));
+addEventListener("claude:export", e => e.detail.setRows("#list", S.filter(s => R[s.id]).map(s => ({"代號": s.code + " " + s.name, "日期": s.day, "選擇": NAME[R[s.id].d] || "", "結果": pct(s.ret), "想做": (R[s.id].pros || []).join("、"), "不想做": (R[s.id].cons || []).join("、"), "猜空間": ROOM[R[s.id].room || 0], "最多跌": s.b >= 3 ? pct(-drop(s)) : "", "補充": R[s.id].after || ""}))));
 
 (async () => {
   try { const r = await fetch("samples.json"); if (!r.ok) throw 0; S = (await r.json()).filter(s => s.id !== "20260306-2486").map(s => ({...s, ret: cheap(s.ret)})); } catch (e) { $("#prog").textContent = ""; return say("樣本載入失敗，重新整理再試。"); }
