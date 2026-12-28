@@ -100,6 +100,8 @@ def bonus(zs: list, lo: float, hi: float) -> str:
 MA_CUT = (-.30, .10)
 MA_POS = ("40 均下面一段", "40 均附近", "40 均上面")
 MA_AVG = {False: (-.0021, .0020, .0062), True: (.0026, .0027, None)}             # 做在下方區間？→ 三個位置的平均；上方區間的下面一段不含昨天漲停
+OVER_ADV = "停損在漲停之上，建議不做"                                               # 停損價超過今天漲停：鎖住就買不回來（review_batch3_study／review_batch4_study；使用者 12/28）
+OVER_NOTE = "漲停鎖住就買不回來：過去 34 筆有 16 筆收在漲停"
 MA_LIM_LOW = .0048                   # 上方區間、昨天漲停又掉到下面一段（81 筆）：沒有別組那麼差
 
 
@@ -151,6 +153,8 @@ def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int, ma
         i, stop, (lo, hi), kind = hit
         sig = closed[i]
         out.update(stop=stop, marks=[{"ts": sig.ts, "label": "訊號"}], pos=ma_place(ma, [b.close for b in closed[:i + 1]], chg_prev, hi < pc))
+        if out["pos"] and stop > pc * 1.1 + 1e-9:                                # 只加註，訊號照出
+            out["pos"].update(adv=OVER_ADV, note=OVER_NOTE)
         out["lines"].append(_ln(stop, f"停損 {fp(stop)}", "stop"))
         zr = M.round_zone(lo, hi)
         head = f"{sig.time():%H:%M} 那根收 {fp(sig.close)}，{kind}（區間 {fp(zr[0])}～{fp(zr[1])}）{bonus(zs, lo, hi)}"

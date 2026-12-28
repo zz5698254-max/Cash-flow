@@ -78,12 +78,13 @@ def finish(r: dict, v: dict) -> dict:
 
 
 def held(seen: set) -> dict:
-    """驗證用：2020-04 起、四批都沒抽到的二攻（昨漲 ≥3%）。"""
-    out = {}
-    for per in ("old", "recent"):
-        with open(f"{H.HIST}/detail_{per}.pkl", "rb") as f:
-            out.update({k: v for k, v in pickle.load(f).items() if v["chg"] >= .03 and v["day"] >= H.START and k not in seen})
-    return {k: v for k, v in out.items() if Y.add(v)}
+    """驗證用：2020-04 起、四批都沒抽到的二攻（昨漲 ≥3%）。
+    最近兩年用排查頁自己的快取（20 天＋長期區間，和看盤頁一樣）；history_ext 的 recent 只有 20 天區間，會漏掉一成多、多半是創高的強勢股（12/28 寫完第四批才發現）。"""
+    with open(f"{H.HIST}/detail_old.pkl", "rb") as f:
+        out = {k: v for k, v in pickle.load(f).items() if v["chg"] >= .03 and v["day"] >= H.START}
+    with open(Q.CACHE, "rb") as f:
+        out.update(pickle.load(f))
+    return {k: v for k, v in out.items() if k not in seen and Y.add(v)}
 
 
 def scores(P: dict, F: dict, ks: list) -> dict:

@@ -130,6 +130,10 @@ class TestMaPlace(unittest.TestCase):
         self.assertEqual((q["pos"]["k"], L.pos_text(q)), (0, "〔40 均下面一段，建議不做〕"))
         z = L.evaluate(b[:7], done_at(b, 6), ZONES[0][1] + 1, ZONES, 35, ma, .05)  # 昨收在區間上面：做在下方區間
         self.assertEqual(L.pos_text(z), "〔40 均下面一段・下方區間〕")
+        o = L.evaluate(b[:7], done_at(b, 6), 91.5, ZONES, 35, ma, .05)            # 停損超過漲停：加註，其他都不變
+        self.assertGreater(o["stop"], 91.5 * 1.1)
+        self.assertEqual((o["pos"]["adv"], o["pos"]["note"]), (L.OVER_ADV, L.OVER_NOTE))
+        self.assertEqual((o["kind"], o["stop"]), (q["kind"], q["stop"]))
         self.assertAlmostEqual(q["pos"]["d"], (99.6 / ((104 * 35 + 98.5 + 100.5 + 99.5 + 100.2 + 99.6) / 40) - 1) / .05, 3)   # 訊號之後的不算
 
 
