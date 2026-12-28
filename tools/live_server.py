@@ -170,7 +170,7 @@ def par_lines(ls: dict, bars: list, pc: float) -> dict:
     ts = next((m["ts"] for m in ls["marks"] if m["label"] == "訊號"), None)
     if ts is not None:
         return par_cut(bars, ts, pc) or ls
-    if ls["kind"] == "pend" and ls["x"] <= pc:
+    if ls["kind"] == "pend" and not M.par_room(ls["x"], pc):
         return dict(ls, kind="wait", text="正在互動的線在平盤以下，禁空期間不能空", lines=[], marks=[])
     return ls
 
@@ -236,8 +236,8 @@ def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int, ma
             out["text"] = (f"{head}；{eb.time():%H:%M} 開盤空 {fp(entry)}，現在 {fp(last)}，"
                            f"未實現淨 {r:+.2%}。停損 {fp(stop)}（盤中碰到就出），沒停損就抱到 13:20 那根收盤")
         return out
-    if ban:                                                                      # 要收在下緣以下才會出訊號：下緣在平盤以下的一定空不到
-        pend, zs = [p for p in pend if p["lo"] > pc], [z for z in zs if z[0] > pc]
+    if ban:                                                                      # 要收在下緣以下才會出訊號：下緣在平盤（含）以下的空不到
+        pend, zs = [p for p in pend if M.par_room(p["lo"], pc)], [z for z in zs if M.par_room(z[0], pc)]
     if pend:
         msgs = []
         for p in pend:

@@ -251,6 +251,11 @@ class TestParBan(unittest.TestCase):
         self.assertEqual((st["kind"], st["marks"]), ("wait", []))
         self.assertIn("平盤以上沒有區間", st["text"])
 
+    def test_room_above_par(self):
+        self.assertTrue(M.par_room(73.4, 73.3))
+        self.assertFalse(M.par_room(73.3, 73.3))                       # 下緣剛好等於昨收：收在下緣以下就掉到平盤下（12/29 的 8050）
+        self.assertFalse(M.par_room(72.0, 73.3))
+
     def test_my_lines(self):
         b = bars_of(BASE)
         sig = {"kind": "hold", "marks": [{"ts": b[4].ts, "label": "訊號"}], "lines": [1], "text": ""}

@@ -397,6 +397,11 @@ def par_banned(ban: dict | None, sym: str) -> bool:
     return ban is None or ban["all"] and sym[:1] != "0" or sym.split(".")[0] in ban["codes"]
 
 
+def par_room(lo: float, pc: float) -> bool:
+    """禁空期間，做在下緣 lo 的二攻有沒有可能空得到：要收在下緣以下才成立，下緣的下一檔還在平盤以上才行。"""
+    return below_tick(lo) >= pc - 1e-9
+
+
 def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min: int | None = None,
           min_up: float = 0.03, second: bool = True) -> None:
     """盤中盯盤：每 poll 秒抓一次今天的 5 分 K，只用收完的 K 棒判斷；出現訊號就響鈴＋印出。
@@ -476,7 +481,7 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
             if second:
                 hit, pend = second_signal(closed, pc, zs, last_min)
                 if par_banned(ban, sym):                   # 平盤下不能空：這種訊號和預備都不通知
-                    pend = [p_ for p_ in pend if p_["lo"] > pc]
+                    pend = [p_ for p_ in pend if par_room(p_["lo"], pc)]
                     if hit and closed[hit[0]].close < pc - 1e-9:
                         done.add(sym)
                         hit = None
