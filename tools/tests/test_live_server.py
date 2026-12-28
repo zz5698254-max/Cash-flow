@@ -87,7 +87,14 @@ class TestMaPlace(unittest.TestCase):
         ma = {"pre": [100.0] * 45, "rng": .05}
         low, near, up = (L.ma_place(ma, [c], .05) for c in (97, 100, 103))
         self.assertEqual([(x["k"], x["adv"]) for x in (low, near, up)], [(0, "建議不做"), (1, ""), (2, "")])
+        self.assertIn("-0.21%", low["note"])
         self.assertIn("漲停的例外", L.ma_place(ma, [97], .1)["note"])
+        for c, chg in ((97, .05), (97, .1), (100, .05), (103, .05)):              # 做在昨收下方的區間：不加建議，只標平均
+            p = L.ma_place(ma, [c], chg, True)
+            self.assertEqual((p["adv"], p["k"]), ("", L.ma_place(ma, [c], chg)["k"]))
+            self.assertIn("下方區間", p["label"])
+        self.assertIn("+0.26%", L.ma_place(ma, [97], .1, True)["note"])
+        self.assertIn("16 筆", p["note"])
         self.assertEqual(L.ma_place(ma, [97], .01)["adv"], "")                    # 昨天漲不到 3%：沒驗過，不給建議
         self.assertIsNone(L.ma_place(None, [97], .05))
         self.assertIsNone(L.ma_place({"pre": [100.0] * 30, "rng": .05}, [97], .05))
@@ -106,6 +113,8 @@ class TestMaPlace(unittest.TestCase):
             self.assertEqual({k: v for k, v in p.items() if k != "pos"}, {k: v for k, v in q.items() if k != "pos"})
             self.assertEqual(q["pos"] is None, n == 3)                           # 還在預備就沒有標
         self.assertEqual((q["pos"]["k"], L.pos_text(q)), (0, "〔40 均下面一段，建議不做〕"))
+        z = L.evaluate(b[:7], done_at(b, 6), ZONES[0][1] + 1, ZONES, 35, ma, .05)  # 昨收在區間上面：做在下方區間
+        self.assertEqual(L.pos_text(z), "〔40 均下面一段・下方區間〕")
         self.assertAlmostEqual(q["pos"]["d"], (99.6 / ((104 * 35 + 98.5 + 100.5 + 99.5 + 100.2 + 99.6) / 40) - 1) / .05, 3)   # 訊號之後的不算
 
 

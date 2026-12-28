@@ -9,7 +9,8 @@
   訊號：只用收完的 5 分 K。第一次收回下緣以下＝預備；二攻不過（RH／RN）＝進場（下一根開盤空），停損＝碰進以來最高
         （至少上緣）＋1 檔，盤中碰到就出，沒停損就 13:20 那根收盤出場；11:00 以後不再找新訊號（§7.13）。
         進場後列出下個、下下個支撐區當參考（§7.23：停利規則目前都輸給抱到 13:20，只是參考）。
-  40 均位置：每個二攻訊號標「40 均上面／附近／下面一段」，下面一段加註「建議不做」（使用者 12/28 同意；只標示，訊號照樣出）。
+  40 均位置：每個二攻訊號標「40 均上面／附近／下面一段」；做在收盤所在或昨收上方的區間、卻已掉到下面一段的，加註「建議不做」。
+        做在昨收下方區間的不加註（分不出好壞，只標歷史平均）。使用者 12/28 同意；只標示，訊號照樣出。
         算法同 review_batch3.dist：訊號那根收盤離 5 分 K 40 均（跨日）多遠 ÷ 前 20 天平均日振幅；驗證見 validation/2026-12-26。
   我的線：使用者在每日畫線頁畫的等差線（data/user_lines.txt），另外出一組平行訊號（規則在 line_signal.py，觀察中），
         不影響區間二攻的訊號；只有股票本來就在看盤上才畫。有畫線但沒通過選股條件的不再自動加進來（使用者 12/28），
@@ -94,10 +95,12 @@ def bonus(zs: list, lo: float, hi: float) -> str:
     return f"【加分：轉折 {n} ≥{BONUS_TURNS}】" if n >= BONUS_TURNS else ""
 
 
-# 40 均位置：門檻和 review_batch3.CUT 一樣（要一起改）；歷史平均＝2020-04～2026-12 前兩批沒抽到的 5,244 筆，2 折、沒算滑價
+# 40 均位置：門檻和 review_batch3.CUT 一樣（要一起改）；歷史平均＝2020-04～2026-12 前兩批沒抽到的 4,801 筆，2 折、沒算滑價
+# 分成做在哪個區間（zone_near_study.py）：上＝收盤所在或昨收上方，下＝整個區間在昨收下方（只有 16 筆還在 40 均上面，不列平均）
 MA_CUT = (-.30, .10)
-MA_POS = (("40 均下面一段", .0013), ("40 均附近", .0022), ("40 均上面", .0058))
-MA_LIM_LOW = .0029                   # 昨天漲停又掉到下面一段：沒有別組那麼差
+MA_POS = ("40 均下面一段", "40 均附近", "40 均上面")
+MA_AVG = {False: (-.0021, .0020, .0062), True: (.0026, .0027, None)}             # 做在下方區間？→ 三個位置的平均；上方區間的下面一段不含昨天漲停
+MA_LIM_LOW = .0048                   # 上方區間、昨天漲停又掉到下面一段（81 筆）：沒有別組那麼差
 
 
 def ma_base(b5: list, prev: list, day: dt.date) -> dict | None:
@@ -108,16 +111,20 @@ def ma_base(b5: list, prev: list, day: dt.date) -> dict | None:
     return {"pre": pre, "rng": rng} if len(pre) >= 40 and rng > 0 else None
 
 
-def ma_place(ma: dict | None, closes: list, chg_prev: float) -> dict | None:
-    """closes：今天收完的 5 分 K 收盤，到訊號那根為止。k：0 下面一段／1 附近／2 上面；資料不夠回 None。"""
+def ma_place(ma: dict | None, closes: list, chg_prev: float, low: bool = False) -> dict | None:
+    """closes：今天收完的 5 分 K 收盤，到訊號那根為止；low：訊號用的區間整個在昨收下方。k：0 下面一段／1 附近／2 上面；資料不夠回 None。"""
     c = (ma["pre"] + closes)[-40:] if ma else []
     if len(c) < 40 or not closes:
         return None
     d = (closes[-1] / (sum(c) / 40) - 1) / ma["rng"]
     k = 0 if d <= MA_CUT[0] else 1 if d <= MA_CUT[1] else 2
-    out = {"k": k, "d": round(d, 3), "label": MA_POS[k][0], "adv": "", "note": f"歷史平均每筆 {MA_POS[k][1]:+.2%}（2 折，沒算滑價）"}
+    avg = MA_AVG[low][k]
+    out = {"k": k, "d": round(d, 3), "label": MA_POS[k] + ("・下方區間" if low else ""), "adv": "",
+           "note": f"歷史平均每筆 {avg:+.2%}（2 折，沒算滑價）" if avg is not None else "很少見（16 筆），沒有可靠的平均"}
     if chg_prev < MIN_UP:
         out["note"] = "昨天漲不到 3%，這個位置沒驗過"
+    elif low:
+        out["note"] += "；下方區間看 40 均分不出好壞" + ("，扣滑價後所剩不多" if avg is not None else "")
     elif k == 0:
         out["adv"] = "建議不做"
         if chg_prev >= LIMIT_UP:
@@ -143,7 +150,7 @@ def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int, ma
     if hit:
         i, stop, (lo, hi), kind = hit
         sig = closed[i]
-        out.update(stop=stop, marks=[{"ts": sig.ts, "label": "訊號"}], pos=ma_place(ma, [b.close for b in closed[:i + 1]], chg_prev))
+        out.update(stop=stop, marks=[{"ts": sig.ts, "label": "訊號"}], pos=ma_place(ma, [b.close for b in closed[:i + 1]], chg_prev, hi < pc))
         out["lines"].append(_ln(stop, f"停損 {fp(stop)}", "stop"))
         zr = M.round_zone(lo, hi)
         head = f"{sig.time():%H:%M} 那根收 {fp(sig.close)}，{kind}（區間 {fp(zr[0])}～{fp(zr[1])}）{bonus(zs, lo, hi)}"
