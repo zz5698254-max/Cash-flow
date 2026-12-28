@@ -98,7 +98,7 @@ select{font:inherit;font-size:16px;color:inherit;background:var(--card);border:1
   <div class="card" id="st"></div>
   <div class="card" id="lst" hidden></div>
   <div class="miss" id="ms"></div>
-  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；細框＝鎖漲停堆出來的區，真正碰到不到 4 次；紅虛線＝停損；箭頭＝訊號、進場（空）、出場（停／出）那根，橘＝區間、藍＝我的線；訊號旁的 40 均上面／附近／下面一段＝出訊號那根離 5 分 K 40 均多遠（只標示，不改訊號）；點 K 棒看開高低收；15 分、日線可以左右拖、按 −／＋ 看更多或更少根，不畫進出場</span></details>
+  <details class="leg" id="legd"><summary>圖例</summary><span id="leg">20 天區看轉折：<span class="sw" style="background:var(--zr)">≥20</span> <span class="sw" style="background:var(--zy)">10～19</span> <span class="sw" style="background:var(--zg)">≤9</span>；<span class="sw" style="background:var(--zgy)">灰</span>＝長期；灰虛框＝遠期（兩年，參考，不出訊號）；★＝轉折 ≥21（加分，不改訊號）；細框＝鎖漲停堆出來的區，真正碰到不到 4 次；橘框＝訊號做的那一區；紅虛線＝停損；箭頭＝訊號、進場（空）、出場（停／出）那根，橘＝區間、藍＝我的線；訊號旁的 40 均上面／附近／下面一段＝出訊號那根離 5 分 K 40 均多遠（只標示，不改訊號）；點 K 棒看開高低收；15 分、日線可以左右拖、按 −／＋ 看更多或更少根，不畫進出場</span></details>
   <h2>區間（離現價由近到遠）</h2>
   <table><thead><tr><th>區間</th><th>轉折</th><th>來源</th><th>離現價</th></tr></thead><tbody id="zt"></tbody></table>
   <h2>提醒紀錄</h2>
@@ -126,6 +126,9 @@ const RANK = {signal: 0, hold: 1, pend: 2, skip: 3, wait: 4, late: 5, stop: 6, d
 // 20 天區看轉折：≥20 紅、10～19 黃、≤9 綠；長期區一律灰（遠期另外畫灰虛框）
 const lockz = z => z[2] < 4;   // 鎖漲停堆出來的區：真正碰到的次數很少 → 只畫細框
 const zfill = z => lockz(z) ? "none" : z[3] === "長期" ? "var(--zgy)" : z[2] >= 20 ? "var(--zr)" : z[2] >= 10 ? "var(--zy)" : "var(--zg)";
+// 訊號做的是哪一區：伺服器的文字寫「（區間 下緣～上緣）」，和 zones 用同一種取整，對得起來才框；預備還沒成立，不框
+const sigz = x => { if (!x.status.marks.some(m => m.label === "訊號")) return null; const m = /（區間 ([\d.,]+)～([\d.,]+)）/.exec(x.status.text);
+  return m && x.zones.find(z => fp(z[0]) === m[1] && fp(z[1]) === m[2]) || null; };
 let sortBy = "list", showHid = false, myL = true;
 try { myL = localStorage.getItem("live_ml") !== "0"; } catch (e) {}
 let S = null, sel = null, withY = false, lastEv = null, ctx = null, tipIdx = null;
@@ -307,6 +310,8 @@ function draw() {
   (x.far || []).forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo));
     s += `<rect x="${L + 0.5}" y="${y1}" width="${W - L - R - 1}" height="${Math.max(1, y2 - y1)}" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/>`
       + side((y1 + y2) / 2, fp(z[0]) + "遠", "var(--mut)"); });
+  const sz = sigz(x); if (sz) { const y1 = Y(Math.min(sz[1], hi)), y2 = Y(Math.max(sz[0], lo));   // 橘框，畫在 K 棒後面
+    s += `<rect x="${L + 1}" y="${y1}" width="${W - L - R - 2}" height="${Math.max(2, y2 - y1)}" fill="none" stroke="var(--acc)" stroke-width="1.8"/>`; }
   // 先放進出場的字（箭頭指著那根，字放在旁邊沒有 K 棒的地方），再放各條線的字
   st.marks.forEach(mk => { const r = rows.find(r => r[0][0] === mk.ts && (r[1] >= off || !withY)); if (!r) return;
     lab += pl.mark(X(r[1]), Y(r[0][2]), Y(r[0][3]), mk.label, mk.mine ? "var(--ml)" : "var(--acc)", !mk.mine); });

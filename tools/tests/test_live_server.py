@@ -2,6 +2,7 @@ import datetime as dt
 import gzip
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -48,6 +49,20 @@ class TestEvaluate(unittest.TestCase):
         self.assertTrue(any(ln["kind"] == "support" and "95～96" in ln["label"] for ln in st["lines"]))
         live = L.evaluate(b, done_at(b, 5), 98, ZONES, 35)       # 最後一根還沒收完：一樣算持有，現價用它
         self.assertEqual(live["kind"], "hold")
+
+    def test_page_can_box_the_zone(self):
+        """看盤頁的橘框靠文字裡的「（區間 下緣～上緣）」找是哪一區：格式和取整要跟送給頁面的 zones 一樣；預備不框。"""
+        pat = re.compile(r"（區間 ([\d.,]+)～([\d.,]+)）")
+        with open(os.path.join(os.path.dirname(L.__file__), "live_page.html"), encoding="utf-8") as f:
+            self.assertIn(r"/（區間 ([\d.,]+)～([\d.,]+)）/", f.read())
+        for k in (1, 12.34):                                        # 12.34 倍：上千元、有小數的價位也要對得上
+            zs = [(lo * k, hi * k, n, src) for lo, hi, n, src in ZONES]
+            b = bars_of([tuple(v * k for v in r) for r in BASE])
+            st = L.evaluate(b, done_at(b, 6), 98 * k, zs, 35)
+            self.assertEqual(st["marks"][0]["label"], "訊號")
+            self.assertEqual(pat.search(st["text"]).groups(), tuple(M.fp(v) for v in M.round_zone(*zs[0][:2])))
+        b = bars_of(BASE)
+        self.assertNotIn("訊號", [m["label"] for m in L.evaluate(b[:3], done_at(b, 2), 98, ZONES, 15)["marks"]])
 
     def test_bonus_turns(self):
         b = bars_of(BASE)
