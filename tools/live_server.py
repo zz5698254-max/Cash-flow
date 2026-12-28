@@ -387,11 +387,12 @@ class Board:
         if not zones:
             miss.append("沒有密集區")
         yday = [b for b in b5 if b.time().date() == prev[-1].time().date() and 0 <= M.minute_of(b) < 270]
+        ypre = [round(b.close, 2) for b in b5 if b.time().date() < prev[-1].time().date() and 0 <= M.minute_of(b) < 265][-39:]   # 畫昨天的四均用
         name = (info or {}).get("name") or M.stock_name(sym) or ""
         self.group_of(sym)
         return {"code": sym.split(".")[0], "sym": sym, "name": name, "pc": pc, "chg_prev": chg,
                 "lim": chg >= LIMIT_UP, "hc": chg >= MIN_UP and clv >= CLOSE_HIGH, "nsh": nsh, "lbrk": lbrk, "surge": M.surged(prev), "pin": bool((info or {}).get("pin")), "manual": info is None, "miss": miss,
-                "zones": zones, "far": far, "ma": ma_base(b5, prev, day), "hist": history(b5, d1, day), "yday": bar_rows(yday, float("inf")), "bars": [], "t_data": None, "src": None,
+                "zones": zones, "far": far, "ma": ma_base(b5, prev, day), "hist": history(b5, d1, day), "yday": bar_rows(yday, float("inf")), "ypre": ypre, "bars": [], "t_data": None, "src": None,
                 "status": {"kind": "wait", "text": "等開盤資料…", "lines": [], "marks": []}}
 
     def group_of(self, sym: str) -> dict:
@@ -559,7 +560,7 @@ class Board:
                            far=[list(M.round_zone(z[0], z[1])) + [z[2]] for z in it.get("far", [])],
                            last=it.get("last"), t_data=it["t_data"], nsh=it.get("nsh", False), lbrk=it.get("lbrk", False), surge=it.get("surge", False),
                            lst=it.get("lst"), line=self.lines.get(it["code"]),
-                           theme=themes.get(it["code"], ""), ind=(self.groups.get(s) or {}).get("ind"),
+                           ypre=it.get("ypre", []), theme=themes.get(it["code"], ""), ind=(self.groups.get(s) or {}).get("ind"),
                            con=(self.groups.get(s) or {}).get("con", []))
                 syms.append(row)
             return {"session": self.session.isoformat() if self.session else None, "msg": self.msg,

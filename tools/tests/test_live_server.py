@@ -205,6 +205,9 @@ class TestBoardState(unittest.TestCase):
         self.assertEqual(st["zones"], [[75.6, 77.0, 13, "長期"]])
         self.assertEqual(st["far"], [[79.6, 81.0, 30]])
         self.assertTrue(st["lim"] and st["hc"])
+        self.assertEqual(st["ypre"], [])                            # 畫昨天四均用的前天收盤；沒有也不能壞
+        b.items["8234.TWO"]["ypre"] = [80.0, 81.0]
+        self.assertEqual(b.state()["syms"][0]["ypre"], [80.0, 81.0])
 
 
 class TestHistory(unittest.TestCase):
