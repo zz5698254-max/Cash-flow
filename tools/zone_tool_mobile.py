@@ -374,6 +374,29 @@ def second_signal(day: list[Bar], prev_close: float | None, zones, last_min: int
     return None, p1
 
 
+def parse_par_ban(d: dict) -> dict | None:
+    """證交所「平盤下得融(借)券賣出之證券名單」→ {"all": 全面禁空中？, "codes": 今天不能在平盤下空的上市代號}；沒有資料回 None。
+    全面＝一般股票（四碼、不是 0 開頭的 ETF）超過一半被標；平常只有前一天跌停的幾檔。"""
+    rows = [(r[0].strip(), bool(r[4].strip())) for r in d.get("data") or [] if len(r) >= 5]
+    st = [b for c, b in rows if len(c) == 4 and c[0] != "0"]
+    return {"all": sum(st) * 2 > len(st), "codes": {c for c, b in rows if b}} if len(st) > 100 else None
+
+
+def par_ban(day: dt.date) -> dict | None:
+    """day 那天哪些不能在平盤下空；抓不到或還沒公布回 None。"""
+    req = urllib.request.Request(f"https://www.twse.com.tw/rwd/zh/marginTrading/TWT92U?date={day:%Y%m%d}&response=json", headers={"User-Agent": UA})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return parse_par_ban(json.loads(r.read()))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def par_banned(ban: dict | None, sym: str) -> bool:
+    """這檔今天能不能在平盤（昨收）以下空：查不到名單先當作不能；上櫃沒有名單，跟著上市的全面禁空走。"""
+    return ban is None or ban["all"] and sym[:1] != "0" or sym.split(".")[0] in ban["codes"]
+
+
 def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min: int | None = None,
           min_up: float = 0.03, second: bool = True) -> None:
     """盤中盯盤：每 poll 秒抓一次今天的 5 分 K，只用收完的 K 棒判斷；出現訊號就響鈴＋印出。
@@ -385,6 +408,9 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
     print(("進場方式：二攻不過（高週轉股）。第一次收回下緣會先發「預備」，二攻不過才發「進場」。\n" if second else
            "進場方式：第一次收回下緣就進。\n") + f"盯盤 {len(codes)} 檔，訊號時段 {9 + first_min // 60:02d}:{first_min % 60:02d}～"
           f"{9 + last_min // 60:02d}:{last_min % 60:02d}（台北時間）。手機要保持 App 在前景。")
+    ban = par_ban(today)
+    if ban is None or ban["all"]:
+        print("平盤下禁空中：平盤（昨收）以下的空單訊號不通知。" if ban else "查不到證交所的平盤下禁空名單，先當作禁空中：平盤（昨收）以下的空單訊號不通知。")
     plan = {}
     for c in codes:
         try:
@@ -449,6 +475,11 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
             lag.append(now.timestamp() - t_data)
             if second:
                 hit, pend = second_signal(closed, pc, zs, last_min)
+                if par_banned(ban, sym):                   # 平盤下不能空：這種訊號和預備都不通知
+                    pend = [p_ for p_ in pend if p_["lo"] > pc]
+                    if hit and closed[hit[0]].close < pc - 1e-9:
+                        done.add(sym)
+                        hit = None
                 for p_ in pend:
                     key = (sym, p_["lo"])
                     if key in warned:
@@ -472,6 +503,9 @@ def watch(codes: list[str], poll: int = 30, first_min: int = SIG_FIRST, last_min
                           f"（區間 {fp(lo)}～{fp(hi)}）→ 下一根開盤空，停損 {fp(stop)}，抱到 13:20\n")
             else:
                 hit = short_signal(closed, pc, zs, first_min, last_min)
+                if hit and par_banned(ban, sym) and closed[hit[0]].close < pc - 1e-9:
+                    done.add(sym)
+                    hit = None
                 if hit:
                     i, stop, (lo, hi) = hit
                     b = closed[i]

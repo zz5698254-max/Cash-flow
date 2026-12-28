@@ -93,6 +93,7 @@ select{font:inherit;font-size:16px;color:inherit;background:var(--card);border:1
 </header>
 <main>
   <div id="warn" class="miss"></div>
+  <div id="ban" class="mut" style="font-size:13px"></div>
   <div class="name"><b id="nm">載入中…</b><span class="px" id="px"></span><span class="px" id="pp" style="font-size:18px"></span><span id="chg"></span><span id="tags"></span></div>
   <div id="tf" role="group" aria-label="K 線週期"><button type="button" data-tf="5">5 分</button><button type="button" data-tf="15">15 分</button><button type="button" data-tf="d">日線</button>
     <button type="button" id="zo" aria-label="看更多根" style="margin-left:auto">−</button><button type="button" id="zi" aria-label="看更少根">＋</button></div>
@@ -124,8 +125,8 @@ const pct = x => x == null ? "—" : (x >= 0 ? "+" : "") + (x * 100).toFixed(2) 
 const hm = ts => { const d = new Date((ts + 8 * 3600) * 1000); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
 const slot = ts => { const d = new Date((ts + 8 * 3600) * 1000); return Math.floor(((d.getUTCHours() - 9) * 60 + d.getUTCMinutes()) / 5); };
 const BONUS = 21;   // 加分標記：區間轉折 ≥21（回測：昨漲 ≥3% 組每筆較好，但不顯著；只標示、不改訊號）
-const KIND = {wait: "等待", pend: "預備", signal: "訊號", hold: "持有中", stop: "停損", done: "已出場", skip: "不進", late: "11:00 後"};
-const RANK = {signal: 0, hold: 1, pend: 2, skip: 3, wait: 4, late: 5, stop: 6, done: 7};
+const KIND = {wait: "等待", pend: "預備", signal: "訊號", hold: "持有中", stop: "停損", done: "已出場", skip: "不進", late: "11:00 後", ban: "平盤下，已過濾"};
+const RANK = {signal: 0, hold: 1, pend: 2, skip: 3, wait: 4, late: 5, ban: 5, stop: 6, done: 7};
 // 20 天區看轉折：≥20 紅、10～19 黃、≤9 綠；長期區一律灰（遠期另外畫灰虛框）
 const lockz = z => z[2] < 4;   // 鎖漲停堆出來的區：真正碰到的次數很少 → 只畫細框
 const zfill = z => lockz(z) ? "none" : z[3] === "長期" ? "var(--zgy)" : z[2] >= 20 ? "var(--zr)" : z[2] >= 10 ? "var(--zy)" : "var(--zg)";
@@ -221,6 +222,7 @@ function render() {
   src.className = "pill" + (!live || pre || closed ? "" : intl || lag >= 180 ? " bad" : " ok");
   const m = S.meta || {};
   const ld = S.syms.map(s => s.yday.length ? new Date((s.yday[s.yday.length - 1][0] + 8 * 3600) * 1000).toISOString().slice(0, 10) : "").sort().pop();   // 上一個交易日；遇到休市 next 會是假日，不能拿來比
+  $("#ban").textContent = S.ban === "all" ? "平盤下禁空中：平盤以下的空單訊號不顯示" : S.ban === "unknown" ? "查不到證交所的禁空名單，先當作禁空中：平盤以下的空單訊號不顯示" : "";
   $("#warn").textContent = S.msg || (live && m.asof && (ld ? ld > m.asof : m.next !== S.session) ? "名單是 " + m.asof + " 收盤後算的，不是上一個交易日" + (ld ? " " + ld : "") + " 的：電腦上先 git pull（盤中拉也可以，會自動重讀）。" : "");
   const hid = ui().hid, nh = S.syms.filter(s => hid.includes(s.sym)).length;
   $("#showh").textContent = (showHid ? "收起隱藏的" : "顯示隱藏的") + "（" + nh + "）";

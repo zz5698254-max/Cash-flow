@@ -113,7 +113,7 @@ def evaluate(bars: list, closed: list, pc: float, a: float, h: float, now_min: i
             out["text"] = f"正在和 {show(r['x'])} 互動（高點 {show(r['ext'])}），還沒收回線下"
         else:
             st = edge(r["ext"], -1, STOP_TICKS)
-            out.update(kind="pend", text=f"{closed[r['first']].time():%H:%M} 第一次收回 {show(r['x'])} 以下。等二攻：再碰到 {show(r['x'])}、不超過 {show(r['ext'])}，"
+            out.update(kind="pend", x=r["x"], text=f"{closed[r['first']].time():%H:%M} 第一次收回 {show(r['x'])} 以下。等二攻：再碰到 {show(r['x'])}、不超過 {show(r['ext'])}，"
                        f"5 分 K 又收回線下 → 空。停損（目前）{show(st)}")
             out["marks"].append({"ts": closed[r["first"]].ts, "label": "預備"})
             ln(r["ext"], f"互動高點 {show(r['ext'])}", "pend")

@@ -226,6 +226,61 @@ class TestBoardState(unittest.TestCase):
         self.assertEqual(b.state()["syms"][0]["ypre"], [80.0, 81.0])
 
 
+class TestParBan(unittest.TestCase):
+    """平盤下禁空：進場價在昨收以下的訊號過濾掉，平盤上的一切照舊。"""
+
+    def test_signal_filtered_only_below_par(self):
+        b = bars_of(BASE)                                              # 訊號那根收 99.6、下一根開 99.6
+        for k in (5, 7):                                               # 訊號剛成立／已經開了下一根
+            for pc in (98, 99.6):                                      # 平盤以上、剛好平盤：和沒有禁空完全一樣
+                self.assertEqual(L.evaluate(b[:k], done_at(b, k - 1), pc, ZONES, 35, ban=True)["entry"], L.evaluate(b[:k], done_at(b, k - 1), pc, ZONES, 35)["entry"])
+                self.assertIn(L.evaluate(b[:k], done_at(b, k - 1), pc, ZONES, 35, ban=True)["kind"], ("signal", "hold"))
+            st = L.evaluate(b[:k], done_at(b, k - 1), 99.7, ZONES, 35, ban=True)
+            self.assertEqual((st["kind"], st["marks"], st["lines"], st["entry"], st["pnl"]), ("ban", [], [], None, None))
+            self.assertIn("平盤", st["text"])
+            self.assertIn(L.evaluate(b[:k], done_at(b, k - 1), 99.7, ZONES, 35)["kind"], ("signal", "hold"))   # 沒禁空：照出
+        up = bars_of(BASE[:5] + [(99.8, 99.9, 98, 98.2)])              # 訊號收 99.6 在平盤下，但下一根開 99.8 回到平盤上：空得到
+        self.assertEqual(L.evaluate(up, done_at(up, 5), 99.7, ZONES, 35, ban=True)["entry"], 99.8)
+        dn = bars_of(BASE[:5] + [(99.5, 99.7, 98, 98.2)])              # 訊號收 99.6 在平盤上，下一根開 99.5 掉到平盤下：空不到
+        self.assertEqual(L.evaluate(dn, done_at(dn, 5), 99.6, ZONES, 35, ban=True)["kind"], "ban")
+
+    def test_pend_below_par_dropped(self):
+        b = bars_of(BASE[:3])
+        self.assertEqual(L.evaluate(b, done_at(b, 2), 99.9, ZONES, 15, ban=True)["kind"], "pend")
+        st = L.evaluate(b, done_at(b, 2), 100.0, ZONES, 15, ban=True)   # 下緣就在平盤：要收在下緣以下才成立，一定空不到
+        self.assertEqual((st["kind"], st["marks"]), ("wait", []))
+        self.assertIn("平盤以上沒有區間", st["text"])
+
+    def test_my_lines(self):
+        b = bars_of(BASE)
+        sig = {"kind": "hold", "marks": [{"ts": b[4].ts, "label": "訊號"}], "lines": [1], "text": ""}
+        self.assertEqual(L.par_lines(sig, b, 99.7)["kind"], "ban")
+        self.assertIs(L.par_lines(sig, b, 99.6), sig)
+        pend = {"kind": "pend", "marks": [{"ts": b[2].ts, "label": "預備"}], "lines": [1], "text": "", "x": 100}
+        self.assertIs(L.par_lines(pend, b, 99.5), pend)
+        self.assertEqual(L.par_lines(pend, b, 100)["kind"], "wait")
+
+    def test_official_list(self):
+        rows = [[str(1101 + i), "", "", " ", "*"] for i in range(200)] + [["0050", "", "", " ", " "]]
+        full = M.parse_par_ban({"data": rows})
+        self.assertTrue(full["all"])
+        self.assertTrue(M.par_banned(full, "8050.TWO") and M.par_banned(full, "1101.TW"))
+        self.assertFalse(M.par_banned(full, "0050.TW"))
+        few = M.parse_par_ban({"data": [r[:4] + [" "] for r in rows[1:]] + rows[:1]})   # 平常只有前一天跌停的那幾檔
+        self.assertFalse(few["all"] or M.par_banned(few, "8050.TWO") or M.par_banned(few, "1102.TW"))
+        self.assertTrue(M.par_banned(few, "1101.TW"))
+        self.assertIsNone(M.parse_par_ban({"stat": "很抱歉，沒有符合條件的資料!"}))
+        self.assertTrue(M.par_banned(None, "2330.TW"))                 # 查不到：先當作禁空中
+
+    def test_state_tells_the_page(self):
+        b = L.Board([], False, 5)
+        self.assertEqual(b.state()["ban"], "unknown")
+        b.ban = {"all": True, "codes": set()}
+        self.assertEqual(b.state()["ban"], "all")
+        b.ban = {"all": False, "codes": {"1101"}}
+        self.assertEqual(b.state()["ban"], "")
+
+
 class TestHistory(unittest.TestCase):
     def test_only_before_session(self):
         day = T0.date()

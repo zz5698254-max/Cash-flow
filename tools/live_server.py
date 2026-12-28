@@ -12,6 +12,9 @@
   40 均位置：每個二攻訊號標「40 均上面／附近／下面一段」；做在收盤所在或昨收上方的區間、卻已掉到下面一段的，加註「建議不做」。
         做在昨收下方區間的不加註（分不出好壞，只標歷史平均）。使用者 12/28 同意；只標示，訊號照樣出。
         算法同 review_batch3.dist：訊號那根收盤離 5 分 K 40 均（跨日）多遠 ÷ 前 20 天平均日振幅；驗證見 validation/2026-12-26。
+  平盤下禁空（使用者 12/29）：限空令期間平盤（昨收）以下不能空，進場價在平盤以下的訊號（區間二攻、我的線都一樣）和只可能在平盤下
+        成立的預備都不顯示、不提醒；過濾掉的那檔當天不再找（後來又在平盤上出的 162 筆只有 +0.08%，short_ban_study.py）。
+        今天有沒有禁空看證交所每天的名單（zone_tool_mobile.par_ban），解除後自動恢復；查不到先當作禁空中。
   我的線：使用者在每日畫線頁畫的等差線（data/user_lines.txt），另外出一組平行訊號（規則在 line_signal.py，觀察中），
         不影響區間二攻的訊號；只有股票本來就在看盤上才畫。有畫線但沒通過選股條件的不再自動加進來（使用者 12/28），
         想看就在網頁上「加一檔」；線都留著，股票上名單就會畫出來。
@@ -152,10 +155,30 @@ def pos_text(st: dict) -> str:
     return f"〔{p['label']}{'，' + p['adv'] if p['adv'] else ''}〕" if p else ""
 
 
-def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int, ma: dict | None = None, chg_prev: float = 0.0) -> dict:
+def par_cut(bars: list, ts: int, pc: float) -> dict | None:
+    """禁空期間：ts 那根出訊號，進場價（下一根開盤；還沒開就用訊號那根收盤）在平盤以下 → 換成「已過濾」的狀態；空得到回 None。"""
+    i = next(k for k, b in enumerate(bars) if b.ts == ts)
+    px = bars[i + 1].open if i + 1 < len(bars) else bars[i].close
+    if px >= pc - 1e-9:
+        return None
+    return {"kind": "ban", "text": f"{bars[i].time():%H:%M} 出過訊號，但價位 {M.fp(px)} 在平盤 {M.fp(pc)} 以下，禁空期間不能空。這檔今天不再找",
+            "lines": [], "marks": [], "entry": None, "stop": None, "exit": None, "pnl": None, "pos": None}
+
+
+def par_lines(ls: dict, bars: list, pc: float) -> dict:
+    """「我的線」的狀態套上平盤下禁空：訊號看進場價，預備看那條線（要收在線下才成立，線在平盤以下的一定空不到）。"""
+    ts = next((m["ts"] for m in ls["marks"] if m["label"] == "訊號"), None)
+    if ts is not None:
+        return par_cut(bars, ts, pc) or ls
+    if ls["kind"] == "pend" and ls["x"] <= pc:
+        return dict(ls, kind="wait", text="正在互動的線在平盤以下，禁空期間不能空", lines=[], marks=[])
+    return ls
+
+
+def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int, ma: dict | None = None, chg_prev: float = 0.0, ban: bool = False) -> dict:
     """今天的 5 分 K（bars，含還沒收完的最後一根）→ 狀態。
     kind：wait 等待／pend 預備／signal 訊號剛成立（下一根開盤空）／skip 下一根開盤已經過停損，不進／
-          hold 持有中／stop 停損出場／done 13:20 出場／late 11:00 以後沒訊號。
+          hold 持有中／stop 停損出場／done 13:20 出場／late 11:00 以後沒訊號／ban 訊號在平盤以下、禁空期間過濾掉（ban＝這檔今天平盤下不能空）。
     zones：(下緣, 上緣, 轉折數[, 來源])。回傳 {kind, text, lines, marks, entry, stop, exit, pnl, pos}；pos＝訊號那根的 40 均位置，只標示。"""
     fp = M.fp
     zs = [(z[0], z[1], z[2]) for z in zones]
@@ -165,6 +188,9 @@ def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int, ma
     if hit:
         i, stop, (lo, hi), kind = hit
         sig = closed[i]
+        cut = par_cut(bars, sig.ts, pc) if ban else None
+        if cut:
+            return cut
         out.update(stop=stop, marks=[{"ts": sig.ts, "label": "訊號"}], pos=ma_place(ma, [b.close for b in closed[:i + 1]], chg_prev, hi < pc))
         if out["pos"] and stop > pc * 1.1 + 1e-9:                                # 只加註，訊號照出
             out["pos"].update(adv=OVER_ADV, note=OVER_NOTE)
@@ -210,6 +236,8 @@ def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int, ma
             out["text"] = (f"{head}；{eb.time():%H:%M} 開盤空 {fp(entry)}，現在 {fp(last)}，"
                            f"未實現淨 {r:+.2%}。停損 {fp(stop)}（盤中碰到就出），沒停損就抱到 13:20 那根收盤")
         return out
+    if ban:                                                                      # 要收在下緣以下才會出訊號：下緣在平盤以下的一定空不到
+        pend, zs = [p for p in pend if p["lo"] > pc], [z for z in zs if z[0] > pc]
     if pend:
         msgs = []
         for p in pend:
@@ -232,6 +260,9 @@ def evaluate(bars: list, t_data: float, pc: float, zones: list, now_min: int, ma
         out.update(kind="late", text="11:00 以後不再找新訊號（回測只做到 11:00）")
         return out
     above = [z for z in sorted(zs) if z[1] > (closed[-1].close if closed else pc)][:2]
+    if ban and not zs:
+        out["text"] = "平盤下禁空中，這檔平盤以上沒有區間：今天不會有空得到的訊號"
+        return out
     out["text"] = "等待：還沒碰進區間又收回下緣。" + (
         "上方的區 " + "、".join(f"{fp(M.round_zone(a, b)[0])}～{fp(M.round_zone(a, b)[1])}" for a, b, _ in above) if above else "")
     return out
@@ -360,6 +391,8 @@ class Board:
         self.themes: dict[str, str] = {}
         self.theme_mtime = None
         self.lines: dict[str, dict] = {}
+        self.ban: dict | None = None                                             # 今天平盤下禁空的名單（zone_tool_mobile.par_ban）；None＝還沒查到
+        self.ban_try = 0.0
         self.line_mtime = None
 
     # ---------- 準備（開盤前的資料：區間、昨收） ----------
@@ -452,6 +485,9 @@ class Board:
             self.line_mtime = None
         self.lines = K.load(LINE_FILE)
 
+    def load_ban(self) -> None:
+        self.ban, self.ban_try = M.par_ban(self.session) if self.session else None, time.time()
+
     def note(self, text: str, sym: str = "", kind: str = "info") -> None:
         now = dt.datetime.now(TZ)
         with self.lock:
@@ -467,6 +503,7 @@ class Board:
         except OSError:
             self.list_mtime = None
         self.load_lines()
+        self.load_ban()
         want = [(r["code"], r) for r in rows] + [(c, None) for c in self.manual]
         self.msg = f"準備 {len(want)} 檔的區間…"
         items, order = {}, []
@@ -499,10 +536,12 @@ class Board:
             t_data, src = float(M.LAST_TRADE.get(sym) or now.timestamp()), "國際版"
         bars = [b for b in bars if b.time().date() == self.session and 0 <= M.minute_of(b) < 270]
         now_min = now.hour * 60 + now.minute - 9 * 60 if now.date() == self.session else 999
-        st = evaluate(bars, t_data, it["pc"], it["zones"], now_min, it.get("ma"), it["chg_prev"])
+        ban = M.par_banned(self.ban, sym)
+        st = evaluate(bars, t_data, it["pc"], it["zones"], now_min, it.get("ma"), it["chg_prev"], ban)
         old = it["status"]["kind"]
         g = self.lines.get(it["code"])
         ls = K.evaluate(bars, closed_bars(bars, t_data), it["pc"], g["a"], (g["b"] - g["a"]) / g["k"], now_min, net_short) if g else None
+        ls = par_lines(ls, bars, it["pc"]) if ls and ban else ls
         lold = (it.get("lst") or {}).get("kind")
         with self.lock:
             it.update(bars=bar_rows(bars, t_data), t_data=t_data, src=src, status=st, lst=ls,
@@ -545,6 +584,8 @@ class Board:
                         self.order.append(it["sym"])
                     self.manual.append(code)
                     self.note(f"加入 {it['code']} {it['name']}")
+            if self.ban is None and time.time() - self.ban_try > 600:            # 沒查到：每 10 分鐘再試一次
+                self.load_ban()
             t0 = time.time()
             syms = list(self.order)
             batch = M.tw_live_batch(syms, t0)            # 一次抓全部（奇摩圖表 JSON，10 檔壓縮後約 15 KB）
@@ -582,7 +623,7 @@ class Board:
                 syms.append(row)
             return {"session": self.session.isoformat() if self.session else None, "msg": self.msg,
                     "updated": f"{self.updated:%H:%M:%S}" if self.updated else None,
-                    "today": dt.datetime.now(TZ).date().isoformat(), "meta": self.meta, "syms": syms, "events": self.events[-60:]}
+                    "ban": "unknown" if self.ban is None else "all" if self.ban["all"] else "", "today": dt.datetime.now(TZ).date().isoformat(), "meta": self.meta, "syms": syms, "events": self.events[-60:]}
 
 
 def get_token(path: str = TOKEN_FILE) -> str:
