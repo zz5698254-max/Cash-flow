@@ -113,6 +113,19 @@ def ma_base(b5: list, prev: list, day: dt.date) -> dict | None:
     return {"pre": pre, "rng": rng} if len(pre) >= 40 and rng > 0 else None
 
 
+def ma_prior(b5: list, days: list, before: dt.date, n: int = 39) -> list:
+    """before 那天之前的 n 根 5 分 K 收盤，畫均線用：這樣 before 的第一根就有完整的 40 均。
+    Yahoo 的歷史 5 分 K 沒有收盤那根（13:25～13:30），用日 K 收盤補（和永豐 602 個股票日對過，全部相同），才會和券商軟體一致。"""
+    cl = {b.time().date(): b.close for b in days}
+    by: dict[dt.date, list] = {}
+    for b in b5:
+        d = b.time().date()
+        if d < before and 0 <= M.minute_of(b) < 265:
+            by.setdefault(d, []).append(b.close)
+    out = [c for d in sorted(by) for c in by[d] + ([cl[d]] if d in cl else [])]
+    return [round(c, 2) for c in out[-n:]]
+
+
 def ma_place(ma: dict | None, closes: list, chg_prev: float, low: bool = False) -> dict | None:
     """closes：今天收完的 5 分 K 收盤，到訊號那根為止；low：訊號用的區間整個在昨收下方。k：0 下面一段／1 附近／2 上面；資料不夠回 None。"""
     c = (ma["pre"] + closes)[-40:] if ma else []
@@ -391,7 +404,7 @@ class Board:
         if not zones:
             miss.append("沒有密集區")
         yday = [b for b in b5 if b.time().date() == prev[-1].time().date() and 0 <= M.minute_of(b) < 270]
-        ypre = [round(b.close, 2) for b in b5 if b.time().date() < prev[-1].time().date() and 0 <= M.minute_of(b) < 265][-39:]   # 畫昨天的四均用
+        ypre = ma_prior(b5, prev, prev[-1].time().date())                         # 畫昨天的四均用
         name = (info or {}).get("name") or M.stock_name(sym) or ""
         self.group_of(sym)
         return {"code": sym.split(".")[0], "sym": sym, "name": name, "pc": pc, "chg_prev": chg,

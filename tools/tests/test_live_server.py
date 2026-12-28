@@ -121,6 +121,18 @@ class TestMaPlace(unittest.TestCase):
         self.assertEqual((ma["pre"], round(ma["rng"], 6)), ([100] * 45, .04))
         self.assertEqual(len([b for b in old if M.minute_of(b) < 265]), 53)
 
+    def test_prior_closes_for_chart(self):
+        """畫昨天的四均要前天的收盤；收盤那根 Yahoo 沒有，用日 K 收盤補，有給的也不重複算。"""
+        def day(k, n):
+            return [b._replace(ts=b.ts - 86400 * k, close=100 * k + i) for i, b in enumerate(bars_of([(1, 1, 1, 1)] * n))]
+        d = [M.Bar(int(T0.timestamp()) - 86400 * k, 1, 1, 1, 100 * k + 99, 10.0) for k in (3, 2, 1)]
+        ydate = (T0 - dt.timedelta(days=1)).date()
+        old = L.ma_prior(day(3, 53) + day(2, 53) + day(1, 53) + bars_of(BASE), d, ydate)
+        self.assertEqual((len(old), old[-1], old[-2], old[0]), (39, 299, 252, 215))
+        self.assertEqual(L.ma_prior(day(3, 53) + day(2, 54), d, ydate), old)       # 有 13:25 那根的日子一樣
+        short = L.ma_prior(day(3, 53) + day(2, 10), d, ydate)                       # 鎖住沒成交、K 棒少：再往前一天補
+        self.assertEqual((len(short), short[-1], short[-11], short[-12], short[-13]), (39, 299, 200, 399, 352))
+
     def test_signal_unchanged(self):
         b, ma = bars_of(BASE), {"pre": [104.0] * 45, "rng": .05}
         for n, w in ((3, 15), (5, 25), (7, 35)):
