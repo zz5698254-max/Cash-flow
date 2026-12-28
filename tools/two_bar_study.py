@@ -79,7 +79,8 @@ def _day(job: tuple) -> tuple:
             continue
         b = d[i]
         nx = d[i + 1].open / b.close - 1 if at_limit(b.close, d[i - 1].close) and i + 1 < len(d) else None
-        out.append({"day": r["day"], "sym": r["sym"], "f": feats([(x.open, x.high, x.low, x.close) for x in d[i - 60:i]]), "r2": A.cheap(r["r"]["blind"]), "r3": real(A.cheap(r["r"]["blind"]), nx),
+        k = [(x.open, x.high, x.low, x.close) for x in d[i - 60:i]]
+        out.append({"day": r["day"], "sym": r["sym"], "f": feats(k), "k": k[-26:], "p": b.open, "r2": A.cheap(r["r"]["blind"]), "r3": real(A.cheap(r["r"]["blind"]), nx),
                     "up": b.high / b.open - 1, "dn": 1 - b.low / b.open, "lock": b.close / d[i - 1].close - 1 >= .095, "stop": False, "per": r["per"]})
     return out, bad
 
@@ -110,7 +111,7 @@ def second() -> list:
             if q not in daily:
                 daily[q] = [b for b in load(q) if b.volume > 0]
             nx = next((b.open / a.close - 1 for a, b in zip(daily[q], daily[q][1:]) if a.time(8).date() == v["day"]), 0.)
-        out.append({"day": v["day"], "sym": v["sym"], "f": feats(v["k"]), "r2": v["r2"], "r3": real(v["r2"], nx), "up": max(b[2] for b in bs) / v["px"] - 1, "dn": 1 - min(b[3] for b in bs) / v["px"],
+        out.append({"day": v["day"], "sym": v["sym"], "f": feats(v["k"]), "k": v["k"][-26:], "p": v["b"]["p"], "r2": v["r2"], "r3": real(v["r2"], nx), "up": max(b[2] for b in bs) / v["px"] - 1, "dn": 1 - min(b[3] for b in bs) / v["px"],
                     "lock": v["d"][-1][4] / v["pc"] - 1 >= .095, "stop": v["why"] == "stop", "per": "old" if old else "recent", "pos": v["pos"], "upz": v["up"],
                     "best": v["up"] and v["pos"] == 2 and not v["b"]["over"]})
     return out
