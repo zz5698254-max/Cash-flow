@@ -165,13 +165,23 @@ def pin_rows(asof: dt.date, rank_path: str, skip: set[str] = frozenset()) -> lis
     return out
 
 
-def build_page(data: dict) -> None:
-    with open(f"{PAGE}/playbook_data.json", "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
+def write_index(data: dict) -> None:
+    """用範本重建 index.html；examples.json（upper_examples.py 產生的固定案例）有就一起放進去，不寫進 playbook_data.json。"""
+    try:
+        with open(f"{PAGE}/examples.json", encoding="utf-8") as f:
+            data = {**data, "upper": json.load(f)}
+    except OSError:
+        pass
     with open(f"{PAGE}/template.html", encoding="utf-8") as f:
         t = f.read()
     with open(f"{PAGE}/index.html", "w", encoding="utf-8") as f:
         f.write(t.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")))
+
+
+def build_page(data: dict) -> None:
+    with open(f"{PAGE}/playbook_data.json", "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+    write_index(data)
 
 
 def main(argv=None) -> int:

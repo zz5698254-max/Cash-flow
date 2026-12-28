@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>當日備選區</title>
-<meta name="claude:search" content="台股當沖「區間反壓空」的當日備選區：一打開就是下一個交易日依規則篩出的備選股名單，每檔附收盤上下的密集區與停損。下面是圖解：用真實 5 分 K 標出區間、進場、停損、出場，說明回測時區間怎麼自動畫、出場方式比較。深色看盤風格，紅漲綠跌的 K 線圖。也可稱為交易策略說明、回測報告、盤前名單。">
+<meta name="claude:search" content="台股當沖「區間反壓空」的當日備選區：一打開就是下一個交易日依規則篩出的備選股名單，每檔附收盤上下的密集區與停損。接著是 8 個真實的看盤例子（上方區間、還在 40 均上面的二攻，有賺有賠），再下面是圖解：用真實 5 分 K 標出區間、進場、停損、出場，說明回測時區間怎麼自動畫、出場方式比較。深色看盤風格，紅漲綠跌的 K 線圖。也可稱為交易策略說明、回測報告、盤前名單。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -88,12 +88,20 @@ a{color:var(--acc)}
 .ecard .k.bad{background:var(--bad)}
 tr.best td{font-weight:700}
 .ecard figcaption b{color:var(--ink)}
+#upper{--sig:light-dark(#b45f06,#ffb224);--ma:light-dark(#7a3fd1,#b99bff);--zr:light-dark(rgba(229,72,77,.2),rgba(229,72,77,.26));--zy:light-dark(rgba(214,158,0,.2),rgba(255,200,60,.2));--zg:light-dark(rgba(47,158,102,.17),rgba(47,158,102,.22));--zgy:light-dark(rgba(110,118,128,.17),rgba(150,160,172,.18))}
+#upper .ecard h3{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+#upper .ecard h3 small{font-size:14px;font-weight:500;color:var(--mute)}
+#upper .ecard h3 .k{margin:0;font-size:15px}
+#upper svg{touch-action:pan-y}
+#upper .tip{min-height:1.5em;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+#upper .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin:10px 0 0;max-width:none}
+#upper .key i{display:inline-block;width:18px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 </style>
 </head>
 <body>
 <section class="band" id="watch">
 <div class="wrap">
-<nav class="nav scroll wnav"><a href="#steps">五個步驟</a><a href="#entries">進場結構</a><a href="#zones">區間怎麼畫</a><a href="#loss">輸的樣子</a><a href="#exit">出場</a><a href="#limits">限制</a></nav>
+<nav class="nav scroll wnav"><a href="#upper">看盤例子</a><a href="#steps">五個步驟</a><a href="#entries">進場結構</a><a href="#zones">區間怎麼畫</a><a href="#loss">輸的樣子</a><a href="#exit">出場</a><a href="#limits">限制</a></nav>
 <h2 id="wh">觀察名單：收漲 3% 以上、附近有密集區、兩個標籤都有、50 元以上、非套牢</h2>
 <div class="flt" role="group" aria-label="篩選"><span class="muted">只看：</span><button type="button" data-f="vol5k" aria-pressed="false">量 ≥ 5,000 張</button><button type="button" data-f="top100" aria-pressed="false">週轉率前 100</button><button type="button" data-f="lim" aria-pressed="false">昨天漲停</button><button type="button" data-f="hc" aria-pressed="false">昨天收最高</button><button type="button" id="tzall" aria-pressed="true">全部展開區間</button><span class="muted" id="wn"></span></div>
 <div class="scroll"><table id="wt"><thead><tr><th>代號</th><th style="text-align:left">名稱</th><th style="text-align:left">標籤</th><th>量（張）</th><th>週轉率（名次）</th><th>收盤</th><th>漲幅</th><th>上方最近的密集區</th><th>停損</th><th>離下緣</th><th>收盤所在的區</th><th>±10% 區間</th></tr></thead><tbody></tbody></table></div>
@@ -107,9 +115,21 @@ tr.best td{font-weight:700}
 </div>
 </section>
 
+<section class="band" id="upper" hidden>
+<div class="wrap">
+<h2>最值得等的一種：上方區間，而且還在 40 均上面</h2>
+<p>兩個條件都要有：① 碰的是收盤所在或昨收上方的區間；② 二攻不過、收盤收回下緣的那一根，還在 5 分 K 的 40 均上面。這時候還沒開始跌，下面空間比較大。</p>
+<p id="upstat"></p>
+<div class="flt"><button type="button" id="upy" aria-pressed="false">含昨天</button><span class="muted">點圖上的 K 棒看開高低收</span></div>
+<p class="key"><span><i style="background:var(--ma);height:3px;vertical-align:4px"></i>40 均</span><span><i style="border:2px solid var(--sig)"></i>做的區間</span><span><i style="background:var(--zr)"></i>轉折 20 以上</span><span><i style="background:var(--zy)"></i>10～19</span><span><i style="background:var(--zg)"></i>9 以下</span><span><i style="background:var(--zgy)"></i>長期</span></p>
+<div class="ecards" id="upcards"></div>
+<p class="muted" id="uphow"></p>
+</div>
+</section>
+
 <section class="band hero">
 <div class="wrap">
-<nav class="nav scroll"><a href="#steps">五個步驟</a><a href="#entries">進場結構</a><a href="#zones">區間怎麼畫</a><a href="#loss">輸的樣子</a><a href="#exit">出場</a><a href="#watch">↑ 當日備選區</a><a href="#limits">限制</a></nav>
+<nav class="nav scroll"><a href="#upper">看盤例子</a><a href="#steps">五個步驟</a><a href="#entries">進場結構</a><a href="#zones">區間怎麼畫</a><a href="#loss">輸的樣子</a><a href="#exit">出場</a><a href="#watch">↑ 當日備選區</a><a href="#limits">限制</a></nav>
 <h1>昨天漲、碰區間收不上去，5 分 K 收回下緣就空</h1>
 <p>這是回測裡唯一扣完成本還賺錢的打法：54 檔大型股、2026-10-22～12-16 共 39 個交易日。</p>
 <div class="note"><b>12/19 兩年驗證（永豐 5 分 K，176 檔，2024-12～2026-12）</b>：下面這些數字來自 39 天特別好的行情。拉到兩年，昨漲 ≥1% 每筆只有 +0.05%（打平），昨漲 1～3% 是 −0.14%；<b>昨漲 ≥3% +0.19%，昨天漲停 +0.51%（2026-09-20 以前的樣本外 +0.39%，t 2.1）</b>。所以名單門檻改成昨漲 ≥3%，漲停的標出來優先看。二攻只做在密集區上：同樣的二攻做在區間之間的空隙，強勢股每筆是 0 或負的、被停損三成以上。</div>
@@ -403,6 +423,88 @@ function exChart(svg, e0, kind) {
   [0, Math.floor(n / 3), Math.floor(2 * n / 3), n - 1].forEach(i => s += `<text x="${xs(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}" font-size="11.5" fill="currentColor" fill-opacity=".55">${e.bars[i][0]}</text>`);
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.innerHTML = s;
+}
+// 看盤例子（examples.json，tools/upper_examples.py 產生）：畫法跟盤中看盤頁一樣；placer 是從 tools/live_page.html 搬來的
+function placer(bars, x0, x1, y0, y1) {
+  const put = [], cross = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const n = (list, q) => list.reduce((k, b) => k + (cross(b, q) ? 1 : 0), 0);
+  const wide = (t, f) => [...t].reduce((w, c) => w + (c.charCodeAt(0) > 255 ? f : f * 0.6), 0);
+  const text = (t, x, y, c, f, b) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${f}" fill="${c}"${b ? ' font-weight="700"' : ""} stroke="var(--panel)" stroke-width="3" paint-order="stroke">${esc(t)}</text>`;
+  return {
+    line(t, y, c, f, right) {   // 線上的字：沿著線找第一個沒有 K 棒的空位
+      const w = wide(t, f); let best = null;
+      for (let k = 0; ; k++) { const x = right ? x1 - 3 - w - k * 8 : x0 + 4 + k * 8; if (x < x0 + 2 || x + w > x1 - 2) break;
+        for (const up of [1, 0]) { const base = up ? y - 3 : y + f + 1, q = [x - 1, base - f, x + w + 1, base + 2]; if (q[1] < y0 || q[3] > y1) continue;
+          const s = n(put, q) * 50 + n(bars, q) * 10 + k * 0.02 + (up ? 0 : 0.5); if (!best || s < best.s) best = {s, x, base, q}; }
+        if (best && best.s < 10) break; }
+      if (!best) return ""; put.push(best.q); return text(t, best.x, best.base, c, f);
+    },
+    curve(pts, t, c, f) {   // 曲線的名字：從右端往左找，放在線的上面或下面
+      const w = wide(t, f); let best = null;
+      pts.slice().reverse().forEach(([x, y], k) => { for (const up of [1, 0]) { const base = up ? y - 7 : y + f + 5, q = [x - w / 2 - 1, base - f, x + w / 2 + 1, base + 2];
+        if (q[0] < x0 || q[2] > x1 || q[1] < y0 || q[3] > y1) continue;
+        const s = n(put, q) * 50 + n(bars, q) * 10 + k * 0.3; if (!best || s < best.s) best = {s, x: x - w / 2, base, q}; } });
+      if (!best) return ""; put.push(best.q); return text(t, best.x, best.base, c, f, true);
+    },
+    mark(x, hi, lo, t, c, above) {   // 小箭頭貼著那根，字離遠一點，用細線連回去
+      const f = 13, w = wide(t, f); let best = null;
+      for (const up of [above, !above]) { const y = up ? hi - 3 : lo + 3, d = up ? -1 : 1, tail = y + d * 8;
+        for (let far = 24; far <= 130; far += 7) for (const dx of [0, -16, 16, -30, 30, -46, 46, -62, 62]) {
+          const cx = x + dx, near = y + d * far, q = [cx - w / 2 - 2, up ? near - f : near, cx + w / 2 + 2, up ? near + 2 : near + f + 2];
+          if (q[0] < x0 || q[2] > x1 || q[1] < y0 || q[3] > y1) continue;
+          let s = far + Math.abs(dx) * 0.7 + (up === above ? 0 : 45) + n(put, q) * 300 + n(bars, q) * 40;
+          for (let k = 1; k < 8; k++) { const px = x + dx * k / 8, py = tail + (near - tail) * k / 8; s += n(bars, [px - 0.5, py - 0.5, px + 0.5, py + 0.5]) * 30 + n(put, [px - 1, py - 1, px + 1, py + 1]) * 40; }
+          if (!best || s < best.s) best = {s, cx, near, q, y, d, tail, up}; } }
+      if (!best) return ""; const b = best; put.push(b.q, [x - 3, Math.min(b.y, b.tail), x + 3, Math.max(b.y, b.tail)]);
+      return `<line x1="${x}" y1="${b.tail}" x2="${b.cx}" y2="${b.near + (b.up ? 2 : 0)}" stroke="${c}" stroke-opacity=".75"/><path d="M${x} ${b.y}l-3.5 ${b.d * 8}h7z" fill="${c}" stroke="var(--panel)" stroke-width="1" paint-order="stroke"/>` + text(t, b.cx - w / 2, b.up ? b.near : b.near + f, c, f, true);
+    }};
+}
+const UP = DATA.upper && DATA.upper.rows.length ? DATA.upper : null, p2 = x => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(2) + "%";
+const px = x => Number(x).toLocaleString("en-US", {maximumFractionDigits: 2}), at = i => { const m = 540 + i * 5; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+let upY = false;
+function upChart(svg, e) {
+  const W = svg.clientWidth, H = Math.round(Math.max(300, Math.min(430, W * 0.74))); if (!W) return;
+  const off = upY ? 54 : 0, N = off + 54, rows = (upY ? e.y.map(b => [b, b[0]]) : []).concat(e.d.map(b => [b, off + b[0]]));
+  const z0 = e.z.find(z => z[4]) || e.z[0];
+  let lo = Math.min(e.pc, ...rows.map(r => Math.min(r[0][3], r[0][5]))), hi = Math.max(e.st, z0[1], ...rows.map(r => Math.max(r[0][2], r[0][5])));
+  const pad = (hi - lo) * 0.07; lo -= pad; hi += pad;
+  const L = 6, R = 50, T = 8, B = 20, cw = (W - L - R) / N, Y = v => T + (hi - v) / (hi - lo) * (H - T - B), X = i => L + (i + 0.5) * cw, bw = Math.max(1, cw * 0.7);
+  const box = rows.map(([b, i]) => [X(i) - bw / 2 - 1, Y(b[2]) - 1, X(i) + bw / 2 + 1, Y(b[3]) + 1]), mas = rows.map(([b, i]) => [X(i), Y(b[5])]);
+  const pl = placer(box, L, W - R, T, H - B), used = [];
+  let s = "", lab = "";
+  e.z.slice().sort((a, b) => b[4] - a[4]).forEach(z => { if (z[1] < lo || z[0] > hi) return; const y1 = Y(Math.min(z[1], hi)), y2 = Y(Math.max(z[0], lo)), ym = (y1 + y2) / 2;
+    s += `<rect x="${L}" y="${y1}" width="${W - L - R}" height="${Math.max(1, y2 - y1)}" fill="${z[3] ? "var(--zgy)" : z[2] >= 20 ? "var(--zr)" : z[2] >= 10 ? "var(--zy)" : "var(--zg)"}"/>`;
+    if (z[4]) lab += `<rect x="${L + 1}" y="${y1}" width="${W - L - R - 2}" height="${Math.max(1, y2 - y1)}" fill="none" stroke="var(--sig)" stroke-width="1.5"/>`;
+    if (!used.some(u => Math.abs(u - ym) < 12)) { used.push(ym); s += `<text x="${W - R + 4}" y="${ym + 4}" font-size="11" fill="var(--mute)">${px(z[0])}</text>`; } });
+  (upY ? [0, off] : [0]).forEach(o => { for (let h = 9; h <= 13; h++) { const x = L + (o + (h - 9) * 12) * cw;
+    s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="var(--line)"/>` + (upY && h % 2 === 0 || upY && !o && h === 13 ? "" : `<text x="${x + 2}" y="${H - 6}" font-size="11" fill="var(--mute)">${upY && !o && h === 9 ? "昨 " : ""}${h}:00</text>`); } });
+  if (upY) s += `<line x1="${L + off * cw}" x2="${L + off * cw}" y1="${T}" y2="${H - B}" stroke="var(--mute)" stroke-dasharray="2 3"/>`;
+  rows.forEach(([b, i]) => { const c = b[4] >= b[1] ? "var(--up)" : "var(--down)";
+    s += `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(b[2])}" y2="${Y(b[3])}" stroke="${c}"/><rect x="${X(i) - bw / 2}" y="${Y(Math.max(b[1], b[4]))}" width="${bw}" height="${Math.max(1, Math.abs(Y(b[1]) - Y(b[4])))}" fill="${c}"/>`; });
+  s += `<polyline points="${rows.map(([b, i]) => X(i).toFixed(1) + "," + Y(b[5]).toFixed(1)).join(" ")}" fill="none" stroke="var(--ma)" stroke-width="2" stroke-linejoin="round"/>`;
+  const m = (i, t, up) => { const b = e.d[i]; return pl.mark(X(off + b[0]), Y(b[2]), Y(b[3]), t, "var(--sig)", up); };
+  lab += m(e.i, "訊號", true) + (e.e === e.x ? "" : m(e.e, "空", false)) + m(e.x, e.why === "stop" ? "停損" : "出", e.why === "stop");
+  mas.forEach(([x, y]) => box.push([x - 1, y - 1, x + 1, y + 1]));   // 後面的字也要避開 40 均那條線
+  [[e.st, "停損 " + px(e.st), "var(--bad)"], [e.px, "進場 " + px(e.px), "var(--sig)"], [e.pc, "昨收 " + px(e.pc), "var(--mute)"]].forEach(([v, t, c], k) => { const y = Y(v);
+    s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${c}" stroke-dasharray="${k === 2 ? "1 3" : "5 4"}"/>`; lab += pl.line(t, y, c, 12, false); });
+  lab += pl.curve(mas, "40 均", "var(--ma)", 12);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s + lab + (e.tip != null ? `<line x1="${X(e.tip)}" x2="${X(e.tip)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".4"/>` : "");
+  svg.onpointerdown = svg.onpointermove = ev => { if (ev.type === "pointermove" && ev.pointerType !== "mouse") return;
+    const i = Math.floor((ev.clientX - svg.getBoundingClientRect().left - L) / cw), r = rows.find(q => q[1] === i), t = r ? i : null; if (t === e.tip) return; e.tip = t;
+    svg.closest(".ecard").querySelector(".tip").textContent = r ? `${i < off ? "昨天 " : ""}${at(r[0][0])}　開 ${px(r[0][1])}　高 ${px(r[0][2])}　低 ${px(r[0][3])}　收 ${px(r[0][4])}　40 均 ${r[0][5].toFixed(2)}` : ""; upChart(svg, e); };
+}
+if (UP) {
+  const st = UP.stat.all, one = x => (x * 100).toFixed(0) + "%", R8 = UP.rows, cnt = k => R8.filter(e => e.kind === k).length;
+  document.getElementById("upper").hidden = false;
+  document.getElementById("upstat").innerHTML = `2020-04～2026-12 這樣的二攻有 ${st.n.toLocaleString("en-US")} 筆，每筆平均 <b>${p2(st.avg)}</b>（手續費 2 折、沒扣滑價），${one(st.win)} 賺錢、${one(st.stop)} 停損。也就是說，十次還是有四次會賠。`;
+  document.getElementById("uphow").textContent = `這 ${R8.length} 個不是挑最漂亮的：從最近兩年 ${UP.stat.recent.n} 筆裡，照整組的比例（抱到 13:20 賺 ${cnt("win")} 個、賠 ${cnt("lose")} 個、停損 ${cnt("stop")} 個）隨機抽，股票和日期不重複，也避開樣本排查還沒寫的題目。報酬都用 2 折手續費算（來回約 0.207%），沒扣滑價；進出各滑半檔大約再少 0.24%。`;
+  document.getElementById("upcards").innerHTML = R8.map(e => { const b = e.d[e.i], z = e.z.find(q => q[4]) || e.z[0], up = b[4] / b[5] - 1;
+    return `<div class="ecard"><h3>${esc(e.code)} ${esc(e.name)}<small>${esc(e.day)}・昨天 ${pct(e.chg)}</small><span class="k${e.ret > 0 ? "" : " bad"}">${e.why === "stop" ? "停損 " : ""}${p2(e.ret)}</span></h3>`
+      + `<p class="rule">${at(b[0])} 那根二攻不過，收 ${px(b[4])}，回到 ${px(z[0])}～${px(z[1])} 下面。當時 40 均在 ${b[5].toFixed(2)}，收盤還高出 ${(up * 100).toFixed(1)}%。</p>`
+      + `<figure class="chart"><svg role="img" aria-label="${esc(e.code)} ${esc(e.name)} ${esc(e.day)} 的 5 分 K、區間、40 均和進出場"></svg><div class="tip" aria-live="polite"></div><figcaption>${at(e.d[e.e][0])} 開盤空 <b>${px(e.px)}</b>，停損 ${px(e.st)}；${e.why === "stop" ? `${at(e.d[e.x][0])} 碰到停損，出 <b>${px(e.ex)}</b>` : `13:20 出 <b>${px(e.ex)}</b>`}。途中最多跌 ${(e.drop * 100).toFixed(1)}%。</figcaption></figure></div>`; }).join("");
+  const svgs = [...document.querySelectorAll("#upcards svg")], rou = new ResizeObserver(es => es.forEach(q => { const k = svgs.indexOf(q.target); if (k >= 0) upChart(q.target, R8[k]); }));
+  svgs.forEach((v, k) => { upChart(v, R8[k]); rou.observe(v); });
+  document.getElementById("upy").addEventListener("click", ev => { upY = !upY; ev.currentTarget.setAttribute("aria-pressed", upY); R8.forEach(e => { e.tip = null; }); document.querySelectorAll("#upcards .tip").forEach(t => { t.textContent = ""; }); svgs.forEach((v, k) => upChart(v, R8[k])); });
 }
 const EXS = DATA.entries || {};
 const EXTXT = {
