@@ -3,6 +3,9 @@
 只用 Python 標準函式庫；區間畫法、二攻規則、抓資料全部沿用 tools/zone_tool_mobile.py（和回測、手機盯盤同一套）。
   名單：預設讀 validation/page/playbook_data.json（每天晚上更新的反壓空名單，先 git pull）；也可以在指令後面直接給代號，
         或在網頁上「加一檔」。檔案更新（盤中 git pull）會自動重讀。
+        自動同步（12/29 使用者問「看盤頁怎麼沒同步更新」）：盤外（08:55～13:35 以外）每 10 分鐘自己 git pull --ff-only 一次
+        （--no-pull 關掉；拉不下來會在事件列說一次）；收盤後拉到明天的名單，就直接切到明天（區間算到今天收盤、
+        「昨天」那段畫今天的 5 分 K），不用等隔天 08:00。程式本身有更新的話，要重開「重啟盤中看盤」才生效。
   區間：開盤前的資料算（20 天 15 分 K 密集區＋250 天 60 分 K 長期區，不重疊才加）；8:00 以後換成今天的區間。
   報價：Yahoo 奇摩的圖表 JSON（和報價頁同一份 1 分 K，實測晚約 12 秒；一次抓全部，10 檔約 15 KB）合成 5 分 K，盤中每 5 秒一輪；
         抓不到才用報價頁、再退回 Yahoo 國際版（晚約 20 分鐘，網頁會標紅）。
@@ -43,6 +46,7 @@ import os
 import re
 import secrets
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -369,8 +373,48 @@ def session_day(now: dt.datetime, live_day: dt.date | None) -> dt.date:
     return d
 
 
+def view_day(now: dt.datetime, live_day: dt.date | None, nxt: dt.date | None) -> dt.date:
+    """看盤日：平常同 session_day；收盤後（13:35 以後、晚上、週末、隔天 08:00 前）名單已經是下一個交易日的，就直接看那天。"""
+    d = session_day(now, live_day)
+    if nxt and nxt > d and (now.date() > d or now.hour * 60 + now.minute >= 13 * 60 + 35):
+        return nxt
+    return d
+
+
+def clock_min(now: dt.datetime, session: dt.date | None) -> int:
+    """距 09:00 幾分鐘；看的是明天（收盤後先切過去）＝還沒開盤（−1），看的是過去的日子＝已收盤（999）。"""
+    if session is None or now.date() > session:
+        return 999
+    if now.date() < session:
+        return -1
+    return now.hour * 60 + now.minute - 9 * 60
+
+
+PULL_EVERY = 600   # 盤外每 10 分鐘自動 git pull 一次
+
+
+def git_pull(root: str = ROOT) -> tuple[bool, str]:
+    """git pull --ff-only（不會合併、不會蓋掉本機改過的檔案；拉不下來就回 False 和原因）。"""
+    if not os.path.isdir(os.path.join(root, ".git")):
+        return False, "這個資料夾不是 git 資料夾"
+    try:
+        r = subprocess.run(["git", "-C", root, "pull", "--ff-only", "-q"], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=120, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, str(e)
+    return r.returncode == 0, (r.stderr or r.stdout or "").strip()
+
+
+def list_next(path: str = LIST_FILE) -> dt.date | None:
+    """名單是給哪一天用的（meta.next）。"""
+    try:
+        return dt.date.fromisoformat(load_list(path)[1].get("next") or "")
+    except ValueError:
+        return None
+
+
 class Board:
-    def __init__(self, codes: list[str], use_list: bool, poll: int):
+    def __init__(self, codes: list[str], use_list: bool, poll: int, pull: bool = False):
         self.lock = threading.Lock()
         self.poll = poll
         self.use_list = use_list
@@ -394,6 +438,9 @@ class Board:
         self.ban: dict | None = None                                             # 今天平盤下禁空的名單（zone_tool_mobile.par_ban）；None＝還沒查到
         self.ban_try = 0.0
         self.line_mtime = None
+        self.pull = pull                 # 盤外自動 git pull（main 預設開）
+        self.pull_at = 0.0
+        self.pull_err = ""
 
     # ---------- 準備（開盤前的資料：區間、昨收） ----------
     def prepare(self, code: str, info: dict | None = None) -> dict | None:
@@ -535,7 +582,7 @@ class Board:
                 return
             t_data, src = float(M.LAST_TRADE.get(sym) or now.timestamp()), "國際版"
         bars = [b for b in bars if b.time().date() == self.session and 0 <= M.minute_of(b) < 270]
-        now_min = now.hour * 60 + now.minute - 9 * 60 if now.date() == self.session else 999
+        now_min = clock_min(now, self.session)
         ban = M.par_banned(self.ban, sym)
         st = evaluate(bars, t_data, it["pc"], it["zones"], now_min, it.get("ma"), it["chg_prev"], ban)
         old = it["status"]["kind"]
@@ -555,11 +602,23 @@ class Board:
         with self.lock:
             self.queue.append(code)
 
+    def auto_pull(self) -> None:
+        """盤外每 10 分鐘 git pull 一次，晚上的名單推上去之後電腦自己拉下來（失敗只在事件列說一次）。"""
+        self.pull_at = time.time()
+        ok, err = git_pull()
+        if not ok and err != self.pull_err:
+            self.note(f"自動 git pull 沒成功（名單不會自己更新，電腦上手動 git pull 或重開「重啟盤中看盤」）：{err[:160]}")
+        self.pull_err = "" if ok else err
+
     def loop(self) -> None:
         while True:
             now = dt.datetime.now(TZ)
+            m = now.hour * 60 + now.minute
+            in_session = now.weekday() < 5 and 8 * 60 + 55 <= m <= 13 * 60 + 35
+            if self.pull and not in_session and time.time() - self.pull_at >= PULL_EVERY:
+                self.auto_pull()
             probe = self.order[0] if self.order else "2330.TW"
-            day = session_day(now, self._live_day(probe, now))
+            day = view_day(now, self._live_day(probe, now), list_next() if self.use_list else None)
             try:
                 mt = os.path.getmtime(LIST_FILE)
             except OSError:
@@ -592,8 +651,6 @@ class Board:
             for sym in syms:
                 self.refresh(sym, dt.datetime.now(TZ), batch.get(sym))
             self.updated = dt.datetime.now(TZ)
-            m = now.hour * 60 + now.minute
-            in_session = now.weekday() < 5 and 8 * 60 + 55 <= m <= 13 * 60 + 35
             time.sleep(max(1.0, self.poll - (time.time() - t0)) if in_session else 300)
 
     def _live_day(self, sym: str, now: dt.datetime) -> dt.date | None:
@@ -642,6 +699,9 @@ def get_token(path: str = TOKEN_FILE) -> str:
 
 
 def make_handler(board, token: str, page_file: str = PAGE_FILE):
+    with open(page_file, "rb") as f:     # 啟動時讀一次：自動 git pull 拉到新的頁面，也要重開才換（和程式同一版）
+        page = f.read()
+
     class H(BaseHTTPRequestHandler):
         def _send(self, code: int, body: bytes, ctype: str = "text/plain; charset=utf-8", etag: str | None = None) -> None:
             """手機在外面用行動網路：資料沒變回 304（不重傳），有變就 gzip 壓縮（約小 5 倍）。"""
@@ -676,8 +736,7 @@ def make_handler(board, token: str, page_file: str = PAGE_FILE):
                 self.end_headers()
                 return None
             if rest == "":
-                with open(page_file, "rb") as f:
-                    return self._send(200, f.read(), "text/html; charset=utf-8")
+                return self._send(200, page, "text/html; charset=utf-8")
             if rest == "api/state":
                 body = json.dumps(board.state(), ensure_ascii=False).encode("utf-8")
                 return self._send(200, body, "application/json; charset=utf-8",
@@ -752,12 +811,13 @@ def main(argv=None):
     ap.add_argument("--add", action="store_true", help="代號加在每晚名單後面")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--poll", type=int, default=5, help="盤中每幾秒抓一輪（預設 5；10 檔一輪約 15 KB）")
+    ap.add_argument("--no-pull", action="store_true", help="不要盤外自動 git pull（預設每 10 分鐘拉一次，拿到晚上的新名單）")
     a = ap.parse_args(argv)
     try:
         sys.stdout.reconfigure(errors="replace")
     except Exception:  # noqa: BLE001
         pass
-    board = Board(a.codes, use_list=(not a.codes) or a.add, poll=a.poll)
+    board = Board(a.codes, use_list=(not a.codes) or a.add, poll=a.poll, pull=not a.no_pull)
     token = get_token()
     srv = ThreadingHTTPServer(("0.0.0.0", a.port), make_handler(board, token))
     threading.Thread(target=srv.serve_forever, daemon=True).start()

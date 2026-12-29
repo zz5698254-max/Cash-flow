@@ -218,7 +218,8 @@ function render() {
   const src = $("#src");
   const live = S.session === S.today;
   const pre = live && !lags.length, closed = live && tm >= 13 * 60 + 31;
-  src.textContent = !live ? "非交易時間：顯示 " + (S.session || "").slice(5) + " 的盤" : pre ? "等開盤（09:00 後出現第一根）" : closed ? "已收盤" : intl ? "國際版報價（晚約 20 分）" : lag < 180 ? "即時（晚 " + Math.round(lag) + " 秒）" : "資料停在 " + Math.round(lag / 60) + " 分前";
+  const ahead = S.session && S.today && S.session > S.today;   // 收盤後已經切到下一個交易日的名單
+  src.textContent = ahead ? "明天 " + S.session.slice(5) + " 的名單（區間算到今天收盤，開盤後自動更新）" : !live ? "非交易時間：顯示 " + (S.session || "").slice(5) + " 的盤" : pre ? "等開盤（09:00 後出現第一根）" : closed ? "已收盤" : intl ? "國際版報價（晚約 20 分）" : lag < 180 ? "即時（晚 " + Math.round(lag) + " 秒）" : "資料停在 " + Math.round(lag / 60) + " 分前";
   src.className = "pill" + (!live || pre || closed ? "" : intl || lag >= 180 ? " bad" : " ok");
   const m = S.meta || {};
   const ld = S.syms.map(s => s.yday.length ? new Date((s.yday[s.yday.length - 1][0] + 8 * 3600) * 1000).toISOString().slice(0, 10) : "").sort().pop();   // 上一個交易日；遇到休市 next 會是假日，不能拿來比

@@ -160,6 +160,36 @@ class TestHelpers(unittest.TestCase):
         early = dt.datetime(2026, 12, 21, 7, 0, tzinfo=M.TZ)
         self.assertEqual(L.session_day(early, None), dt.date(2026, 12, 18))
 
+    def test_view_day_next_list(self):
+        """收盤後名單已經是明天的，就直接看明天（使用者 12/29 問「看盤頁怎麼沒同步更新」）。"""
+        T = lambda d, h, m=0: dt.datetime(2026, 12, d, h, m, tzinfo=M.TZ)
+        d29, d30 = dt.date(2026, 12, 29), dt.date(2026, 12, 30)
+        self.assertEqual(L.view_day(T(29, 18), None, d30), d30)            # 晚上拉到新名單
+        self.assertEqual(L.view_day(T(29, 13, 40), None, d30), d30)        # 收盤後
+        self.assertEqual(L.view_day(T(29, 11), None, d30), d29)            # 盤中不切
+        self.assertEqual(L.view_day(T(29, 18), None, d29), d29)            # 名單還是今天的（沒拉）：照舊
+        self.assertEqual(L.view_day(T(30, 7), d29, d30), d30)              # 隔天 08:00 前
+        self.assertEqual(L.view_day(T(30, 9), None, d30), d30)
+        self.assertEqual(L.view_day(T(26, 12), dt.date(2026, 12, 24), dt.date(2026, 12, 28)), dt.date(2026, 12, 28))   # 週末看週一
+        self.assertEqual(L.view_day(T(29, 18), None, None), d29)
+        self.assertEqual(L.clock_min(T(29, 18), d30), -1)                  # 看明天＝還沒開盤，不是「11:00 以後」
+        self.assertEqual(L.clock_min(T(29, 10, 30), d29), 90)
+        self.assertEqual(L.clock_min(T(30, 7), d29), 999)
+
+    def test_git_pull_outside_repo(self):
+        with tempfile.TemporaryDirectory() as td:
+            ok, why = L.git_pull(td)
+            self.assertFalse(ok)
+            self.assertIn("git", why)
+
+    def test_list_next(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, "d.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"meta": {"next": "2026-12-30"}, "watch": []}, f)
+            self.assertEqual(L.list_next(p), dt.date(2026, 12, 30))
+            self.assertIsNone(L.list_next(os.path.join(td, "none.json")))
+
     def test_load_list_and_token(self):
         with tempfile.TemporaryDirectory() as td:
             p = os.path.join(td, "d.json")
