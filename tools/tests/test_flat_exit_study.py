@@ -24,6 +24,14 @@ class TestFlatExit(unittest.TestCase):
         self.assertIsNone(F.dip(d, 37, True))
         self.assertIsNone(F.dip(day([(100, 100.5, 99.5, 100)] * 12 + [(100, 100, 90, 91)]), 48, False))   # 13:00 以後不算
 
+    def test_early(self):
+        d = [[0, 100, 104, 100, 103, 1], [1, 103, 103, 100.4, 100.5, 1]] + [[i, 100, 100.5, 99.5, 100, 1] for i in range(2, 36)]
+        self.assertEqual(F.early(d, 2, 100, .05), (True, 34))                  # 出高 4%，之後 34 根都在 1.25% 裡
+        self.assertFalse(F.early(d, 2, 103.5, .05)[0])                         # 只比昨收高一點，不算出高
+        d[20][2] = 105
+        self.assertFalse(F.early(d, 2, 100, .05)[0])                           # 後來又過高
+        self.assertEqual(F.early(d, 2, 100, .05)[1], 18)                       # 中間那根跳高，橫盤要重算
+
     def test_ret(self):
         self.assertAlmostEqual(F.ret(100, 98), .02 - .000285 * 1.98 - .0015)
 
