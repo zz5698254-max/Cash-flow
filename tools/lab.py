@@ -10,7 +10,8 @@
 
 樣本（看成績以前分好）：A 找規則＝2020-04～2023-06＋2024-12～2025-06；B 驗證＝2023-07～2024-11＋2025-07～2025-12；C 最後一關＝2026
   2020～2024-12 只有昨天漲 ≥3% 的；2024-12 以後名單 A（週轉率高）收盤 ≥50 的都有
-  2027-01-01 修正（使用者同意）：舊的分 K（sj5m_old）附帶抓了大漲日之前 25 天，那些昨漲不到 3% 的等於先知道後來會大漲，以前有收進來，現在不收（OLD_CHG，門檻同 history_ext.cand）
+  2027-01-01 修正（使用者同意）：舊的分 K（sj5m_old）附帶抓了大漲日之前 25 天，那些昨漲不到 3% 的等於先知道後來會大漲，以前有收進來，現在不收（OLD_CHG，門檻同 history_ext.cand）；
+  昨漲 ≥3% 但套牢、上市不到 120 天的也是附帶抓到的，一樣不收（wanted，條件同 history_ext.plan）
 關卡（程式擋）：每個檔案內容，每關只能看一次；A 過了才能看 B，B 過了才能看 C
   A：≥200 筆、扣滑價平均 >0、t ≥2。B、C：≥60 筆、平均 >0，t 要過「看過這一關的次數」加嚴後的門檻（0.05 ÷ 次數，最少 2）
   C 也過 → 往後追蹤（2027 起的新資料）≥60 筆、方向相同，才向使用者提議；要不要換掉現行策略由使用者決定
@@ -40,6 +41,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import intraday as X  # noqa: E402
 import market_data as MD  # noqa: E402
+import zone_tool as ZT  # noqa: E402
 import zone_tool_mobile as M  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -74,20 +76,27 @@ def sessions(path: str) -> dict:
     return out
 
 
-def picked_later(path: str, chg: str) -> bool:
-    """舊的分 K 裡，昨漲不到 3% 的股票日是因為後來大漲才抓的，不能用。"""
-    return os.path.basename(os.path.dirname(path)) == "sj5m_old" and float(chg or 0) < OLD_CHG
+def wanted(bars: list) -> set:
+    """日 K → 抓舊分 K 時本來就要的日子：上市滿 120 天、不是套牢（history_ext.plan）。"""
+    return {b.time(8).date() for j, b in enumerate(bars) if j >= 120 and not ZT.trapped(ZT.overhead(bars[j - 119:j + 1]))}
+
+
+def picked_later(path: str, chg: str, u: dt.date, ok: set) -> bool:
+    """舊的分 K 裡，昨漲不到 3%、套牢的股票日是因為後來大漲才附帶抓的，不能用。"""
+    return os.path.basename(os.path.dirname(path)) == "sj5m_old" and (float(chg or 0) < OLD_CHG or u not in ok)
 
 
 def one(job: tuple) -> list:
     sym, paths, rows, prev, nxt, m0, halt = job
     out = []
+    day = f"{ROOT}/data/raw/daily_old/{sym}_1d_5y.json"
+    ok = wanted(MD.load(day)) if os.path.exists(day) else set()
     for path in paths:
         S = sessions(path)
         full = sorted(d for d, q in S.items() if q[-1][0] >= 50)
         for u, r in rows.items():
             d = nxt.get(u)
-            if d not in S or gate_of(d) is None or any(o["day"] == d for o in out) or picked_later(path, r["chg"]):
+            if d not in S or gate_of(d) is None or any(o["day"] == d for o in out) or picked_later(path, r["chg"], u, ok):
                 continue
             past = [x for x in full if x <= u][-20:]
             q = S[d]

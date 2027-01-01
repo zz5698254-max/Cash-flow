@@ -39,8 +39,22 @@ class TestLab(unittest.TestCase):
 
     def test_picked_later(self):
         old, new = "x/data/raw/sj5m_old/1.TW_5m_sj.json", "x/data/raw/sj5m/1.TW_5m_sj.json"
-        self.assertEqual([lab.picked_later(old, c) for c in ("-0.06", "0.02", "", "0.0295", "0.05")], [True] * 3 + [False] * 2)
-        self.assertFalse(lab.picked_later(new, "-0.06"))                       # 2024-12 以後的整份名單都有抓
+        u, v = dt.date(2022, 1, 3), dt.date(2022, 1, 4)
+        self.assertEqual([lab.picked_later(old, c, u, {u}) for c in ("-0.06", "0.02", "", "0.0295", "0.05")], [True] * 3 + [False] * 2)
+        self.assertTrue(lab.picked_later(old, "0.05", v, {u}))                 # 套牢的也是附帶抓的
+        self.assertFalse(lab.picked_later(new, "-0.06", u, set()))             # 2024-12 以後的整份名單都有抓
+
+    def test_wanted(self):
+        t0 = int(dt.datetime(2022, 1, 3, 1, tzinfo=dt.timezone.utc).timestamp())
+        b = [lab.MD.Bar(t0 + i * 86400, 100., 101., 99., 100., 1000) for i in range(125)]
+        orig = lab.ZT.trapped
+        try:
+            lab.ZT.trapped = lambda _: False
+            self.assertEqual(len(lab.wanted(b)), 5)                            # 前 120 天不算
+            lab.ZT.trapped = lambda _: True
+            self.assertEqual(lab.wanted(b), set())
+        finally:
+            lab.ZT.trapped = orig
 
     def test_stop_target(self):
         B = FLAT[:8] + [(102, 105, 99, 104)] + FLAT[9:]
