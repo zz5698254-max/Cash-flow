@@ -37,6 +37,11 @@ class TestLab(unittest.TestCase):
         self.assertEqual((t["why"], t["g"]), ("time", 0))
         self.assertLess(t["r"], -.002)                                         # 有扣成本和滑價
 
+    def test_picked_later(self):
+        old, new = "x/data/raw/sj5m_old/1.TW_5m_sj.json", "x/data/raw/sj5m/1.TW_5m_sj.json"
+        self.assertEqual([lab.picked_later(old, c) for c in ("-0.06", "0.02", "", "0.0295", "0.05")], [True] * 3 + [False] * 2)
+        self.assertFalse(lab.picked_later(new, "-0.06"))                       # 2024-12 以後的整份名單都有抓
+
     def test_stop_target(self):
         B = FLAT[:8] + [(102, 105, 99, 104)] + FLAT[9:]
         self.assertEqual(lab.play(row(B), idea(5, (-1, 104., 100.)))["why"], "stop")   # 同一根都碰到，算停損

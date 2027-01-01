@@ -10,6 +10,7 @@
 
 樣本（看成績以前分好）：A 找規則＝2020-04～2023-06＋2024-12～2025-06；B 驗證＝2023-07～2024-11＋2025-07～2025-12；C 最後一關＝2026
   2020～2024-12 只有昨天漲 ≥3% 的；2024-12 以後名單 A（週轉率高）收盤 ≥50 的都有
+  2027-01-01 修正（使用者同意）：舊的分 K（sj5m_old）附帶抓了大漲日之前 25 天，那些昨漲不到 3% 的等於先知道後來會大漲，以前有收進來，現在不收（OLD_CHG，門檻同 history_ext.cand）
 關卡（程式擋）：每個檔案內容，每關只能看一次；A 過了才能看 B，B 過了才能看 C
   A：≥200 筆、扣滑價平均 >0、t ≥2。B、C：≥60 筆、平均 >0，t 要過「看過這一關的次數」加嚴後的門檻（0.05 ÷ 次數，最少 2）
   C 也過 → 往後追蹤（2027 起的新資料）≥60 筆、方向相同，才向使用者提議；要不要換掉現行策略由使用者決定
@@ -45,6 +46,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IDEAS, LEDGER = f"{ROOT}/tools/lab_ideas", f"{ROOT}/knowledge/lab/ledger.csv"
 CACHE = f"{ROOT}/data/raw/nightly/lab"
 FIELDS = ["time", "id", "hash", "gate", "n", "net", "t", "need", "gross", "win", "stop", "per_month", "h1", "h2", "corr", "plus_base", "ok", "name"]
+OLD_CHG = .0295
 JOBS, LAST, EXIT = 3, 42, 52                                                    # 12:30 以後不進；13:20 那根收盤出
 TAX, FEE, STUCK = .0015, .001425 * .2, .05
 
@@ -72,6 +74,11 @@ def sessions(path: str) -> dict:
     return out
 
 
+def picked_later(path: str, chg: str) -> bool:
+    """舊的分 K 裡，昨漲不到 3% 的股票日是因為後來大漲才抓的，不能用。"""
+    return os.path.basename(os.path.dirname(path)) == "sj5m_old" and float(chg or 0) < OLD_CHG
+
+
 def one(job: tuple) -> list:
     sym, paths, rows, prev, nxt, m0, halt = job
     out = []
@@ -80,7 +87,7 @@ def one(job: tuple) -> list:
         full = sorted(d for d, q in S.items() if q[-1][0] >= 50)
         for u, r in rows.items():
             d = nxt.get(u)
-            if d not in S or gate_of(d) is None or any(o["day"] == d for o in out):
+            if d not in S or gate_of(d) is None or any(o["day"] == d for o in out) or picked_later(path, r["chg"]):
                 continue
             past = [x for x in full if x <= u][-20:]
             q = S[d]
