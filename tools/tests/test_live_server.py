@@ -315,6 +315,22 @@ class TestParBan(unittest.TestCase):
         b.ban = {"all": False, "codes": {"1101"}}
         self.assertEqual(b.state()["ban"], "")
 
+    def test_no_room_hidden(self):
+        up, cross, dn = (102.0, 103.0, 9, "20天"), (99.0, 101.0, 9, "20天"), (95.0, 96.0, 9, "20天")
+        self.assertFalse(L.no_room([dn, up], 100.0, True))
+        self.assertTrue(L.no_room([dn, cross], 100.0, True) and L.no_room([], 100.0, True))
+        self.assertFalse(L.no_room([dn], 100.0, False))                # 沒有禁空：不藏
+        b = L.Board([], False, 5)
+        it = {"code": "1", "sym": "1.TW", "name": "", "pc": 100.0, "chg_prev": 0.1, "lim": False, "hc": False, "pin": False, "manual": False,
+              "miss": [], "yday": [], "bars": [], "src": None, "status": {"kind": "wait", "text": "", "lines": [], "marks": []},
+              "zones": [dn], "far": [(105.0, 106.0, 9)], "t_data": None}
+        b.order, b.items = ["1.TW"], {"1.TW": it}
+        self.assertTrue(b.state()["syms"][0]["noz"])                   # 還沒查到名單先當作禁空中；遠期區不出訊號，不算有區間
+        it["manual"] = True
+        self.assertFalse(b.state()["syms"][0]["noz"])                  # 自己加的不藏
+        it["manual"], b.ban = False, {"all": False, "codes": set()}
+        self.assertFalse(b.state()["syms"][0]["noz"])                  # 解除後自動恢復
+
 
 class TestHistory(unittest.TestCase):
     def test_only_before_session(self):

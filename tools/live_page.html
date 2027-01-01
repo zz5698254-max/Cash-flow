@@ -174,12 +174,14 @@ function merged(x) {   // 歷史＋當天（5 分 K 合成），[ts,開,高,低,
 
 // 隱藏、自訂順序只存在這支手機（localStorage），每個看盤日分開；隔天名單換了自動重來
 const uiKey = () => "live_ui_" + ((S && S.session) || "");
-function ui() { try { const u = JSON.parse(localStorage.getItem(uiKey())); if (u && u.hid && u.ord) return u; } catch (e) {} return {hid: [], ord: []}; }
+function ui() { try { const u = JSON.parse(localStorage.getItem(uiKey())); if (u && u.hid && u.ord) return {shw: [], ...u}; } catch (e) {} return {hid: [], ord: [], shw: []}; }
+// 藏起來的：自己按的（hid），加上禁空期間平盤以上 10% 內沒有區間的（伺服器給 noz）；自動藏的按「取消隱藏」記在 shw，當天不再藏
+const isHid = (s, u) => u.hid.includes(s.sym) || !!s.noz && !u.shw.includes(s.sym);
 function saveUi(u) { try { localStorage.setItem(uiKey(), JSON.stringify(u)); } catch (e) {} }
 function view(all) {
   if (!S) return [];
   const u = ui();
-  const a = S.syms.map((s, i) => [s, i]).filter(([s]) => all || showHid || !u.hid.includes(s.sym));
+  const a = S.syms.map((s, i) => [s, i]).filter(([s]) => all || showHid || !isHid(s, u));
   const k = sortBy === "state" ? ([s, i]) => (RANK[s.status.kind] ?? 9) * 1e4 + i
     : sortBy === "chg" ? ([s, i]) => -(s.chg_prev || 0) * 1e6 + i * 1e-3
     : sortBy === "grp" ? (() => { const g = s => s.theme || s.ind || "其他", n = {};
@@ -225,7 +227,8 @@ function render() {
   const ld = S.syms.map(s => s.yday.length ? new Date((s.yday[s.yday.length - 1][0] + 8 * 3600) * 1000).toISOString().slice(0, 10) : "").sort().pop();   // 上一個交易日；遇到休市 next 會是假日，不能拿來比
   $("#ban").textContent = S.ban === "all" ? "平盤下禁空中：平盤以下的空單訊號不顯示" : S.ban === "unknown" ? "查不到證交所的禁空名單，先當作禁空中：平盤以下的空單訊號不顯示" : "";
   $("#warn").textContent = S.msg || (live && m.asof && (ld ? ld > m.asof : m.next !== S.session) ? "名單是 " + m.asof + " 收盤後算的，不是上一個交易日" + (ld ? " " + ld : "") + " 的：電腦上先 git pull（盤中拉也可以，會自動重讀）。" : "");
-  const hid = ui().hid, nh = S.syms.filter(s => hid.includes(s.sym)).length;
+  const u = ui(), hid = S.syms.filter(s => isHid(s, u)).map(s => s.sym), nh = hid.length, auto = S.syms.filter(s => s.noz && hid.includes(s.sym));
+  if (auto.length) $("#ban").textContent += `。平盤以上 10% 內沒有區間的 ${auto.length} 檔已自動隱藏（☰ →「顯示隱藏的」）`;
   $("#showh").textContent = (showHid ? "收起隱藏的" : "顯示隱藏的") + "（" + nh + "）";
   $("#showh").setAttribute("aria-pressed", showHid);
   $("#hide").textContent = x && hid.includes(x.sym) ? "取消隱藏" : "隱藏這檔";
@@ -425,7 +428,7 @@ async function poll() {
     if (!r.ok) throw new Error(r.status);
     S = await r.json();
     const top = S.events.length ? S.events[S.events.length - 1].id : 0;
-    const hidc = S.syms.filter(s => ui().hid.includes(s.sym)).map(s => s.code + " ");   // 隱藏的不響
+    const hidc = S.syms.filter(s => isHid(s, ui())).map(s => s.code + " ");   // 隱藏的不響
     if (lastEv != null && S.events.some(e => e.id > lastEv && ["pend", "signal", "hold", "stop", "done", "lsignal", "lhold", "lstop"].includes(e.kind) && !hidc.some(c => String(e.sym).startsWith(c)))) beep();
     lastEv = top;
     render();
@@ -457,8 +460,8 @@ $("#linef").addEventListener("submit", async e => { e.preventDefault(); const t 
 $("#sort").addEventListener("change", e => { sortBy = e.target.value; try { localStorage.setItem("live_sort", sortBy); } catch (er) {} render(); });
 $("#mvl").addEventListener("click", () => move(-1));
 $("#mvr").addEventListener("click", () => move(1));
-$("#hide").addEventListener("click", () => { const x = cur(); if (!x) return; const u = ui(), j = u.hid.indexOf(x.sym);
-  if (j >= 0) u.hid.splice(j, 1); else { u.hid.push(x.sym); if (!showHid) { const v = view().filter(s => s.sym !== x.sym); sel = v.length ? v[0].sym : null; } }
+$("#hide").addEventListener("click", () => { const x = cur(); if (!x) return; const u = ui();
+  if (isHid(x, u)) { u.hid = u.hid.filter(c => c !== x.sym); if (x.noz) u.shw.push(x.sym); } else { u.shw = u.shw.filter(c => c !== x.sym); if (!x.noz) u.hid.push(x.sym); if (!showHid) { const v = view().filter(s => s.sym !== x.sym); sel = v.length ? v[0].sym : null; } }
   saveUi(u); render(); });
 $("#showh").addEventListener("click", () => { showHid = !showHid; render(); });
 $("#setg").addEventListener("click", async () => { const x = cur(); if (!x) return;

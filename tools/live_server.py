@@ -18,6 +18,7 @@
   平盤下禁空（使用者 12/29）：限空令期間平盤（昨收）以下不能空，進場價在平盤以下的訊號（區間二攻、我的線都一樣）和只可能在平盤下
         成立的預備都不顯示、不提醒；過濾掉的那檔當天不再找（後來又在平盤上出的 162 筆只有 +0.08%，short_ban_study.py）。
         今天有沒有禁空看證交所每天的名單（zone_tool_mobile.par_ban），解除後自動恢復；查不到先當作禁空中。
+        平盤以上 10% 內沒有區間的，今天不會有空得到的二攻訊號，頁面自動放進「隱藏」（no_room，使用者 2027-01-01）；自己加的不藏。
   我的線：使用者在每日畫線頁畫的等差線（data/user_lines.txt），另外出一組平行訊號（規則在 line_signal.py，觀察中），
         不影響區間二攻的訊號；只有股票本來就在看盤上才畫。有畫線但沒通過選股條件的不再自動加進來（使用者 12/28），
         想看就在網頁上「加一檔」；線都留著，股票上名單就會畫出來。
@@ -167,6 +168,11 @@ def par_cut(bars: list, ts: int, pc: float) -> dict | None:
         return None
     return {"kind": "ban", "text": f"{bars[i].time():%H:%M} 出過訊號，但價位 {M.fp(px)} 在平盤 {M.fp(pc)} 以下，禁空期間不能空。這檔今天不再找",
             "lines": [], "marks": [], "entry": None, "stop": None, "exit": None, "pnl": None, "pos": None}
+
+
+def no_room(zones: list, pc: float, ban: bool) -> bool:
+    """禁空期間、平盤以上 10% 內沒有區間（區間本來就只畫昨收 ±10%；下緣在平盤以下的要收破平盤才成立，也算沒有）→ 頁面自動隱藏。"""
+    return ban and not any(M.par_room(z[0], pc) for z in zones)
 
 
 def par_lines(ls: dict, bars: list, pc: float) -> dict:
@@ -675,6 +681,7 @@ class Board:
                            far=[list(M.round_zone(z[0], z[1])) + [z[2]] for z in it.get("far", [])],
                            last=it.get("last"), t_data=it["t_data"], nsh=it.get("nsh", False), lbrk=it.get("lbrk", False), surge=it.get("surge", False),
                            lst=it.get("lst"), line=self.lines.get(it["code"]),
+                           noz=not it["manual"] and no_room(it["zones"], it["pc"], M.par_banned(self.ban, s)),
                            ypre=it.get("ypre", []), theme=themes.get(it["code"], ""), ind=(self.groups.get(s) or {}).get("ind"),
                            con=(self.groups.get(s) or {}).get("con", []))
                 syms.append(row)
