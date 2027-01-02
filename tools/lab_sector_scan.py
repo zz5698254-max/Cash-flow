@@ -10,7 +10,13 @@
   另外一個從上一批名次表（lab_group2_scan rank）挑出來的：產業裡最強那檔 09:15 空。A 的成績是挑出來的不算數，只看有沒有贏對照 t ≥2，有才正式看 B
   弱族群放空（產業最弱、第二弱合起來）筆數不到 200，只描述
 
+第二步（看完上面才加的，2027-01-02；跑之前先寫死）：弱族群裡還站在平盤上的股票做空
+  由來：最弱兩名產業 09:15 空 87 筆 +1.06%（t 2.2），贏對照 +0.66%（t 1.9），筆數不夠；10:00 沒有。道理：族群拖著往下，撐在平盤上的晚點補跌，而且不必空在平盤下
+  放寬成排名在後面三分之一的族群（筆數才夠），09:10、09:15、09:20、09:30、10:00，官方產業和自動分群各看一次；也列前面、中間三分之一看有沒有照順序變
+  要全過才正式跑 lab.py 的 A、B（只有 09:15 官方產業這一個）：① ≥200 筆、平均 >0、t ≥2、贏對照 t ≥2 ② 09:10、09:20 也都贏對照（平均 >0）③ 自動分群 09:15 也贏對照（平均 >0）④ 後三分之一比前三分之一好
+
   python tools/lab_sector_scan.py
+  python tools/lab_sector_scan.py weak      # 第二步
 """
 from __future__ import annotations
 
@@ -69,6 +75,15 @@ for _i, _t in TIME.items():
     EVENTS[f"（只描述）{_t} 空 最弱兩名產業"] = (-1, _i, weak(1, 2), False)
 
 
+def third(kind: str, k: int):
+    """k＝0 前面、1 中間、2 後面三分之一"""
+    return lambda c: (v := S.rank(c, kind)) is not None and min(2, (v[0] - 1) * 3 // v[2]) == k
+
+
+def weak_events() -> dict:
+    return {f"{9 + (i + 1) * 5 // 60:02d}:{(i + 1) * 5 % 60:02d} 空 {n}{w}三分之一": (-1, i, third(kd, k), False) for kd, n in (("i", "官方產業"), ("k", "自動分群")) for i in (1, 2, 3, 5, 11) for k, w in enumerate(("前面", "中間", "後面"))}
+
+
 class Idea:
     def __init__(self, nm: str):
         self.side, self.i, self.f, _ = EVENTS[nm]
@@ -90,7 +105,10 @@ def part(k: int) -> list:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    with Pool(L.JOBS) as p:
+    if sys.argv[1:] == ["weak"]:
+        EVENTS.clear()
+        EVENTS.update(weak_events())
+    with Pool(L.JOBS, EVENTS.update, (weak_events() if sys.argv[1:] == ["weak"] else {},)) as p:
         X = [v for x in p.map(part, range(L.JOBS)) for v in x]
         want: dict = {}
         for v in X:
@@ -104,8 +122,8 @@ def main() -> None:
         m, t = L.tstat([(v["day"], v["r"]) for v in x])
         z = C.match(x, K)
         d, dt = L.tstat(z) if len(z) > 1 else (0., 0.)
-        ok = "贏對照" * (dt >= 2) or "沒贏對照" if nm[0] == "（" else "過" if len(x) >= 200 and m > 0 and t >= NEED and dt >= 2 else "沒過"
-        print(f"{nm}：{len(x)} 筆 {m:+.2%} t {t:.1f}（不算成本 {sum(v['g'] for v in x) / len(x):+.2%}）｜贏對照 {d:+.2%} t {dt:.1f}（{len(z)} 筆）｜停損 {sum(v['why'] in ('stop', 'stuck') for v in x) / len(x):.0%} 收漲停 {sum(v['lock'] for v in x) / len(x):.0%} {ok}")
+        ok = "贏對照" * (dt >= 2) or "沒贏對照" if nm[0] == "（" or "三分之一" in nm else "過" if len(x) >= 200 and m > 0 and t >= NEED and dt >= 2 else "沒過"
+        print(f"{nm}：{len(x)} 筆 {m:+.2%} t {t:.1f}（不算成本 {sum(v['g'] for v in x) / len(x):+.2%}）｜贏對照 {d:+.2%} t {dt:.2f}（{len(z)} 筆）｜停損 {sum(v['why'] in ('stop', 'stuck') for v in x) / len(x):.0%} 收漲停 {sum(v['lock'] for v in x) / len(x):.0%} {ok}")
 
 
 if __name__ == "__main__":

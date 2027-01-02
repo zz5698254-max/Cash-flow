@@ -46,6 +46,18 @@ class TestSector(unittest.TestCase):
 
     def test_count(self):
         self.assertEqual(C.COUNT, 24)
+        self.assertEqual(len(C.weak_events()), 30)
+
+    def test_third(self):
+        old = S.rank
+        try:
+            n = 14
+            S.rank = lambda c, k: (c, n + 1 - c, n, 0.)
+            self.assertEqual([next(k for k in range(3) if C.third("i", k)(r)) for r in range(1, n + 1)], [0] * 5 + [1] * 5 + [2] * 4)
+            S.rank = lambda c, k: None
+            self.assertFalse(C.third("i", 2)(1))
+        finally:
+            S.rank = old
 
 
 if __name__ == "__main__":
