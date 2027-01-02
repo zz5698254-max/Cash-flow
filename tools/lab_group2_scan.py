@@ -5,6 +5,7 @@
   20 種（空 9＋多 8＋昨天的 3），所以 A 要：≥200 筆、扣成本和滑價平均 >0、t ≥2.81（0.05÷20）、贏對照 t ≥2
   過的寫成想法檔、正式跑 lab.py 的 A 和 B；最多 3 個，超過就挑贏對照 t 最大的。一個都沒過就不換數字重來
   rank 是把每天每檔照族群裡第幾強分開看，連動群和產業兩種分法，只描述
+結果（2027-01-02）：20 種都沒過，沒有寫想法檔（knowledge/lab/notes.md 第 24 輪）
 
   python tools/lab_group2_scan.py events
   python tools/lab_group2_scan.py rank

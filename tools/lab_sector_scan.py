@@ -14,6 +14,7 @@
   由來：最弱兩名產業 09:15 空 87 筆 +1.06%（t 2.2），贏對照 +0.66%（t 1.9），筆數不夠；10:00 沒有。道理：族群拖著往下，撐在平盤上的晚點補跌，而且不必空在平盤下
   放寬成排名在後面三分之一的族群（筆數才夠），09:10、09:15、09:20、09:30、10:00，官方產業和自動分群各看一次；也列前面、中間三分之一看有沒有照順序變
   要全過才正式跑 lab.py 的 A、B（只有 09:15 官方產業這一個）：① ≥200 筆、平均 >0、t ≥2、贏對照 t ≥2 ② 09:10、09:20 也都贏對照（平均 >0）③ 自動分群 09:15 也贏對照（平均 >0）④ 後三分之一比前三分之一好
+結果（2027-01-02）：24 種、另外那個、第二步都沒過，B、C 沒看（knowledge/lab/notes.md 第 24 輪）
 
   python tools/lab_sector_scan.py
   python tools/lab_sector_scan.py weak      # 第二步
@@ -84,6 +85,13 @@ def weak_events() -> dict:
     return {f"{9 + (i + 1) * 5 // 60:02d}:{(i + 1) * 5 % 60:02d} 空 {n}{w}三分之一": (-1, i, third(kd, k), False) for kd, n in (("i", "官方產業"), ("k", "自動分群")) for i in (1, 2, 3, 5, 11) for k, w in enumerate(("前面", "中間", "後面"))}
 
 
+def pick(weak_too: bool) -> None:
+    """第二步的名單換掉第一步的；每個子程序自己換（條件函式傳不過去）。"""
+    if weak_too:
+        EVENTS.clear()
+        EVENTS.update(weak_events())
+
+
 class Idea:
     def __init__(self, nm: str):
         self.side, self.i, self.f, _ = EVENTS[nm]
@@ -105,10 +113,9 @@ def part(k: int) -> list:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    if sys.argv[1:] == ["weak"]:
-        EVENTS.clear()
-        EVENTS.update(weak_events())
-    with Pool(L.JOBS, EVENTS.update, (weak_events() if sys.argv[1:] == ["weak"] else {},)) as p:
+    two = sys.argv[1:] == ["weak"]
+    pick(two)
+    with Pool(L.JOBS, pick, (two,)) as p:
         X = [v for x in p.map(part, range(L.JOBS)) for v in x]
         want: dict = {}
         for v in X:

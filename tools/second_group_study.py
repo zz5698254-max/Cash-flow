@@ -11,6 +11,7 @@
   值得往下驗（B）要全過：兩邊都 ≥100 筆、差 t ≥2.50（0.05÷4，雙邊）、左邊平均 >0 而且 t ≥2、主打那組同方向
   B 過＝同方向、差 t ≥2；B 過才看 C，C 要同方向。一種都沒過就不換切點
   訊號當下的盤中族群（2024-12 起才有，A 只有 135 筆左右）：自己是最強／第二強／其他，只描述、不拿來定規則
+結果（2027-01-02）：四種都沒過 A，B、C 沒看（knowledge/lab/notes.md 第 24 輪）
 
   python tools/second_group_study.py        # 只印 A
   python tools/second_group_study.py B      # A 有過的才印
