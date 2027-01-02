@@ -67,7 +67,7 @@ class TestSweep(unittest.TestCase):
         class C:
             pass
         c = C()
-        c.y, c.bars = bars(Y), bars(T)
+        c.y, c.bars, c.d, c.i = bars(Y), bars(T), [], len(T) - 1
         e = W.now(c, 1, "y", 3)
         self.assertEqual((e["ext"], e["level"]), (99, 100))
         self.assertAlmostEqual(e["stop"], 98.9)
@@ -80,6 +80,38 @@ class TestSweep(unittest.TestCase):
     def test_clock_not_reset_by_new_low(self):
         t = T[:5] + [(101.2, 101.3, 99 - .1 * i, 99.5) for i in range(7)] + [(99.5, 101, 99.4, 100.8)]
         self.assertEqual(self.seq(t=t), [])
+
+    def test_daily_level(self):
+        d = [(0, 110, 105, 0, 0), (0, 108, 100, 0, 0), (0, 112, 104, 0, 0), (0, 109, 103, 0, 0)]
+        self.assertEqual(W.daily(d, 1), ([100], [112]))
+        self.assertEqual(W.daily(d, -1), ([-112], [-100]))
+        self.assertEqual(W.daily(d + [(0, 109, 99, 0, 0), (0, 109, 101, 0, 0)], 1)[0], [99])     # 100 已經被跌破
+        y = [(104, 105, 103, 104)] * 8
+        E = W.day(bars(y), bars(T), d, 1, "d")
+        self.assertEqual([(i, s) for i, s, _ in E], [(6, 1), (9, 2), (12, 3)])
+        self.assertEqual(E[0][2]["level"], 100)
+
+    def test_quarter(self):
+        b = [(0, 1, 5, 1, 2, 10), (1, 2, 3, 0, 1, 10), (2, 1, 2, 1, 2, 10), (4, 2, 9, 2, 8, 5)]
+        self.assertEqual(W.quarter(b), [(2, 1, 5, 0, 2, 30), (5, 2, 9, 2, 8, 5)])
+
+    def test_quarter_no_peek(self):
+        R = random.Random(3)
+        for _ in range(40):
+            p, B = 100., []
+            for i in range(106):
+                o = p
+                p += R.gauss(0, .5)
+                B.append((i % 53, o, max(o, p) + .1, min(o, p) - .1, p, 1))
+            y, t = B[:53], B[53:]
+            for kind in ("q3", "d"):
+                d = [(0, 101, 99, 0, 0), (0, 103, 97, 0, 0), (0, 102, 98, 0, 0)]
+                full = W.day(y, t, d, -1, kind)
+                for n in range(1, 54):
+                    if n % 3 == 0 or kind == "d":
+                        self.assertEqual(W.day(y, t[:n], d, -1, kind), [e for e in full if e[0] < n])
+                    else:
+                        self.assertTrue(all(e[0] < n for e in W.day(y, t[:n], d, -1, kind)))
 
 
 if __name__ == "__main__":
