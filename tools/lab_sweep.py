@@ -55,7 +55,6 @@ def events(B: list, n0: int, kind: str, lv: tuple = ((), ())) -> list:
     S, out = None, []
     for n in range(len(B)):
         o, h, lo, cl = B[n]
-        V = B[:n + 1]
         if n >= n0:
             cut = [x for x in lows if lo < x]
             if cut or S and lo < S["ext"]:
@@ -83,11 +82,11 @@ def events(B: list, n0: int, kind: str, lv: tuple = ((), ())) -> list:
         if n >= n0 or kind not in "yd":                                         # 昨天的 K 棒不會「跌破」昨天才算出來的前低
             lows = [x for x in lows if lo >= x]
         highs = [x for x in highs if h <= x]
-        if kind not in "yd" and pivot(V, n - K, K, False) and min(q[2] for q in B[n - K + 1:n + 1]) >= B[n - K][2]:
+        if kind not in "yd" and pivot(B, n - K, K, False) and min(q[2] for q in B[n - K + 1:n + 1]) >= B[n - K][2]:
             lows.append(B[n - K][2])
-        if pivot(V, n - K, K, True):
+        if pivot(B, n - K, K, True):
             highs.append(B[n - K][1])
-        if pivot(V, n - NEARH, NEARH, True):
+        if pivot(B, n - NEARH, NEARH, True):
             near.append((n - NEARH, B[n - NEARH][1]))
         if out and out[-1][0] == n:                                             # 這根有成立的，把當下的目標和停損記下來（S 之後還會變）
             T = min((x for x in highs if x > cl), default=None)
@@ -123,6 +122,9 @@ def day(y: list, bars: list, d: list, side: int, kind: str) -> list:
 
 def now(c, side: int, kind: str, step: int) -> dict | None:
     """這根收完剛好走完第 step 步 → {"ext","level","target","stop"}（換回原本的價格）；同一天可以有好幾次。"""
+    q = c.bars[-1]
+    if step == 3 and side * (q[4] - q[1]) <= 0:                                 # 第 3 步一定是順方向的 K，先擋掉省時間
+        return None
     return next((e for i, s, e in day(c.y, c.bars, c.d, side, kind) if i == c.i and s == step), None)
 
 
